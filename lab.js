@@ -69,7 +69,7 @@ home=function(){addMe();let last='';try{const L=latestShoot();if(L)last=`Last sh
 /* ---------- Score: just the scoring ---------- */
 const _score=score;
 score=function(){_score();if((typeof cur!=='undefined'&&cur)||view!='score')return;
- ['#h2hcard','#lgcard','#pgcard','#ifaacard','#ifaagencard'].forEach(s=>{const e=app.querySelector(s);if(e)e.remove()});
+ ['#h2hcard','#lgcard','#lgtstartcard','#pgcard','#ifaacard','#ifaagencard'].forEach(s=>{const e=app.querySelector(s);if(e)e.remove()});
  const b=typeof curBow=='function'&&curBow();const first=app.firstElementChild;
  const note=`<p class="small muted" style="margin:6px 0 0">Setup: <b>${b?h(b.name):'none yet'}</b> · <a href="#" data-go="lab_gear">change</a> &nbsp;·&nbsp; Leagues, match play and group cards are in <a href="#" data-go="clubs">Clubs</a></p>`;
  if(first)first.insertAdjacentHTML('beforeend',note);app.querySelectorAll('a[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();nav(a.dataset.go)})};
@@ -108,7 +108,7 @@ LABSEC.clubs='clubs';
 E.clubs=()=>menu('Clubs & leagues',[
  row('lab_leagues','🏁','Leagues','Leagues you belong to. Join with a code or start one'),
  row('lab_group','📋','Event scoring','Score your whole group on one phone: ABA Scorecard or IFAA Scorecard')]);
-sub('lab_leagues','clubs','Leagues','clubs','Clubs',SC,e=>e.id=='lgcard');
+sub('lab_leagues','clubs','Leagues','clubs','Clubs',SC,e=>e.id=='lgcard'||e.id=='lgtstartcard');
 sub('lab_match','clubs','Match play','clubs','Clubs',SC,e=>e.id=='h2hcard');
 sub('lab_group','clubs','Event scoring','clubs','Clubs',SC,e=>e.id=='pgcard'||e.id=='ifaacard'||e.id=='ifaagencard');
 LABSEC.lab_squad='clubs';

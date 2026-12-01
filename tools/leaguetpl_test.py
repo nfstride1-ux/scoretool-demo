@@ -18,6 +18,17 @@ def SEED():
   "localStorage.setItem('scoretool.archers',JSON.stringify([{id:'u_ct',name:'League Test',short:'League',bow:'Compound'}]));localStorage.setItem('scoretool.tester','u_ct');"
   "localStorage.setItem('scoretool.v1.u_ct',JSON.stringify("+st+"))}")
 errs=[]
+posts=[]
+PHOTO='/tmp/lgt_photo.jpg';TXT='/tmp/lgt_notes.txt'
+from PIL import Image,ImageDraw
+_im=Image.new('RGB',(1600,1000),(30,90,40));_d=ImageDraw.Draw(_im)
+for _i in range(0,1600,40):_d.rectangle([_i,0,_i+20,1000],fill=(200,(_i//4)%255,60))
+_d.ellipse([600,300,1000,700],fill=(250,250,250));_im.save(PHOTO,quality=92);open(TXT,'w').write('not a photo')
+def route(r,q):
+ try:
+  if q.method=='POST':posts.append(q.post_data or '')
+ except Exception:pass
+ r.fulfill(status=200,body='')
 def shot(P,name,full=True):
  if SHOTS:P.screenshot(path=os.path.join(SHOTS,name+'.png'),full_page=full)
 today=datetime.date.today().isoformat()
@@ -25,10 +36,11 @@ try:
  with sync_playwright() as p:
   b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
   for W in (390,1280):
-   c=b.new_context(viewport={'width':W,'height':900 if W>500 else 844});c.add_init_script(SEED());c.route('https://ntfy.sh/**',lambda r,q:r.fulfill(status=200,body=''))
+   c=b.new_context(viewport={'width':W,'height':900 if W>500 else 844});c.add_init_script(SEED());c.route('https://ntfy.sh/**',route)
    P=c.new_page();P.on('pageerror',lambda e,W=W:errs.append(f'{W}: {e}'));P.on('dialog',lambda d:d.accept());P.goto(BASE);P.wait_for_timeout(2600);P.evaluate("window.tierOf=()=>'pro'")
    P.evaluate("nav('lab_leagues')");P.wait_for_timeout(600)
    chk(f'{W} Leagues page has Start a league + Join',P.locator('#lgtnew summary').is_visible() and P.locator('#lgjc').is_visible())
+   chk(f'{W} Start/Join is its own card, not inside the Lingkana card',P.locator('#lgtstartcard').count()==1 and P.evaluate("!document.querySelector('#lgcard #lgtnew')&&!document.querySelector('#lgcard #lgjc')"))
    shot(P,f'{W}-lg-01-page')
    P.click('#lgtnew summary');P.wait_for_timeout(300)
    opts=P.eval_on_selector_all('#ltcf option','o=>o.map(x=>x.textContent)')
@@ -36,7 +48,16 @@ try:
    P.select_option('#ltcf','lanc');P.wait_for_timeout(150)
    chk(f'{W} Lancaster rule + source link shown','X' in P.inner_text('#ltcfi') and 'lancasterarcheryclassic.com' in P.get_attribute('#ltcfi a','href'))
    P.fill('#ltcname','Tuesday Night League');P.fill('#ltcbh','Tuesday Nights 2027');P.fill('#ltcbs','4 nights, everyone welcome')
-   P.select_option('#ltcbc','neon');P.fill('#ltcvenue','Test Range, 1 Field Rd');P.fill('#ltctime','6:30 pm')
+   P.click('#ltcsw [data-lgtsw="#dc2626"]');P.wait_for_timeout(100)
+   chk(f'{W} red swatch colours the preview','220, 38, 38' in P.get_attribute('#ltcbprev','style') or '#dc2626' in P.get_attribute('#ltcbprev','style'))
+   P.fill('#ltcbc','#ff8800');P.wait_for_timeout(100)
+   chk(f'{W} any colour from the picker','255, 136, 0' in P.get_attribute('#ltcbprev','style') or '#ff8800' in P.get_attribute('#ltcbprev','style'))
+   P.set_input_files('#ltcimg',TXT);P.wait_for_timeout(300)
+   chk(f'{W} a non-picture file is refused','not a picture' in P.inner_text('#ltcimgmsg'))
+   P.set_input_files('#ltcimg',PHOTO);P.wait_for_timeout(1200)
+   chk(f'{W} photo added and shown in preview','Photo added' in P.inner_text('#ltcimgmsg') and 'url(' in P.get_attribute('#ltcbprev','style'))
+   P.locator('#ltcbprev').scroll_into_view_if_needed();P.evaluate("document.getElementById('ltcbprev').scrollIntoView({block:'start'})");P.wait_for_timeout(200);shot(P,f'{W}-lg-02b-banner',False)
+   P.fill('#ltcvenue','Test Range, 1 Field Rd');P.fill('#ltctime','6:30 pm')
    P.select_option('#ltcn','4');P.wait_for_timeout(150);P.fill('#ltcd0',today);P.dispatch_event('#ltcd0','change');P.wait_for_timeout(150)
    ds=P.eval_on_selector_all('[data-lgtd]','o=>o.map(x=>x.value)')
    exp=[(datetime.date.today()+datetime.timedelta(days=7*i)).isoformat() for i in range(4)]
@@ -50,6 +71,9 @@ try:
    shot(P,f'{W}-lg-02-form')
    P.click('#ltcgo');P.wait_for_timeout(700)
    chk(f'{W} league opens after Create',P.locator('#lgview').count()==1 and 'Tuesday Nights 2027' in P.inner_text('#lgtbanner'))
+   im=P.evaluate("(()=>{const l=lgAll().find(x=>x.name=='Tuesday Night League'),h=l.tpl.bn.img,d=localStorage.getItem('scoretool.lgimg.'+h);return{h,c:l.tpl.bn.c,n:d?d.length:0,ok:!!d&&lgImgH(d)==h}})()")
+   chk(f'{W} photo saved small on the phone ({im["n"]} chars) and colour kept',im['ok'] and 0<im['n']<=26000 and im['c']=='#ff8800')
+   chk(f'{W} banner on the league shows the photo','url(' in P.get_attribute('#lgtbanner','style'))
    info=P.inner_text('#lgtinfo')
    chk(f'{W} details show venue, fee, targets, rules',all(x in info for x in ['Test Range','$10 a night','No crossbows','6 ']))
    lg=P.evaluate("(()=>{const l=lgAll().find(x=>x.name=='Tuesday Night League');return{t:l.tpl,w:l.weeks,wn:lgWN(l),cap:h2hCap?h2hCap(l):0,code:l.code}})()")
@@ -70,12 +94,17 @@ try:
    tb=P.inner_text('#lgview')
    chk(f'{W} table shows 4 nights, no N5',('N4' in tb) and ('N5' not in tb))
    shot(P,f'{W}-lg-04-scored')
+   P.evaluate("lgTick(true)");P.wait_for_timeout(2500)
+   chk(f'{W} host sends the photo to the league relay',any('lgimg' in x for x in posts))
+   rr=P.evaluate(f"""(()=>{{const l=lgGet('{lg['code']}'),h=l.tpl.bn.img,k='scoretool.lgimg.'+h,d=localStorage.getItem(k);localStorage.removeItem(k);const n=Math.ceil(d.length/3000),ps=[];for(let i=0;i<n;i++)ps.push({{k:'lgimg',code:l.code,by:l.host,h,i,n,d:d.slice(i*3000,(i+1)*3000)}});ps.reverse();let got=false;ps.forEach(p=>{{if(lgImgPart(l,p))got=true}});const back=localStorage.getItem(k);const bad=lgImgPart(l,{{k:'lgimg',code:l.code,by:'someone',h:'zzzz1',i:0,n:1,d:'data:image/jpeg;base64,AAAA'}});return{{n,got,same:back==d,bad}}}})()""")
+   chk(f'{W} another phone rebuilds the photo from relay parts ({rr["n"]} parts)',rr['got'] and rr['same'] and not rr['bad'])
    P.click('#lgtedit summary');P.wait_for_timeout(200)
-   P.fill('#ltefee','$12 a night');P.select_option('#ltebc','royal');P.fill('#ltebh','Tuesday Nights (edited)');P.fill('#ltelanes','8')
+   chk(f'{W} edit form shows the current photo','url(' in P.get_attribute('#ltebprev','style'))
+   P.fill('#ltefee','$12 a night');P.click('#ltesw [data-lgtsw="#16a34a"]');P.click('#lteimgx');P.wait_for_timeout(100);P.fill('#ltebh','Tuesday Nights (edited)');P.fill('#ltelanes','8')
    shot(P,f'{W}-lg-05-edit')
    P.click('#ltego');P.wait_for_timeout(600)
    t2=P.evaluate(f"lgGet('{lg['code']}').tpl")
-   chk(f'{W} host edit saved',t2['fee']=='$12 a night' and t2['bn']['c']=='royal' and t2['lanes']==8 and 'edited' in P.inner_text('#lgtbanner'))
+   chk(f'{W} host edit saved',t2['fee']=='$12 a night' and t2['bn']['c']=='#16a34a' and t2['bn']['img']=='' and 'url(' not in P.get_attribute('#lgtbanner','style') and t2['lanes']==8 and 'edited' in P.inner_text('#lgtbanner'))
    chk(f'{W} score kept after edit',P.evaluate(f"(()=>{{const l=lgGet('{lg['code']}'),x=lgEnt(l,h2hMe(),1);return lgTot(x.e,x)}})()")==32)
    m=P.evaluate(f"""(()=>{{const l=lgGet('{lg['code']}'),parts=lgSnapParts(l),f={{code:l.code,host:l.host,name:l.name,order:[],sc:{{}},weeks:[]}};parts.forEach((d,i)=>lgMerge(f,{{...d,t:Date.now()+i}}));const x=lgEnt(f,h2hMe(),1);return{{f:f.tpl&&f.tpl.f,fee:f.tpl&&f.tpl.fee,pd:f.pd&&f.pd[h2hMe()],tot:x?lgTot(x.e,x):null,wn:lgWN(f)}}}})()""")
    chk(f'{W} relay copy carries settings, paid and score ({m})',m['f']=='lanc' and m['fee']=='$12 a night' and m['tot']==32 and m['wn']==4 and m['pd']=={'1':1})
@@ -95,7 +124,9 @@ try:
    chk(f'{W} empty name blocked',P.inner_text('#ltcmsg')=='Give the league a name.')
    P.select_option('#ltcn','2');P.wait_for_timeout(100);P.fill('#ltcname','Bad dates');P.fill('#ltcd1','2020-01-01');P.click('#ltcgo');P.wait_for_timeout(200)
    chk(f'{W} out-of-order nights blocked','after the one before' in P.inner_text('#ltcmsg'))
-   li=P.inner_text('#lgcard');chk(f'{W} both leagues listed',('Tuesday Night League' in li) and ('Vegas Fridays' in li))
+   P.evaluate("window._lgv=null;nav('lab_leagues')");P.wait_for_timeout(500);shot(P,f'{W}-lg-07-list')
+   li=P.inner_text('#lgtstartcard');lk_=P.inner_text('#lgcard');chk(f'{W} both leagues listed in their own card, not the Lingkana card',('Tuesday Night League' in li) and ('Vegas Fridays' in li) and 'Vegas Fridays' not in lk_)
+   P.click('#lgtstartcard [data-lgopen]');P.wait_for_timeout(500);chk(f'{W} tapping a league banner opens it',P.locator('#lgview').count()==1)
    # Lingkana path untouched
    lk=P.evaluate("(()=>{const l={code:'LINGKN26',format:'lingkana',name:'Lingkana',host:'x',order:[],sc:{},weeks:[]};return{t:lgT(l),wn:lgWN(l),rc:lgRulesCard(l),lk:lkIs(l),k:lgInfo(l,1).keys.join(',')}})()")
    chk(f'{W} Lingkana keeps its own rules (7 nights, no template) ({lk["k"]})',lk['t'] is None and lk['wn']==7 and lk['rc']=='' and lk['lk'])

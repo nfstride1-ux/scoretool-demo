@@ -42,7 +42,7 @@ const lgTKeys=lg=>lgT(lg)?(lgT(lg).fc==1?LG_ALLK:LG_KEYS):LG_KEYS;
 function lgTplClean(t){if(!t||typeof t!='object'||!LGT_F[t.f])return null;const n=(v,a,b,d)=>{v=Math.round(+v);return isFinite(v)?Math.max(a,Math.min(b,v)):d},tx=(v,m)=>typeof v=='string'?v.replace(/[<>]/g,'').slice(0,m):'';
  const bn=t.bn&&typeof t.bn=='object'?t.bn:{};
  return{f:t.f,fc:t.fc==1?1:3,n:n(t.n,1,20,6),su:n(t.su,0,16,8),lanes:n(t.lanes,1,60,8),per:n(t.per,1,6,4),fee:tx(t.fee,40),venue:tx(t.venue,90),time:tx(t.time,90),rules:tx(t.rules,700),
-  bn:{c:['royal','neon','night'].includes(bn.c)?bn.c:'royal',h:tx(bn.h,60),s:tx(bn.s,90)},t:+t.t||0}}
+  bn:{c:['royal','neon','night'].includes(bn.c)||/^#[0-9a-fA-F]{6}$/.test(bn.c||'')?bn.c:'royal',h:tx(bn.h,60),s:tx(bn.s,90),img:/^[a-z0-9]{4,16}$/.test(bn.img||'')?bn.img:''},t:+t.t||0}}
 window.lgTplClean=lgTplClean;
 const lgAll=()=>S.leagues=S.leagues||[],lgGet=c=>lgAll().find(l=>l.code==c);
 const lgTopic=c=>{const code=String(c).toLowerCase().replace(/[^a-z0-9]/g,'');return code==='lingkn26'?H2H_NS+'-lg-lingkn26-live2':H2H_NS+'-lg-'+code};
@@ -293,7 +293,7 @@ function lgRelayReady(lg){
   return !window._lkHoldRelay}
 async function lgTick(force){if(window.ADMIN_VIEW){window.avSkip&&avSkip('league');return}if(lgBusy||!TESTER)return;lgBusy=true;let ch=false;try{for(const lg of lgAll()){if(lg.status=='invite')continue;
   if(typeof lkFresh==='function'&&typeof lkIs==='function'&&lkIs(lg))lkFresh(lg);
-  const L=await h2hPoll(lgTopic(lg.code),lg.since);if(L&&L.length){for(const d of L){lg.since=d._id;if(lgMerge(lg,d))ch=true;else if(d&&(d.k==='lkreg'||d.k==='lkreg2')&&d.code===lg.code&&typeof lkApplyReg==='function'&&(!(lg.fresh)||+(d.t||(d.rec&&d.rec.at)||0)>=lg.fresh)&&(typeof lkRegKept!=='function'||lkRegKept(lg,(d.rec&&d.rec.at)||0))){const r=lkApplyReg(d.rec||d,lg);if(r&&r.ok)ch=true}else if(d&&d.k==='lkdrop'&&d.code===lg.code&&typeof lkApplyDrop==='function'&&(!(lg.fresh)||+(d.at||d.t||0)>=lg.fresh)){if(lkApplyDrop(lg,d.id,d.name,d.at||d.t))ch=true}else if(d&&d.k==='lkclaim'&&d.code===lg.code&&typeof lkApplyClaim==='function'&&(!(lg.fresh)||+(d.t||d.at||0)>=lg.fresh)){if(lkApplyClaim(d,lg))ch=true}}save()}
+  const L=await h2hPoll(lgTopic(lg.code),lg.since);if(L&&L.length){for(const d of L){lg.since=d._id;if(d&&d.k==='lgimg'){if(lgImgPart(lg,d))ch=true;continue}if(lgMerge(lg,d))ch=true;else if(d&&(d.k==='lkreg'||d.k==='lkreg2')&&d.code===lg.code&&typeof lkApplyReg==='function'&&(!(lg.fresh)||+(d.t||(d.rec&&d.rec.at)||0)>=lg.fresh)&&(typeof lkRegKept!=='function'||lkRegKept(lg,(d.rec&&d.rec.at)||0))){const r=lkApplyReg(d.rec||d,lg);if(r&&r.ok)ch=true}else if(d&&d.k==='lkdrop'&&d.code===lg.code&&typeof lkApplyDrop==='function'&&(!(lg.fresh)||+(d.at||d.t||0)>=lg.fresh)){if(lkApplyDrop(lg,d.id,d.name,d.at||d.t))ch=true}else if(d&&d.k==='lkclaim'&&d.code===lg.code&&typeof lkApplyClaim==='function'&&(!(lg.fresh)||+(d.t||d.at||0)>=lg.fresh)){if(lkApplyClaim(d,lg))ch=true}}save()}
   if(typeof lkDropHostIfUnregistered==='function'&&typeof lkIs==='function'&&lkIs(lg))lkDropHostIfUnregistered(lg);
   if(lgFinal(lg))ch=ch||false;
   /* 1 Nov 2026 (queue): the full snapshot is still re-sent when the app opens (so an away phone can catch up if the relay lost it),
@@ -301,7 +301,8 @@ async function lgTick(force){if(window.ADMIN_VIEW){window.avSkip&&avSkip('league
   const dty=lg.dirty,reo=!dty&&!lgOpened[lg.code]&&Date.now()-lgOpGet(lg.code)>=LG_REOPEN;if(!lgOpened[lg.code]&&!reo&&!dty)lgOpened[lg.code]=1;
   if(lg.dirty||reo||Date.now()-(lg.posted||0)>LG_SNAP){if(!lgRelayReady(lg)){if(window._lgRelayNote)window._lgRelayNote('hold',lg.code);continue}if(window._lgRelayNote)window._lgRelayNote('post',lg.code);let ok=true;for(const o of lgSnapParts(lg))if(!await window.h2hPost(lgTopic(lg.code),o)){ok=false;break}
    /* a re-send on open only stamps its own key and leaves the saved record untouched */
-   if(ok&&reo&&!dty&&!lg.qfail){lgOpSet(lg.code);lgOpened[lg.code]=1}else{if(ok){if(reo&&!dty)lgOpSet(lg.code);lg.posted=Date.now();lg.dirty=0;lg.qfail=0;lgOpened[lg.code]=1}else lg.qfail=1;save()}}}}
+   if(ok&&reo&&!dty&&!lg.qfail){lgOpSet(lg.code);lgOpened[lg.code]=1}else{if(ok){if(reo&&!dty)lgOpSet(lg.code);lg.posted=Date.now();lg.dirty=0;lg.qfail=0;lgOpened[lg.code]=1}else lg.qfail=1;save()}}
+  if(lgT(lg)&&lgT(lg).bn.img&&lg.host==h2hMe())await lgImgSend(lg)}}
  finally{lgBusy=false}if(ch){if($('#lkselect')&&typeof lkFlowSelect==='function'){lkFlowSelect()}else if(($('#lgentry')||$('#lksheet'))&&typeof lkFlowScore==='function'&&window._lkScoreIds){lkFlowScore()}else if($('#lgview')&&window._lgv&&!(($('#lgtedit')||{}).querySelector&&$('#lgtedit details').open)){window._lgKeep=1;lgView(window._lgv)}else if($('#lgcard')&&!cur&&view=='score'&&!($('#lgnew')||{}).open&&!($('#h2hnew')||{}).open&&!($('#lgtnew')||{}).open)score()}}
 setInterval(()=>{if(!document.hidden)lgTick()},30000);setTimeout(()=>lgTick(true),2500);addEventListener('online',()=>lgTick(true));
 /* invites + join */
@@ -312,7 +313,7 @@ function lgCreate(name,T,weeks,tpl){const me=h2hMe();if(!me)return null;tpl=tpl?
  for(const to of lg.order.slice(1))h2hPost(h2hInbox(to),{k:'lginv',code,name:lg.name,from:me,to,...h2hNm(),t:Date.now()});lgTick(true);if(window.calNudgeLeague)window.calNudgeLeague();return lg}
 async function lgJoin(raw){const code=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const me=h2hMe();if(typeof lkJoinGuard==='function'){const block=lkJoinGuard(code,me);if(block)return block}if(code.length!=8)return'Type the 8-character league code.';if(lgIsPresetCode(code))return'No league found with that code yet. Ask the host to open the league, then try again.';if(lgGet(code)){lgView(code);if(window.calNudgeLeague)window.calNudgeLeague();return''}
  const L=await h2hPoll(lgTopic(code));const s=(L||[]).filter(d=>d.k=='ls'&&d.code==code);if(!s.length)return'No league found with that code yet. Ask the host to open the league, then try again.';
- const lg={code,name:'League',host:null,order:[],sc:{},status:'active',created:Date.now(),dirty:1};s.forEach(d=>{lg.since=d._id;lgMerge(lg,d)});if(!lg.order.includes(me)&&lg.order.length<h2hCap(lg))lg.order.push(me);
+ const lg={code,name:'League',host:null,order:[],sc:{},status:'active',created:Date.now(),dirty:1};s.forEach(d=>{lg.since=d._id;lgMerge(lg,d)});(L||[]).filter(d=>d.k=='lgimg').forEach(d=>lgImgPart(lg,d));if(!lg.order.includes(me)&&lg.order.length<h2hCap(lg))lg.order.push(me);
  lgAll().push(lg);save();lgTick(true);lgView(code);if(window.calNudgeLeague)window.calNudgeLeague();return''}
 window.lgCreate=lgCreate;window.lgJoin=lgJoin;window.lgKey=lgKey;window.lgUndo=lgUndo;window.lgTake=lgTake;window.lgSetGroups=lgSetGroups;window.lgForce=lgForce;window.lgTick=lgTick;window.lgTable=lgTable;window.lgMerge=lgMerge;window.lgWeek=lgWeek;window.lgSnapParts=lgSnapParts;
 /* 25 Nov 2026: the old preset league and its member list are removed. Its two old codes stay hidden on any phone that still holds
@@ -332,8 +333,30 @@ function lgTHead(lg,w,wk){const T=lgT(lg),N=T.n,d=lg.weeks&&lg.weeks[w-1]?' · '
  return`Night ${w} of ${N} is current${d}. One ${lgF(lg).sh.split(' (')[0]} each.${T.su>=2?` After night ${N}, the top ${T.su} go to the shoot-up.`:''}`}
 const LGT_BG={royal:'linear-gradient(135deg,#1d4ed8,#2563eb 60%,#3b82f6)',neon:'linear-gradient(135deg,#0b5fff,#00b3ff)',night:'linear-gradient(135deg,#0b1a3a,#1d4ed8)'};
 window.LGT_BG=LGT_BG;
+/* 1 Dec 2026 (Nathe t1298u): a league banner can be any colour (his choice for league banners only; the rest of the app stays blue)
+   and can carry a photo. The photo is kept on the phone under its own key (scoretool.lgimg.<id>), not in the league record. */
+const lgImgGet=h=>{try{return h?localStorage.getItem('scoretool.lgimg.'+h):null}catch(e){return null}};
+function lgBnCss(T,min){const c=T&&T.bn&&T.bn.c||'royal';let bg=LGT_BG[c],fg='#fff';
+ if(!bg&&/^#[0-9a-fA-F]{6}$/.test(c)){const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),d=v.map(x=>Math.round(x*.72).toString(16).padStart(2,'0')).join('');bg=`linear-gradient(135deg,${c},#${d})`;
+  const L=(.2126*v[0]+.7152*v[1]+.0722*v[2])/255;if(L>.62)fg='#0f172a'}
+ bg=bg||LGT_BG.royal;const im=T&&T.bn&&(T.bn._data||lgImgGet(T.bn.img));
+ if(im){bg=`linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.6)),url('${im}') center/cover no-repeat,${bg}`;fg='#fff'}
+ return`background:${bg};color:${fg};${im?`min-height:${min||150}px;display:flex;flex-direction:column;justify-content:flex-end;text-shadow:0 1px 3px rgba(0,0,0,.6);`:''}`}
+window.lgBnCss=lgBnCss;window.lgImgGet=lgImgGet;
+const lgImgH=d=>{let h=0x811c9dc5;for(let i=0;i<d.length;i++){h^=d.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(36)+d.length.toString(36)};window.lgImgH=lgImgH;
+/* relay: the host sends the photo in small parts when it changes and again every few hours; other phones put it back together */
+const LG_IMGP=3000,lgImgBuf={};
+function lgImgPart(lg,d){const T=lgT(lg);if(!d||d.code!=lg.code||typeof d.h!='string'||!/^[a-z0-9]{4,16}$/.test(d.h)||typeof d.d!='string'||!(+d.n>=1&&+d.n<=16)||!(+d.i>=0&&+d.i<+d.n))return false;
+ if(lg.host&&d.by&&d.by!=lg.host)return false;if(lgImgGet(d.h))return false;const B=lgImgBuf[d.h]=lgImgBuf[d.h]||[];B[+d.i]=d.d;
+ for(let i=0;i<+d.n;i++)if(typeof B[i]!='string')return false;const all=B.slice(0,+d.n).join('');if(lgImgH(all)!=d.h||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(all))return false;
+ try{localStorage.setItem('scoretool.lgimg.'+d.h,all)}catch(e){return false}delete lgImgBuf[d.h];return!!(T&&T.bn.img==d.h)}
+async function lgImgSend(lg){const T=lgT(lg),me=h2hMe();if(!T||!T.bn.img||lg.host!=me)return;const im=lgImgGet(T.bn.img);if(!im)return;
+ if(lg.imgPosted==T.bn.img&&Date.now()-(lg.imgPt||0)<LG_SNAP)return;const n=Math.ceil(im.length/LG_IMGP);if(n>16)return;
+ for(let i=0;i<n;i++)if(!await window.h2hPost(lgTopic(lg.code),{k:'lgimg',code:lg.code,by:me,h:T.bn.img,i,n,d:im.slice(i*LG_IMGP,(i+1)*LG_IMGP),t:Date.now()}))return;
+ lg.imgPosted=T.bn.img;lg.imgPt=Date.now();save()}
+window.lgImgPart=lgImgPart;
 /* the template league's banner and its rules, from the host's settings (lg.tpl) */
-function lgBanner(lg){const T=lgT(lg);if(!T)return'';return`<div class="lgt-banner" id="lgtbanner" style="background:${LGT_BG[T.bn.c]||LGT_BG.royal};color:#fff;border-radius:16px;padding:16px 18px;margin:0 0 12px"><div style="font-weight:800;font-size:22px;line-height:1.15">${esc(T.bn.h||lg.name)}</div>${T.bn.s?`<div style="margin-top:4px;opacity:.95">${esc(T.bn.s)}</div>`:''}</div>`}
+function lgBanner(lg){const T=lgT(lg);if(!T)return'';return`<div class="lgt-banner" id="lgtbanner" style="${lgBnCss(T)}border-radius:16px;padding:16px 18px;margin:0 0 12px"><div style="font-weight:800;font-size:22px;line-height:1.15">${esc(T.bn.h||lg.name)}</div>${T.bn.s?`<div style="margin-top:4px;opacity:.95">${esc(T.bn.s)}</div>`:''}</div>`}
 function lgRulesCard(lg){const T=lgT(lg),F=lgF(lg);if(!T)return'';const wk=d=>new Date(d+'T00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
  const nights=(lg.weeks||[]).filter(Boolean);
  return`
@@ -383,14 +406,15 @@ function lgEventCodes(){return new Set(lgEventKnown().map(e=>e.code).filter(Bool
 window.lgEventKnown=lgEventKnown;window.lgEventCardsHTML=lgEventCardsHTML;window.lgEventCardHTML=lgEventCardHTML;window.lgEventCodes=lgEventCodes;
 function lgCard(){if(!TESTER)return'';lgSeed();const me=h2hMe(),L=lgAll().filter(l=>!lgPresetHidden(l)).reverse();
  const used=lgEventCodes();
- const extras=L.filter(l=>!used.has(l.code));
+ const extras=L.filter(l=>!used.has(l.code)&&!(lgT(l)&&l.status!='invite'));
  return`<div class="card" id="lgcard"><span class="kicker">Leagues</span><h3 class="st-evh">Leagues</h3>
  ${lgEventCardsHTML()}
  ${extras.map(lg=>lg.status=='invite'?`<div class="list-item"><b>${esc(lgName(lg.host))} invited you to ${esc(lg.name)}</b><div class="row" style="gap:6px;justify-content:flex-start;margin-top:6px"><button class="btn alt" data-lgacc="${lg.code}">Join league</button><button class="btn ghost" data-lgno="${lg.code}">Not now</button></div></div>`
-  :lgT(lg)?`<button class="lgt-mini" data-lgopen="${lg.code}" style="display:block;width:100%;text-align:left;border:0;cursor:pointer;background:${LGT_BG[lgT(lg).bn.c]||LGT_BG.royal};color:#fff;border-radius:14px;padding:14px 16px;margin:10px 0 0"><b style="font-size:18px">${esc(lgT(lg).bn.h||lg.name)}</b><div class="small" style="color:#fff;opacity:.95">${esc(lg.name)} · ${lg.fin?'Final shoot-up':'Night '+lgWeek(lg)+' of '+lgWN0(lg)} · ${lgArchers(lg).length} archers · Open</div></button>`
-  :`<div class="list-item row"><span><b>${esc(lg.name)}</b><div class="small muted">${lg.fin?'Final shoot-up':lgU(lg)+' '+lgWeek(lg)+' of '+lgWN0(lg)} · ${lgArchers(lg).length} archers</div></span><button class="btn ghost" data-lgopen="${lg.code}">Open</button></div>`).join('')}
- ${window.lgTplCardHTML?lgTplCardHTML():''}
- </div>`}
+    :`<div class="list-item row"><span><b>${esc(lg.name)}</b><div class="small muted">${lg.fin?'Final shoot-up':lgU(lg)+' '+lgWeek(lg)+' of '+lgWN0(lg)} · ${lgArchers(lg).length} archers</div></span><button class="btn ghost" data-lgopen="${lg.code}">Open</button></div>`).join('')}
+ </div>${window.lgTplCardHTML?lgTplCardHTML():''}`}
+/* own (template) leagues are listed in their own card, apart from Lingkana (Nathe t1298u) */
+function lgMine(){if(!TESTER)return'';return lgAll().filter(l=>lgT(l)&&l.status!='invite'&&!lgPresetHidden(l)).reverse().map(lg=>`<button class="lgt-mini" data-lgopen="${lg.code}" style="display:block;width:100%;text-align:left;border:0;cursor:pointer;${lgBnCss(lgT(lg),110)}border-radius:14px;padding:14px 16px;margin:10px 0 0"><b style="font-size:18px">${esc(lgT(lg).bn.h||lg.name)}</b><div class="small" style="color:inherit;opacity:.95">${esc(lg.name)} · ${lg.fin?'Final shoot-up':'Night '+lgWeek(lg)+' of '+lgWN0(lg)} · ${lgArchers(lg).length} archer${lgArchers(lg).length==1?'':'s'} · Open</div></button>`).join('')}
+window.lgMine=lgMine;
 function lgBindCard(){const c=$('#lgcard');if(!c)return;
  c.querySelectorAll('[data-evopen]').forEach(b=>b.onclick=()=>{const code=b.getAttribute('data-evopen');if(typeof lkFlowEnter==='function')lkFlowEnter(code);else if(typeof lkFlowHome==='function')lkFlowHome(code);else lgView(code)});
  c.querySelectorAll('[data-lgopen]').forEach(b=>b.onclick=()=>lgView(b.dataset.lgopen));
