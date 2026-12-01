@@ -6,7 +6,7 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 ## 1 Dec 2026, 22:32 AWST — [Jarvis]
 
-- Who: Jarvis (executor). PR #96: chart date labels: the last one now sits right-aligned inside the chart so it is not clipped at 390px (shared lineChart in app.js, display only). Cache `v2026-12-01-2232-coachcalc`. coachcalc_test 51/51 on the preview at 390 and 1280. Not merged; needs Nathe's own "go 96".
+- Who: Jarvis (executor). PR #96: chart date labels: the last one now sits right-aligned inside the chart so it is not clipped at 390px (shared lineChart in app.js, display only). Chart on the coach page capped at 600px wide on big screens. Cache `v2026-12-01-2234-coachcalc`. coachcalc_test 51/51 on the preview at 390 and 1280. Not merged; needs Nathe's own "go 96".
 
 ## 1 Dec 2026, 22:06 AWST — [Jarvis]
 
