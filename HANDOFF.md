@@ -4,13 +4,142 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
-## 26 Nov 2026, 07:14 AWST — [Jarvis]
+## 1 Dec 2026, 21:57 AWST — [Jarvis]
 
 - Who: Jarvis.
-- Done: Branch `cursor/test-scores` (cache `v2026-11-26-0714-testscores`). Nathe 26 Nov 6:58am: the Nathaniel test page needs all his scores so he can test analytics. Coaching PR #90 was not changed. Live scores live on the phone (ScoreTool localStorage, and for the home-screen app they are separate from Safari). Calendar sync has 13 finished-round totals only (2025-05-17 to 2026-11-06), not end-by-end data. Official scoresheets are not shipped in previews (privacy-scan / preview_export). So this adds a one-tap copy onto `/test/` and a backup-file load for lab previews, plus hooking the Nathaniel profile back up (`?tester=nathaniel` / orphaned `scoretool.v1`). Live data, Lingkana and the database are not written.
-- Tests: tools/testscores_test.py 13/13 (Chromium, 390x844). safety-smoke 15/15, privacy-scan pass. backup_test.py could not be launched here (WebKit host libraries missing); the new suite covers the mismatch-refuse path and the empty-profile adopt path.
-- Half-done: PR only, not merged. Needs Nathe's "go". On his phone: if he is testing the in-app `/test/` page from the home-screen app, one tap (Settings, Copy my scores to the test page). If he is testing a lab preview in Safari, save a backup in the home-screen app, then load that file on the preview.
-- Decision: no personal scoresheets were added to the repo or the lab preview (privacy). Official history already imported on the live app is carried in the copy/backup.
+- Done: Rebased PR #92 onto current main (Walk back and club templates live) and prepared go-live after Nathe's "go live 92" (Command Center, 1 Dec 9:48pm Perth). Cache `v2026-12-01-2157-testscores`. Copy-scores feature is unchanged: Settings "Copy my scores to the test page" writes only sttest-prefixed keys and opens /test/?tester=nathaniel. Live scoretool keys, Lingkana data and the passcode are not written. PR #90 and #93 were not merged. PR #1 was not touched.
+- Tests: tools/testscores_test.py 13/13 (Chromium, 390x844). safety-smoke 15/15, privacy-scan pass.
+- Half-done: merge and live Pages verify at 390px and 1280px still to do in this same go-live pass.
+- Decision: merge only #92 once checks pass.
+
+## 1 Dec 2026, 09:55 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Same PR #95 (cache `v2026-12-01-0955-clubtpl`, commit 39cfab8). ABA sheet points table and text show only the arrows the round uses (1-arrow: row 1; 2-arrow: rows 1-2; 3-arrow rounds unchanged). IFAA totals table: short headings (Archer, Tgt/End, Unit 1, Unit 2, Day, Event) on one line at 390, cells still show score / max. IFAA Scorer / Counter-scorer ticks: 22px boxes on their own full-width rows.
+- Tests: tools/clubtpl_test.py 89/89 (new checks for the points rows, table fit and tick layout).
+- Half-done: none. Preview only — do not merge until Nathe says "go live 95".
+
+## 1 Dec 2026, 09:38 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Branch `clubs-aba-ifaa-templates` (cache `v2026-12-01-0948-clubtpl`). Nathe pt1278u: Clubs › Event scoring cards renamed to **ABA Scorecard** and **IFAA Scorecard** (Peel / State Titles names removed). Both say "Template only, not an official scorecard". ABA: a Round dropdown (3D: 3+1, 2+1, two 1-arrow, 3-arrow, 2-arrow, 1-arrow; Field: 3+1, 3-arrow, 1-arrow) plus 1-day / 2-day. Source: ABA Rules for National Archery Games, 1 Jan 2026 v2 (National 3D Round Rules 7-9, National Field Round Rules 8 and 13). IFAA: "Round" dropdown (Field, Hunter, Field unit, Hunter unit, Expert Field, Animal marked, Animal unmarked, 3-D Hunting, 3-D Standard, International, Flint Indoor, IFAA Indoor), each with its own scoring, plus 1-day / 2-day. Source: IFAA Book of Rules 2021-2022 Art. V.
+- Left out: ABA Aussie Field Round (Standard and Expert) — circular faces and a different pad, not built yet. ABA National Indoor Round — the rule says scoring "as for ABA Field Round" but gives no arrow values for 5-arrow games, so not confirmable.
+- Data: old `S.peel` events load, get renamed to ABA Scorecard and keep scores (old sessions without a round stay 3D 3+1, 40 targets). Old IFAA Peel days still load. The Peel fixed dates and the separate second IFAA card are gone (one IFAA Scorecard card now). Earlier ABA events are kept under "Earlier events".
+- Tests: new tools/clubtpl_test.py 81/81 at 390 and 1280 (local). safety-smoke 15/15, privacy-scan pass. Old peel_*_test.py, offline_test.py fail the same way on main (stale, they look for the card on the Score tab); not changed.
+- Half-done: preview real-click pass at 390 and 1280. Preview only — do not merge until Nathe says "go live N". /test/ copy not changed.
+
+## 28 Nov 2026, 05:49 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Branch `cursor/walkback-tune` / PR #94 (cache `v2026-11-28-0549-walklive`). Nathe t1252u "goog dgo live": Walk back tune is going live. It is back in Tune helper and the new-session list (compound after Torque, before Group tune; recurve after Bare shaft, before Group tune). "Just a group" stays off. Old Walk back / Dudley sessions still open. Bhutan PR #93 is not included. PRs #1, #90, #92 and #93 were not touched.
+- Tests before merge: tools/walkback_test.js 77/77, safety-smoke 15/15 (one earlier "squad is not defined" flake, clean on rerun), privacy-scan pass. The start-screen lock fix and full preview play-through (412/412 at 390 and 1280, main and /test/) were already on this branch.
+- Half-done: Merge #94, wait for GitHub Pages, then a full real-click check on the live site and /test/.
+
+## 27 Nov 2026, 22:30 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Same PR #94 / cache `v2026-11-27-2220-walkback`. Rebuilt `test/sw.js` and `test/version.json`. The /test/ service worker was still on `v2026-11-25-1025-audit2-test` and its precache omitted `walkback.js`, so the /test/ preview was an old copy. It now uses the same 2220 tag, precaches walkback.js, and still uses the `scoretool-test-` cache prefix so it cannot delete the main app cache.
+- Half-done: Republish pr/94 and redo the full real-click play-through at 390 and 1280, main and /test/. Preview only — do not merge. Bhutan is not in this PR.
+
+## 27 Nov 2026, 22:20 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: On branch `cursor/walkback-tune` / PR #94 (cache `v2026-11-27-2220-walkback`). Fixed the Walk back start screen so bow type is not locked on Compound. Root cause: clicking Recurve or Barebow set the type, then apply() re-read the still-pressed Compound button and overwrote the choice. Apply no longer re-reads bow type from the buttons. Typing a custom height, draw weight or speed and tapping Start no longer rebuilds the card under the tap (that was swallowing the Start click). Custom height stays on Custom even if the number matches a preset. Distances still update live as the first-screen options change.
+- Tests: tools/walkback_test.js 77/77, tools/tuning_test.py 132/132 (includes a real click from Compound to Recurve and Barebow, live distances, custom 50 cm, stop-label 50/60/80/120), tools/tier_gate_test.py 195/195, safety-smoke 15/15, privacy-scan pass.
+- Half-done: Republish lab preview pr/94 and play the whole flow through at phone and desktop width, main and /test/. Preview only — do not merge until Nathe says “go live 94”. Bhutan is not in this PR.
+
+## 27 Nov 2026, 19:51 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: On branch `cursor/walkback-tune` / PR #94 (cache `v2026-11-27-1951-walkback`). Fixed the in-plot Walk back “bottom quarter” label so it never clips at 390px width. Small faces (about 60 cm and under, including custom 50 cm) say “Stop zone”. Medium faces say “Stop if an arrow lands here”. 120 cm still has the full “Bottom quarter — stop if an arrow lands here”. getBBox tests cover 50, 60, 80 and 120 cm.
+- Tests: tools/walkback_test.js 77/77, tools/tuning_test.py 124/124, tools/tier_gate_test.py 195/195, safety-smoke 15/15, privacy-scan pass.
+- Half-done: Republish lab preview pr/94 and re-check 60/80/120 cm at phone size. Preview only — do not merge until Nathe says “go live 94”. Bhutan is not in this PR.
+
+## 27 Nov 2026, 19:35 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Branch `cursor/walkback-tune` off main `e6aa668` (cache `v2026-11-27-1935-walkback`). New Walk back tune (Nathe t1249u "Go", discussion t1243u–t1248u plus Archery Coach). Preview only — do not merge until Nathe says "go live N". Bhutan is not in this PR.
+- Start screen asks bow type, draw weight, target height (60/80/100/120 cm or custom), optional arrow speed, and (compound) bubble / 2nd-axis pre-checks. Then it gives up to three safe distances (first is always 10 m, then mid and max in 5 m steps) from a point-mass flight model with air drag, in the style of J.L. Park's published trajectory work (Park 2011, 2013, and "Modelling arrows in flight"; cited in walkback.js and HANDOFF). Results are labelled estimates. Sight stays on 10 m; usable drop is target height minus the bottom quarter and a small top margin. Drag distances are never longer than the no-drag cap. Compound gets an optional note that a long-distance sight mark can go further. One test arrow first at each new distance; stop warning if an arrow lands in the bottom quarter.
+- Method: dot at the top and a vertical line down; set windage at 10 m; shoot 1–3 close, then walk back without touching the sight. The plot is the target face with the line. Verdicts: compound rest / yoke (or check bubble and 2nd axis first if those pre-checks are not done), move the rest opposite the far miss one small step (~1/32 in) and re-shoot; 3rd axis is not visible on flat ground. Recurve / barebow: sloped vs curved line, both plunger position and spring tension listed (sources disagree), change one thing at a time (~1/8 turn). Once the line is vertical, adjust windage. Only works if the archer groups well. No George / Ryles in the UI.
+- Walk back is back in the helper and the new-session list, in its old place (compound after Torque, before Group tune; recurve after Bare shaft, before Group tune). "Just a group" stays off the list. Old Walk back / Dudley sessions still open on the earlier plot. Main and /test/ copies. Pro gating unchanged. Lingkana untouched.
+- Default estimated distances with the sight on 10 m: compound 60 lb / 120 cm → 10, 25, 35 m; recurve 30 lb / 120 cm → 10, 20, 25 m; recurve 20 lb / 80 cm → 10, 15 m (only two stay on a target that short). A saved IBO/ATA rating can change the estimate.
+- Tests: tools/walkback_test.js 77/77, tools/tuning_test.py 120/120, tools/tier_gate_test.py 195/195, safety-smoke 15/15, privacy-scan pass.
+- Half-done: Preview and play-through on the published lab URL, then wait for Nathe's "go live N". Do not merge this PR.
+
+## 27 Nov 2026, 18:44 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Branch `cursor/tuning-overhaul` (cache `v2026-11-27-1844-tunelive`), PR #91. Nathe t1240u / t1242u: go-live for tuning except Walk back tune (held back to fix later) and the extra "Just a group" option (removed). Group tune stays on compound and recurve. Old Walk back / Dudley sessions still open. Bhutan PR #93 is not included.
+- Tests: tools/tuning_test.py 104/104, tier_gate_test.py 195/195, safety-smoke 15/15, privacy-scan pass. Gating unchanged. Lingkana untouched.
+- Half-done: Merge only after the preview is played through (including Group tune). Then merge #91 and verify on the live ScoreTool site. Walk back still needs a later fix.
+
+## 27 Nov 2026, 17:05 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Branch `cursor/tuning-overhaul` (cache `v2026-11-27-1705-tuneaudit`), PR #91. Nathe t1239u: audited the live pr/91 Tune helper at phone size, compound and recurve, against Archery Coach's 26 Nov order and Easton's guide, with sample data. Fixes: Draw weight / spine opens Arrow chooser (not Calculators); recurve paper vertical tears no longer say "move the rest"; compound bare-shaft rest direction uses Easton in/out; Creep What I changed is cam timing only and the verdict is drop, not tightness; Bow setup shows Coach's checklist; recurve bow form has brace height and tiller.
+- Tests: tools/tuning_test.py 104/104, safety-smoke 15/15, privacy-scan pass. Gating unchanged.
+- Half-done: PR only, not merged. Needs Nathe's "go". Recurve Walk back plunger direction left unstated (Easton has no walk-back test) — needs Coach if he wants a direction rule. My bows is still a specs form, not a cam-timing / nock / rest-centre log; the new checklist covers those.
+- Screenshots: /workspace/st-tuning/audit91/ after republish.
+
+## 27 Nov 2026, 16:39 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Branch `cursor/tuning-overhaul` (cache `v2026-11-27-1639-walkback`), PR #91. Nathe t1235u and t1236u: Walk back tune keeps the existing Dudley close/far rules (close miss = sight, far miss = rest, yoke if the rest would be off centre) and is only renamed and re-explained. Instructions now say: keep the sight at 5 m, aim at the tip of the vertical line, walk back, and plot where the arrows land (that shows how far the sight is out). The plot is a vertical line. No new verdict logic. Recurve Walk back (plunger) is unchanged. No George or Dudley labels on screen.
+- Tests: tools/tuning_test.py 96/96, safety-smoke 15/15, privacy-scan pass. Gating unchanged.
+- Half-done: PR only, not merged. Needs Nathe's "go". Preview at pr/91 to be republished with this cache (score-load overlay kept).
+- Screenshots: /workspace/st-tuning/22-walkback-compound.png (plus 05-walkback-compound.png from the test).
+
+## 27 Nov 2026, 10:42 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Branch `cursor/tuning-overhaul` (cache `v2026-11-27-1042-tunefix`), PR #91. Nathe t1234u: (1) Paper left as-is. (2) Bare shaft "next step" on compound no longer mentions a cushion plunger (rest / yoke or cam instead; recurve still has the plunger row). (3) Node / nocking point removed from Tune helper on Compound and Recurve. (4) Creep now opens a Creep tune session (Full draw vs Crept; What I changed is timing only), not Group tune. (5) Group tune is a helper step on both bow types and opens its own session.
+- Tests: tools/tuning_test.py 95/95, tools/tier_gate_test.py 195/195, safety-smoke 15/15, privacy-scan pass. No George references.
+- Half-done: PR only, not merged. Needs Nathe's "go". Preview at pr/91 to be republished with this cache (score-load overlay kept).
+- Screenshots: /workspace/st-tuning/16-bare-compound-next.png, 17-helper-compound.png, 18-creep.png, 18-creep-helper.png, 19-group-compound.png, 20-helper-recurve.png, 21-group-recurve.png.
+
+## 26 Nov 2026, 17:55 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Branch `cursor/tuning-overhaul` (cache `v2026-11-26-1755-tuneopen`), PR #91. Nathe t1228u: Tune helper was reopening whatever session was already open (his Torque tune), so Paper and every other step showed the wrong test. Each helper step now starts a new session of the matching type. A matching unfinished session is offered, default is the new one. Unrelated sessions are never reopened. Old Torque sessions without the two-way fields now get Torqued left/right (existing points kept as the left groups).
+- Also t1229u: every user-visible "Dudley" / "Dudley / yoke tune" is now "Walk back tune". Recurve Walk-back uses the same label. Old saved sessions still open under the new name. Compound keeps the close/far horizontal-line test; recurve keeps the plunger walk-back.
+- Tests: tools/tuning_test.py 87/87, safety-smoke 15/15, privacy-scan pass. Gating unchanged (tier_gate not rerun; no plans.js/gating change this commit).
+- Half-done: PR only, not merged. Needs Nathe's "go". Preview at pr/91 to be republished with this cache (score-load overlay from pr/92 kept).
+- Screenshots: /workspace/st-tuning/14-paper-helper.png and /workspace/st-tuning/15-torque-helper.png (plus live preview shots after republish).
+
+## 26 Nov 2026, 17:22 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Branch `cursor/tuning-overhaul` (cache `v2026-11-26-1722-tunetools`), PR #91. Nathe t1227u (and t1226u): Sight marks is not in the tune section; it stays in My archery (data and gating unchanged). Tools now starts Add bow (My bows), then Add arrows (My arrows), then Tune helper. Bow setup in Tune helper opens My bows, not Sight marks. Back buttons and the plan-lock tab for those screens now go to Tools. Empty-state links updated.
+- Tests: tools/tuning_test.py 70/70, tools/tier_gate_test.py 195/195, safety-smoke 15/15, privacy-scan pass. Gating unchanged (lab_gear free; lab_mybows, lab_myarrows, lab_tune Pro).
+- Half-done: PR only, not merged. Needs Nathe's "go". Preview at pr/91 to be republished with this cache (score-load overlay from pr/92 kept).
+- Screenshots: /workspace/st-tuning/12-tools.png and /workspace/st-tuning/13-myarchery.png.
+
+## 26 Nov 2026, 17:05 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Branch `cursor/tuning-overhaul` (cache `v2026-11-26-1705-nogeorge`), PR #91. Nathe t1221u "i dont want references to george at all": every user-visible George / George Ryles / seminar mark is gone from Tune (lists, badges, hints, What I changed). The Easton FOC citation in the Arrow chooser and Calculators now names the article and date only (this citation is also live on main). Advice text is kept. HANDOFF history lines were not edited.
+- Also t1222u: Torque tune now has Torqued left and Torqued right groups on Before and on After, with their own markers and stats, What I changed between the two rounds, and a left-vs-right gap verdict (closer together / both on the line = forgiving). Old torque sessions without the new fields still open.
+- Also t1223u and Archery Coach's order: Tune helper is "Setup, then tune" with a Compound / Recurve toggle. Steps 1-3 shared (Bow setup, Draw weight / spine, Cut length); compound then Paper, Node, Bare shaft, Creep, Torque, Dudley; recurve then optional Paper, Bare shaft, Node, Walk-back, Plunger spring / group tune; Creep is a form note on recurve. Each step opens the existing screen where one exists.
+- Tests: tools/tuning_test.py 64/64, tools/tier_gate_test.py 195/195, safety-smoke 15/15, privacy-scan pass. paid_tier line 98 still the known stale fail, not rerun as a gate.
+- Half-done: PR only, not merged. Needs Nathe's "go". Preview at pr/91 to be republished with this cache (score-load overlay from pr/92 kept).
+- Note: "St George" remains as the official AA historical round name. "George Philip" remains only as a head-to-head test fixture. Code comments in app.js that say source notes are kept in code and never shown were left as comments.
+
+## 26 Nov 2026, 07:05 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Nathe 6:59am "Make tune preview not paid version". plans.js tierOf returns 'pro' only when host is nfstride1-ux.github.io and path matches /scoretool-lab/pr/<n>/ (previewOpen). Live /scoretool-demo/ and localhost never match. Cache v2026-11-26-0659-tuningpreview. pr/91 republished.
+- Also: tools/safety_smoke_test.py now waits for the display-name prompt that can open just after the Score tab (CI race, failed 4 runs in a row; the same race shows on the previous commit locally). No app change.
+- Decision: unlock lives in code behind the address check (not a hand-patched preview copy), so any republish keeps it and merging it changes nothing live.
+
+## 26 Nov 2026, 06:50 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Branch `cursor/tuning-overhaul` (cache `v2026-11-26-0643-tuning`), separate from coaching PR #90. Nathe 26 Nov 6:25am "Yes, build the tuning preview": tuning sessions get delete-with-confirm, one bow + one arrow picker (no "Use my arrow setup", no Face), the Concept X 40 vs 37 bow mismatch fixed in bowSnap (fixSpec, display only, saved specs untouched), paper-tune tear keypad, crosshair plots (torque vertical, Dudley horizontal, others both), What I changed (Coach's 26 Nov ~6:13 lists, compound/recurve filter, George marks only where Coach marked), Arrow setup collapsed. New tools/tuning_test.py 41/41. safety-smoke 15/15, privacy-scan pass, plans_manage 18/18, paid_tier 58/59 (line 98 known stale).
+- Found: R3 (bare shaft verdict) and AC1-AC5 were already on main (commits 2eb62ef..96361f8 and the R3 bareVerdict in lab.js); kept and re-checked, not rebuilt.
+- Easton plunger direction: the Tuning and Maintenance Guide has no walk-back test. Its only in/out rule is broadheads p. 12 (RH: left/stiff -> in toward the bow; right/weak -> out). Recurve past setup: spring tension only, not in/out (pp. 8, 14). So no walk-back drift-to-plunger hint is coded.
+- Paper left/right rest direction uses Easton p. 7 (RH release: nock-left tear -> rest right), not Coach's "toward the tear" wording.
+- Half-done: PR only, not merged. Needs Nathe's "go".
+- Note: older Playwright tests that use the retired tester picker (mybows, arrowpick, arrowchooser, ac1-ac5) already time out on main; not touched.
 
 ## 26 Nov 2026, 05:00 AWST — [Jarvis]
 

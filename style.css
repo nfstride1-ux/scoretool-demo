@@ -210,6 +210,8 @@ body.cb .up{color:#5ab0ff}body.cb .dn{color:#ff9f1a}body.cb .ad-go{background:#2
 .pg-tab{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .pg-tab th,.pg-tab td{padding:5px 3px;text-align:right;border-bottom:1px solid var(--line)}
 .pg-tab th:first-child,.pg-tab td:first-child{text-align:left;overflow-wrap:anywhere}
+.ifaa-tot th,.ifaa-tot td{white-space:nowrap}
+.ifaa-tot th:first-child,.ifaa-tot td:first-child{white-space:normal}
 .pg-tab tr.lead td:first-child{font-weight:800;box-shadow:inset 3px 0 0 #ffd84d;padding-left:7px}
 .pg-tab .pg-sh{padding:4px 8px;min-height:0;font-size:12px}
 .pg-chip .small{opacity:.85}
