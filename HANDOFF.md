@@ -4,16 +4,17 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
-## 1 Dec 2026, 22:40 AWST — [Jarvis]
+## 1 Dec 2026, 22:50 AWST — [Jarvis]
 
 - Who: Jarvis.
-- Done: Branch `cursor/cloud-sync` (cache `v2026-12-01-2210-cloudsync`). Nathe chose "Cloud sync free for everyone, start building" (widget answer, 1 Dec 10:03pm Perth). New `sync.js`: Me > **Sync my scores** (opt-in switch, free for every tier). Sign-in is the existing Google / Apple Supabase sign-in (same `scoretool.stripe.auth` session as Plans; the pending flag `scoretool.acct.cloud.pending` brings the archer back to the Sync screen instead of Plans).
+- Done: Branch `cursor/cloud-sync` (cache `v2026-12-01-2228-cloudsync`). Nathe chose "Cloud sync free for everyone, start building" (widget answer, 1 Dec 10:03pm Perth). New `sync.js`: Me > **Sync my scores** (opt-in switch, free for every tier). Sign-in is the existing Google / Apple Supabase sign-in (same `scoretool.stripe.auth` session as Plans; the pending flag `scoretool.acct.cloud.pending` brings the archer back to the Sync screen instead of Plans).
 - What syncs: only the archer's main record (`scoretool.v1` / `scoretool.v1.<id>`), split into one row per item (each session, diary entry, bow etc. by id) plus whole values (e.g. `vol`). Phone-only settings and the profile name are not synced. Lingkana keys, the Archery Calendar link, photos and every other key are never read or written.
 - Safety: copy of the record kept before the first sync (`scoretool.acct.cloud.presync.<id>`, never deleted; "Bring back anything from before sync" adds back missing items only). Merge never replaces: a blank device only downloads. An item is removed only when removed on another device and unchanged here; removed items are kept 30 days (phone bin + cloud rows keep their data) with Put back. More than 3 removals in one sync stops and asks (Keep them all / Remove them). The same item changed on two devices: both kept, archer picks. Nothing is applied while a card is being scored. "Delete my cloud copy" removes the account's rows; the device keeps its scores.
 - Server: `supabase/scoretool_sync.sql` (table `public.scoretool_sync`, row level security owner-only). NOT applied to production. Until it is, the app shows "Sync isn't switched on yet on our side" and changes nothing.
 - Also: privacy.html and the Your data privacy line mention optional sync. `tools/backup_test.py` text check updated to match.
 - Tests: tools/cloudsync_engine_test.js 19/19. tools/cloudsync_test.py 60/60 (two simulated devices, fake Supabase in memory, 390 phone + 1280 PC and swapped, screenshots looked at). safety-smoke 15/15, privacy-scan pass.
 - Not done: photos (phase 2). /test/ copy not changed. PR #1, #90, #93 not touched.
+- Preview: PR #97, https://nfstride1-ux.github.io/scoretool-lab/pr/97/ (published by hand, like #95/#96: the SCORETOOL_LAB_KEY secret is still not saved). tools/cloudsync_test.py 60/60 against the preview too (BASE=preview URL).
 - Next: Nathe's "go live N" → apply the SQL to Supabase first, then merge, then live check at 390 and 1280.
 
 ## 1 Dec 2026, 21:57 AWST — [Jarvis]

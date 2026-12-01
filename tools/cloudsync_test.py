@@ -6,9 +6,9 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import guard,freeport
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PORT=freeport.get();BASE=f"http://localhost:{PORT}/"
-srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
-import atexit;atexit.register(lambda:srv.poll() is None and srv.terminate())
+PORT=freeport.get();BASE=os.environ.get('BASE') or f"http://localhost:{PORT}/"
+srv=None if os.environ.get('BASE') else subprocess.Popen([sys.executable,'-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
+import atexit;atexit.register(lambda:srv and srv.poll() is None and srv.terminate())
 SHOTS=os.environ.get('SHOTS','');ok=[];bad=[]
 def chk(n,c,i=''):(ok if c else bad).append(n);print(('PASS ' if c else 'FAIL ')+n+('' if c else '  '+str(i)[:300]),flush=True)
 SB='https://sllsqpfqwckwtljzjxli.supabase.co'
