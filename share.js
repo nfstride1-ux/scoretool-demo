@@ -25,12 +25,12 @@ function drawABA(s){const R=ROUNDS[s.round]||{},HS=abaHalves(s),A=s.aba||[],hd=s
  const cols=HS.flatMap((o,h)=>abaBlocks(o.H.t).map(bk=>({o,h,bk}))),rows=[];for(let i=0;i<cols.length;i+=4)rows.push(cols.slice(i,i+4));
  const rowHt=r=>60+rowH*(Math.max(...r.map(c=>c.bk.to-c.bk.from+1))+1)+24;
  const H=256+rows.reduce((t,r)=>t+rowHt(r),0)+40+64*(HS.length+1)+80,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');box(g,0,0,W,H,BG);
- const EV=window.abaEvOf?abaEvOf(s):null,OFF=EV?!!EV.official:!!(s.src=='paper'||s.pg);let y=head(g,{...s,round:EV?EV.name+' · ABA scoring':R.custom?s.round+' · 3D':'ABA 3D · Interclub scoring'},0,GOLD,BLK,[meta,OFF?'':'Not official'+(EV&&EV.fun?' (fun shoot)':'')].filter(Boolean).join(' · ')||null);const cw=(W-2*PAD-3*12)/4;
+ const EV=window.abaEvOf?abaEvOf(s):null,OFF=EV?!!EV.official:!!(s.src=='paper'&&!s.pg),TPL=s.pg&&!EV;let y=head(g,{...s,round:EV?EV.name+' · ABA scoring':TPL?'ABA Scorecard · '+(s.tplName||'ABA 3D · 3-arrow + 1-arrow round'):R.custom?s.round+' · 3D':'ABA 3D · Interclub scoring'},0,GOLD,BLK,[meta,OFF?'':TPL?'Template only, not an official scorecard':'Not official'+(EV&&EV.fun?' (fun shoot)':'')].filter(Boolean).join(' · ')||null);const cw=(W-2*PAD-3*12)/4;
  rows.forEach(r=>{r.forEach(({o,h,bk},ci)=>{const x=PAD+ci*(cw+12),q=bk.q,n=bk.to-bk.from+1;box(g,x,y,cw,60,PANEL,LINE);txt(g,(HS.length>1?(h?'Second half ':'First half '):'')+bk.from+'-'+bk.to,x+cw/2,y+30,{s:22,w:800,a:'center'});
   for(let j=0;j<n;j++){const t=q*10+j,v=o.v[t],yy=y+60+j*rowH,a=A[o.i0+t]||{};box(g,x,yy,cw,rowH,null,LINE);txt(g,t+1,x+16,yy+rowH/2,{s:20,c:MUT});
    if(v!=null){txt(g,v,x+cw*0.5,yy+rowH/2,{s:28,w:800,a:'center',c:v>=20?GOLD:v?INK:MUT});txt(g,o.rn[t],x+cw-14,yy+rowH/2,{s:22,c:MUT,a:'right'});if(a.k)txt(g,hitCodeS(a),x+cw*0.5+34,yy+rowH/2-12,{s:14,c:MUT})}}
   const ys=y+60+n*rowH;box(g,x,ys,cw,rowH,PANEL,LINE);txt(g,bk.from+'-'+bk.to,x+16,ys+rowH/2,{s:20,c:MUT});txt(g,o.sub[q],x+cw-14,ys+rowH/2,{s:28,w:800,a:'right',c:GOLD})});y+=rowHt(r)});
- y+=16;HS.forEach((o,h)=>{txt(g,(h?'Second half':'First half')+' · '+(o.H.n==3?'3 Arrow':'1 Arrow')+' Total ('+o.sub.join(' + ')+')',PAD,y+30,{s:28});txt(g,o.tot,W-PAD,y+30,{s:32,w:800,a:'right'});y+=64});
+ y+=16;HS.forEach((o,h)=>{txt(g,(HS.length>1?(h?'Second half':'First half')+' · ':'')+(o.H.n+' Arrow')+' Total ('+o.sub.join(' + ')+')',PAD,y+30,{s:28});txt(g,o.tot,W-PAD,y+30,{s:32,w:800,a:'right'});y+=64});
  box(g,PAD,y,W-2*PAD,2,LINE);txt(g,'ROUND TOTAL',PAD,y+40,{s:34,w:800});txt(g,HS.reduce((t,o)=>t+o.tot,0),W-PAD,y+40,{s:44,w:800,a:'right',c:GOLD});return c}
 const hitCodeS=a=>window.abaHitCode?abaHitCode(a):'';
 /* every other round: one row per end, arrow chips, end total and running total */
@@ -49,12 +49,13 @@ function drawEnds(s){const R=ROUNDS[s.round]||{},fld=isFldRound(s),E=s.ends.filt
 const chipIfaa=a=>a=='M'?['#475569',WHT]:a=='5'?[GOLD,BLK]:[BLK,WHT];
 function drawIFAA(s){const R=ROUNDS[s.round]||{},kind=R.ifaa||'field',E=s.ends.filter(e=>e&&e.length),ape=Math.max(1,...E.map(e=>e.length)),rowH=60;
  const H=256+50+rowH*E.length+150,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');box(g,0,0,W,H,BG);
- let y=head(g,s,0,GOLD,BLK,(kind=='hunter'?'IFAA Hunter Round · red peg':'IFAA Field Round · white peg')+' · 5-4-3, no X');
+ const SUB={hunter:'IFAA Hunter Round · red peg · 5-4-3, no X',field:'IFAA Field Round · white peg · 5-4-3, no X',expert:'IFAA Expert Field Round · 5-4-3-2-1',animal:'IFAA Animal Round · first hit scores',animalu:'IFAA Animal Round (unmarked) · first hit scores','3dh':'IFAA 3-D Hunting Round · 20-16-10','3ds':'IFAA 3-D Standard Round · 10-8-5',intl:'IFAA International Round · 5-4-3',flint:'IFAA Flint Indoor Round · 5-4-3',indoor:'IFAA Indoor Round · 5-4-3-2-1'};
+ let y=head(g,s,0,GOLD,BLK,SUB[kind]||SUB.field);
  const cs=Math.min(84,(W-2*PAD-60-240)/ape);txt(g,'#',PAD+8,y+24,{s:20,c:MUT});txt(g,'Target',W-PAD-140,y+24,{s:20,c:MUT,a:'right'});txt(g,'Prog',W-PAD,y+24,{s:20,c:MUT,a:'right'});y+=50;let run=0;
  E.forEach((e,i)=>{const yy=y+i*rowH,es=endSum(e);run+=es;box(g,PAD,yy,W-2*PAD,rowH,i%2?null:PANEL);txt(g,i+1,PAD+8,yy+rowH/2,{s:22,c:MUT});
   e.forEach((a,j)=>{const[b,f]=chipIfaa(a),x=PAD+60+j*cs;g.fillStyle=b;g.beginPath();g.arc(x+cs/2,yy+rowH/2,Math.min(cs,rowH)/2-6,0,7);g.fill();if(b==BLK){g.strokeStyle='#64748b';g.lineWidth=2;g.stroke()}txt(g,a,x+cs/2,yy+rowH/2+1,{s:22,w:800,c:f,a:'center'})});
   txt(g,es,W-PAD-140,yy+rowH/2,{s:26,w:800,a:'right'});txt(g,run,W-PAD,yy+rowH/2,{s:24,c:MUT,a:'right'})});
- y+=E.length*rowH+30;const A=E.flat(),cnt=`5s: ${A.filter(a=>a=='5').length}   4s: ${A.filter(a=>a=='4').length}   3s: ${A.filter(a=>a=='3').length}`;
+ y+=E.length*rowH+30;const A=E.flat(),KV=R.first?[...new Set(R.first.flat().map(String))]:(R.keys||['5','4','3']).filter(k=>k!='M'),cnt=KV.slice(0,6).map(k=>`${k}s: ${A.filter(a=>a==k).length}`).join('   ');
  txt(g,cnt,PAD,y+40,{s:26,c:MUT});txt(g,'TOTAL',W-PAD-200,y+40,{s:30,w:800,a:'right'});txt(g,total(s),W-PAD,y+40,{s:44,w:800,a:'right',c:GOLD});return c}
 function sheetCanvas(s){const R=ROUNDS[s.round]||{};return R.aba?drawABA(s):R.ifaa?drawIFAA(s):drawEnds(s)}
 window.sheetCanvas=sheetCanvas;
