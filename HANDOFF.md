@@ -4,6 +4,14 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 1 Dec 2026, 22:25 AWST — [Jarvis]
+
+- Who: Jarvis (executor).
+- Done: League templates on branch `league-templates` (Nathe t1281u/t1282u, "Yes, start them" 1 Dec 9:48pm Perth). New leaguetpl.js: Clubs, Leagues, Start a league form (format dropdown from LGT_F in league.js: Indoor WA 18m, Indoor WA 25m, Vegas 300, Lancaster 660, each with rule text and official source link; single face or 3-spot; name; banner headline/second line/colour royal, neon or night blue; venue; times; 1-20 nights with dates; targets and archers a target; entry cost; shoot-up top N or none; editable rules). Host: Edit league settings + Who has paid ticks. Settings live on lg.tpl and travel in the relay snapshot (host only). Leagues with no lg.tpl (Lingkana and old leagues) run exactly as before; lingkana.js and lkflow.js not edited; no league claim feature. Fixed: scoring-page totals now use X = 11 for Lancaster. Cache `v2026-12-01-2225-leaguetpl`.
+- Tests: tools/leaguetpl_test.py 55/55 at 390 and 1280 (real clicks). Lingkana tests same results as main.
+- Not included yet (different end sizes or scoring, need engine work): WA 720/1440 outdoor (6-arrow ends), NFAA 300 5-spot (5-arrow ends), IFAA rounds, 3D (ABA/IBO/ASA zone scoring), WA Field, clout, flight.
+- Next: Nathe reviews the PR preview; merge only on his own "go N".
+
 ## 1 Dec 2026, 21:57 AWST — [Jarvis]
 
 - Who: Jarvis.
