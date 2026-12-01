@@ -3,6 +3,9 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
+  {v:'v2026-12-01-2206-coachcalc',d:'2026-12-01',items:[
+   ['clip',"Send my coach a link","Me, Coaches & parents (or the Diary) now has Send my coach a link. Pick a date range and what goes in: notes, diary, setup changes. Your coach opens a view-only page with your scores, averages and trends by round, your notes and your diary, without ScoreTool or an account. The link holds a copy as it was when you made it.",'5940169'],
+   ['clip',"Calculators are back in Tools","Tools, Calculators: arrow speed, kinetic energy, momentum and FOC, plus a new unit converter (metres/yards, grains/grams, lb/kg, fps/m/s) and a score average that shows what you need an arrow to reach a score.",'5940169']]},
   {v:'v2026-12-01-0955-clubtpl',d:'2026-12-01',items:[
    ['clip',"ABA Scorecard and IFAA Scorecard","The two group cards under Clubs, Event scoring are now called ABA Scorecard and IFAA Scorecard. They are templates, not official scorecards. ABA: pick any ABA round (3D or paper Field faces, 3-, 2- or 1-arrow) and a 1-day or 2-day event at the start. IFAA: the Round list has every IFAA round. Your earlier scores are kept.",'fe1cfeb']]},
   {v:'v2026-11-25-1515-practicefp',d:'2026-11-25',items:[

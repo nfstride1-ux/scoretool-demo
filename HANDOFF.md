@@ -4,6 +4,13 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 1 Dec 2026, 22:06 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Branch `coach-link` (cache `v2026-12-01-2206-coachcalc`). Nathe 1 Dec 9:48pm "Yes, start them" (coach link, league templates, calculators). (1) Send my coach a link: Me › Coaches & parents (also a card on Diary). The archer picks a range (30 days / 3 months / 12 months / everything) and ticks notes, diary, setup changes; the link (`#cv=`, deflate + base64url, no server) opens a view-only coach page: shoots, arrows, per-arrow average, by-round table (best, average, latest, per arrow), trend chart for the 3 most-shot rounds, shoot list with notes/tags and first/second half end averages, setup changes, diary. Works on a phone with no ScoreTool data. Old `COACH_ON` membership code left off and untouched. The calendar prompt no longer pops over share/coach/sheet views. (2) Calculators row is back on the Tools menu (removed from the menu on 11 Nov, page kept), plus Unit converter and Score average cards.
+- Tests: new tools/coachcalc_test.py 51/51 at 390 and 1280.
+- Half-done: League event templates on a separate branch next. Preview only — do not merge until Nathe says "go N".
+
 ## 1 Dec 2026, 21:57 AWST — [Jarvis]
 
 - Who: Jarvis.
