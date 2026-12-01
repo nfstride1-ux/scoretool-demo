@@ -4,6 +4,13 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 1 Dec 2026, 09:55 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Same PR #95 (cache `v2026-12-01-0955-clubtpl`, commit 39cfab8). ABA sheet points table and text show only the arrows the round uses (1-arrow: row 1; 2-arrow: rows 1-2; 3-arrow rounds unchanged). IFAA totals table: short headings (Archer, Tgt/End, Unit 1, Unit 2, Day, Event) on one line at 390, cells still show score / max. IFAA Scorer / Counter-scorer ticks: 22px boxes on their own full-width rows.
+- Tests: tools/clubtpl_test.py 89/89 (new checks for the points rows, table fit and tick layout).
+- Half-done: none. Preview only — do not merge until Nathe says "go live 95".
+
 ## 1 Dec 2026, 09:38 AWST — [Jarvis]
 
 - Who: Jarvis.
