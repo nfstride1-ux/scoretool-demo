@@ -3,7 +3,7 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
-  {v:'v2026-12-01-0938-clubtpl',d:'2026-12-01',items:[
+  {v:'v2026-12-01-0948-clubtpl',d:'2026-12-01',items:[
    ['clip',"ABA Scorecard and IFAA Scorecard","The two group cards under Clubs, Event scoring are now called ABA Scorecard and IFAA Scorecard. They are templates, not official scorecards. ABA: pick any ABA round (3D or paper Field faces, 3-, 2- or 1-arrow) and a 1-day or 2-day event at the start. IFAA: the Round list has every IFAA round. Your earlier scores are kept.",'fe1cfeb']]},
   {v:'v2026-11-25-1515-practicefp',d:'2026-11-25',items:[
    ['target',"Practice arrows counts every arrow you add","My archery, Practice arrows, no longer shows the Fair Play card. Arrows you add there count in today's total and your daily goal straight away. A negative from-rounds figure was a display bug and is fixed. Fair Play can still ask you to confirm a very quick burst before it counts toward XP or badges, on Latest shoot."]]},
