@@ -204,7 +204,7 @@ function bindScreen(){const $$=s=>document.getElementById(s),m=meta();
    mm.on=false;mm.base={};mm.conflicts=[];mm.ask=null;mm.pid='';mm.last='';putMeta(mm);window._stSyncNote='Cloud copy deleted. Sync is off. This device still has its scores.'}
   catch(e){window._stSyncNote='Couldn\u2019t delete the cloud copy just now. Try again soon.'}render()}}
 E.lab_sync=function(){app.innerHTML='<div class="labbar"><button class="btn ghost labback" type="button" id="syncback">‹ Me</button><h1>Sync my scores</h1></div>'+screen();
- document.getElementById('syncback').onclick=()=>nav('lab_me');document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current','false'));bindScreen();if(meta().on&&!busy&&!status&&!lastErr&&!window._stSyncOpened){window._stSyncOpened=1;syncNow()}};
+ document.getElementById('syncback').onclick=()=>nav('lab_me');const clr=()=>{if(here())document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current','false'))};clr();setTimeout(clr,0);bindScreen();if(meta().on&&!busy&&!status&&!lastErr&&!window._stSyncOpened){window._stSyncOpened=1;syncNow()}};
 if(typeof LABSEC!='undefined')LABSEC.lab_sync='me';
 if(E.lab_me){const baseMe=E.lab_me;E.lab_me=function(){baseMe.apply(this,arguments);const menu=app.querySelector('.labmenu');if(!menu||document.getElementById('syncrow'))return;const on=meta().on;
  menu.insertAdjacentHTML('afterbegin',`<button class="labrow" id="syncrow" type="button"><span class="i" aria-hidden="true">🌐</span><span><b>Sync my scores</b><small>${on?'On. Phone and computer stay the same':'Free. Your scores on your phone and computer'}</small></span><span class="go" aria-hidden="true">›</span></button>`);
