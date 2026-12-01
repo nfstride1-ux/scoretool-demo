@@ -14,6 +14,36 @@ const LG_R='Vegas 300 (18 m)',LG_W=6,LG_SNAP=6*36e5,LG_EXCL=[],LG_KEYS=['X','10'
 /* shown text: the league round is '300 (18 m)', never 'Vegas' (Coach re-test, 20 Oct). The ROUNDS key stays for stored data. */
 const LG_RL='300 (18 m)',rdLabel=r=>r==LG_R?LG_RL:r;window.rdLabel=rdLabel;
 const LG_FINTXT='Final: 3 ends of 3 arrows, X = 10, no 12 dot. Ties: 1 arrow each, closest to the middle wins (host picks).';
+/* League templates (1 Dec 2026, Nathe t1281u/t1282u): a league works like Lingkana underneath (nights, one round a night,
+   cumulative table, ties on X, shoot-up for the top archers, groups, added shooters, relay sync) but the host picks the format and
+   sets the rules text, targets, entry cost, nights, shoot-up size and banner. Stored on the league as lg.tpl and sent in the host's
+   snapshot. Formats: only rounds shot in ends of 3 with ring scoring (what this league engine scores), each from its official rules.
+   A league without lg.tpl (Lingkana and any old league) behaves exactly as before. */
+const LGT_F={
+ wa18:{n:'World Archery 18 m indoor',sh:'18 m indoor (60 arrows)',round:'Indoor WA 18m',ends:20,dist:'18 m',f1:'40 cm single face',f3:'40 cm 3-spot',xv:10,
+  rule:'60 arrows at 18 m in ends of 3 (2 × 10 ends) on a 40 cm face. Single face scores 10 to 1, 3-spot 10 to 6. The X (inner 10) scores 10 and counts for ties.',
+  src:'World Archery Rules, Book 3 (13 Mar 2026), indoor rounds',url:'https://extranet.worldarchery.sport/documents/index.php/Rules/Rule_Book_versions/2026-03-13/EN/EN-Book_3_-_2026-03-13_Version.pdf'},
+ wa25:{n:'World Archery 25 m indoor',sh:'25 m indoor (60 arrows)',round:'Indoor WA 25m',ends:20,dist:'25 m',f1:'60 cm single face',f3:'60 cm 3-spot',xv:10,
+  rule:'60 arrows at 25 m in ends of 3 (2 × 10 ends) on a 60 cm face. Single face scores 10 to 1, 3-spot 10 to 6. The X (inner 10) scores 10 and counts for ties.',
+  src:'World Archery Rules, Book 3 (13 Mar 2026), indoor rounds',url:'https://extranet.worldarchery.sport/documents/index.php/Rules/Rule_Book_versions/2026-03-13/EN/EN-Book_3_-_2026-03-13_Version.pdf'},
+ vegas:{n:'NFAA Vegas 300',sh:'Vegas 300 (30 arrows)',round:'Vegas 300',ends:10,dist:'20 yards',f1:'40 cm single spot',f3:'40 cm 3-spot',xv:10,
+  rule:'30 arrows at 20 yards: 10 ends of 3. 40 cm 3-spot scores 10 to 6, single spot 10 to 1. X scores 10 and breaks ties. Max 300.',
+  src:'NFAA, Target Archery Indoor Rounds (Vegas round) and the NFAA National Indoor League rules',url:'https://nfaausa.com/news/target-archery-indoor-rounds'},
+ lanc:{n:'Lancaster 660 (Lancaster Archery Classic)',sh:'Lancaster 660 (60 arrows)',round:'Lancaster 660',ends:20,dist:'18 m',f1:'40 cm single spot',f3:'40 cm triangular 3-spot',xv:11,
+  rule:'60 arrows from 18 m at a 40 cm face, 20 ends of 3, 2 minutes an end. The inner X scores 11. Max 660. Ties: most 11s, then most 10s.',
+  src:'Lancaster Archery Classic Format & Rules, chapter 4 (qualification rounds)',url:'https://www.lancasterarcheryclassic.com/rules'}};
+window.LGT_F=LGT_F;
+const LG_ALLK=['X','10','9','8','7','6','5','4','3','2','1','M'];
+const lgT=lg=>lg&&lg.tpl&&LGT_F[lg.tpl.f]?lg.tpl:null,lgF=lg=>lgT(lg)?LGT_F[lg.tpl.f]:null;
+const lgWN0=lg=>lgT(lg)?lgT(lg).n:LG_W,lgWN=lg=>lgT(lg)?lgT(lg).n:(typeof lkNights=='function'?lkNights(lg):LG_W),lgU=lg=>lgT(lg)?'Night':'Week';
+const lgMaxOf=lg=>{const F=lgF(lg);return F?F.ends*3*F.xv:300};
+const lgTKeys=lg=>lgT(lg)?(lgT(lg).fc==1?LG_ALLK:LG_KEYS):LG_KEYS;
+/* clean a template that came from another phone: known format, numbers in range, short texts */
+function lgTplClean(t){if(!t||typeof t!='object'||!LGT_F[t.f])return null;const n=(v,a,b,d)=>{v=Math.round(+v);return isFinite(v)?Math.max(a,Math.min(b,v)):d},tx=(v,m)=>typeof v=='string'?v.replace(/[<>]/g,'').slice(0,m):'';
+ const bn=t.bn&&typeof t.bn=='object'?t.bn:{};
+ return{f:t.f,fc:t.fc==1?1:3,n:n(t.n,1,20,6),su:n(t.su,0,16,8),lanes:n(t.lanes,1,60,8),per:n(t.per,1,6,4),fee:tx(t.fee,40),venue:tx(t.venue,90),time:tx(t.time,90),rules:tx(t.rules,700),
+  bn:{c:['royal','neon','night'].includes(bn.c)?bn.c:'royal',h:tx(bn.h,60),s:tx(bn.s,90)},t:+t.t||0}}
+window.lgTplClean=lgTplClean;
 const lgAll=()=>S.leagues=S.leagues||[],lgGet=c=>lgAll().find(l=>l.code==c);
 const lgTopic=c=>{const code=String(c).toLowerCase().replace(/[^a-z0-9]/g,'');return code==='lingkn26'?H2H_NS+'-lg-lingkn26-live2':H2H_NS+'-lg-'+code};
 /* Added shooters (22 Oct 2026, Nathe): people who won't score themselves (no app). The host, or Nathe as admin, adds them by name
@@ -41,18 +71,18 @@ function lgAddGuest(code,raw,jr){const lg=lgGet(code);if(!lgCanEd(lg)||lg.fin)re
 window.lgAddGuest=lgAddGuest;
 const lgXV=e=>e&&(e.xv==11||e.lancaster||e.round=='Lancaster 660')?11:10;
 const lgV=(a,e)=>a=='X'?lgXV(e):a=='M'?0:(+a||0),lgTot=(E,e)=>E.flat().reduce((t,a)=>t+lgV(a,e),0),lgXs=E=>E.flat().filter(a=>a=='X').length;
-const lgEnc=E=>E.map(e=>e.map(a=>a=='10'?'T':a).join('')).join('/'),lgDec=(s,n)=>String(s||'').split('/').filter(x=>x!=='').slice(0,n||20).map(e=>[...e].slice(0,3).map(c=>c=='T'?'10':c).filter(a=>LG_KEYS.includes(a)));
+const lgEnc=E=>E.map(e=>e.map(a=>a=='10'?'T':a).join('')).join('/'),lgDec=(s,n)=>String(s||'').split('/').filter(x=>x!=='').slice(0,n||20).map(e=>[...e].slice(0,3).map(c=>c=='T'?'10':c).filter(a=>LG_ALLK.includes(a)));
 const lgEnt=(lg,id,w)=>((lg.sc||{})[id]||{})[w]||null;
 const lgHas=e=>!!(e&&e.e&&e.e.some(x=>x&&x.length));
 const lgDoneE=e=>!!(e&&e.e&&e.e.filter(x=>x&&x.length==3).length>=(e.nEnds||10));
 const lgToday=()=>{if(window._lgToday)return window._lgToday;const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-function lgInfo(lg,w){if(typeof lkIs==='function'&&lkIs(lg)&&!(+w>=7))return{ends:20,keys:LG_KEYS,face:'triangular 40 cm 3-spot',dist:'18 m',done:'660 finished',title:'Lancaster 660',kicker:'Night'};return{ends:10,keys:LG_KEYS,face:LG_FACE,dist:'18 m',done:'300 finished',title:LG_RL,kicker:'Week'}}
+function lgInfo(lg,w){const F=lgF(lg);if(F){const T=lgT(lg);return{ends:F.ends,keys:lgTKeys(lg),face:T.fc==1?F.f1:F.f3,dist:F.dist,done:F.sh.split(' (')[0]+' finished',title:F.sh.split(' (')[0],kicker:'Night'}}if(typeof lkIs==='function'&&lkIs(lg)&&!(+w>=7))return{ends:20,keys:LG_KEYS,face:'triangular 40 cm 3-spot',dist:'18 m',done:'660 finished',title:'Lancaster 660',kicker:'Night'};return{ends:10,keys:LG_KEYS,face:LG_FACE,dist:'18 m',done:'300 finished',title:LG_RL,kicker:'Week'}}
 function lgArchers(lg){return(lg.order||[]).filter(id=>!LG_EXCL.includes(id)).slice(0,h2hCap(lg))}
 /* current week: by the week dates if set, else the first week not yet shot by everyone (or the host's 'Next week') */
-function lgWeek(lg){const cap=(typeof lkNights==='function'?lkNights(lg):LG_W);const W=(lg.weeks||[]).filter(Boolean);if(W.length){const t=lgToday();let n=0;(lg.weeks||[]).forEach((d,k)=>{if(d&&d<=t)n=k+1});return Math.max(1,Math.min(cap,n||1))}
+function lgWeek(lg){const cap=lgWN(lg);const W=(lg.weeks||[]).filter(Boolean);if(W.length){const t=lgToday();let n=0;(lg.weeks||[]).forEach((d,k)=>{if(d&&d<=t)n=k+1});return Math.max(1,Math.min(cap,n||1))}
  let w=Math.max(1,Math.min(cap,lg.cw||1));const A=lgArchers(lg);while(w<cap&&A.length&&A.every(id=>lgDoneE(lgEnt(lg,id,w))))w++;return w}
 /* league table: cumulative total, ties on X; missing weeks '-' */
-function lgTable(lg){const rows=lgArchers(lg).map(id=>{const W=[];let t=0,x=0;for(let w=1;w<=LG_W;w++){const e=lgEnt(lg,id,w);if(lgHas(e)){const s=lgTot(e.e,e),xx=lgXs(e.e);W.push({s,x:xx,d:lgDoneE(e)});t+=s;x+=xx}else W.push(null)}return{id,nm:lgName(id),W,t,x}});
+function lgTable(lg){const rows=lgArchers(lg).map(id=>{const W=[];let t=0,x=0;for(let w=1;w<=lgWN0(lg);w++){const e=lgEnt(lg,id,w);if(lgHas(e)){const s=lgTot(e.e,e),xx=lgXs(e.e);W.push({s,x:xx,d:lgDoneE(e)});t+=s;x+=xx}else W.push(null)}return{id,nm:lgName(id),W,t,x}});
  rows.sort((a,b)=>b.t-a.t||b.x-a.x||a.nm.localeCompare(b.nm));rows.forEach((r,k)=>{r.rk=k&&rows[k-1].t==r.t&&rows[k-1].x==r.x?rows[k-1].rk:k+1});rows.forEach(r=>r.tie=rows.filter(o=>o.rk==r.rk).length>1);return rows}
 /* ---------- groups ---------- */
 const lgGroups=(lg,w)=>(((lg.grp||{})[w]||{}).g||[]).map(g=>g.filter(id=>lgArchers(lg).includes(id)));
@@ -63,10 +93,11 @@ function lgSetGroups(code,w,G){const lg=lgGet(code),me=h2hMe();if(!lg||lg.host!=
  lg.grp=lg.grp||{};lg.grp[w]={t:Date.now(),g:N.filter(g=>g.length)};lg.dirty=1;save();lgTick(true);return true}
 /* ---------- scoring ---------- */
 function lgLockedBy(lg,w,id){const e=lgEnt(lg,id,w),me=h2hMe();if(lgCanEd(lg))return null;return lgHas(e)&&e.by&&e.by!=me?e.by:null}
-function lgKey(code,w,id,k,xy){const lg=lgGet(code);if(!lg||!LG_KEYS.includes(k)||w!=lgWeek(lg)||lg.fin)return false;if(!lgLkScoreOk(lg))return false;if(lgLockedBy(lg,w,id))return false;
+function lgKey(code,w,id,k,xy){const lg=lgGet(code);if(!lg||!(lgT(lg)?lgTKeys(lg):LG_KEYS).includes(k)||w!=lgWeek(lg)||lg.fin)return false;if(!lgLkScoreOk(lg))return false;if(lgLockedBy(lg,w,id))return false;
  lg.sc=lg.sc||{};lg.sc[id]=lg.sc[id]||{};const e=lg.sc[id][w]=lg.sc[id][w]||{e:[]};
  if(typeof lkIs==='function'&&lkIs(lg)){e.nEnds=20;e.xv=11;e.lancaster=true;e.round='Lancaster 660'}
- const lkVals=typeof lkIs==='function'&&lkIs(lg);
+ if(lgF(lg)){const F=lgF(lg);e.nEnds=F.ends;e.round=F.round;if(F.xv==11){e.xv=11;e.lancaster=true}}
+ const lkVals=typeof lkIs==='function'&&lkIs(lg)||!!lgT(lg);
  if(!lkVals&&window.arrowApply)arrowApply(e,'lg|'+code+'|'+w+'|'+id);
  /* Lingkana is values only (no plots). Other leagues still store a plot when the archer taps the face. */
  const fxs=window.csFxFor&&csFxFor('lg|'+code+'|'+w+'|'+id);if(fxs){window._csFx=null;if(!csFxPut(e,3,fxs,k,lkVals?null:xy))return false;Object.assign(e,{by:h2hMe(),u:Date.now(),f:'vert'});lg.dirty=1;lgOwn(lg,w,id);save();lgAfter(lg);return true}
@@ -102,7 +133,7 @@ function lgFxDel(code,w,id){const lg=lgGet(code),fx=window._csFx;window._csFx=nu
    on this phone is written, and only once it is finished (or already written); the league record itself is unchanged. */
 function lgOwn(lg,w,id){try{if(id!=h2hMe())return;const e=lgEnt(lg,id,w),sid='lg-'+lg.code+'-w'+w;let s=S.sessions.find(x=>x.id==sid);if(!s&&!lgDoneE(e))return;
  const E=((e&&e.e)||[]).filter(x=>x&&x.length).map(x=>x.slice()),P=(e&&e.p)||[],has=P.some(l=>(l||[]).some(Boolean)),POS=E.map((x,i)=>x.map((_,j)=>((P[i]||[])[j])||null));
- if(!s){const rd=(typeof lkRound==='function'&&lkRound(lg,w))||LG_R;s={id:sid,date:lgToday(),round:rd,ends:E,pos:has?POS:E.map(()=>[]),note:'League: '+lg.name+', week '+w,league:lg.code};if(rd==='Lancaster 660')s.face3='vegas';else s.face3='vert';S.sessions.push(s)}else if(E.length){s.ends=E;if(has)s.pos=POS}else{s.ends=[[]];s.pos=[[]]}
+ if(!s){const rd=(lgF(lg)&&lgF(lg).round)||(typeof lkRound==='function'&&lkRound(lg,w))||LG_R;s={id:sid,date:lgToday(),round:rd,ends:E,pos:has?POS:E.map(()=>[]),note:'League: '+lg.name+', '+lgU(lg).toLowerCase()+' '+w,league:lg.code};if(rd==='Lancaster 660')s.face3='vegas';else s.face3='vert';S.sessions.push(s)}else if(E.length){s.ends=E;if(has)s.pos=POS}else{s.ends=[[]];s.pos=[[]]}
  if(e&&e.lcT&&e.arrowD){s.lcT=1;s.arrowD=e.arrowD}}catch(x){console.error(x)}}
 /* a second phone for the same archer and week: refused unless it confirms a takeover */
 function lgTake(code,w,id,ask=true){const lg=lgGet(code);if(!lg||!lgLkScoreOk(lg))return false;const by=lgLockedBy(lg,w,id);if(!by)return true;if(ask&&!confirm(`${lgName(id)}'s week ${w} is being scored on ${lgName(by)}'s phone. Take over scoring here?`))return false;
@@ -110,21 +141,22 @@ function lgTake(code,w,id,ask=true){const lg=lgGet(code);if(!lg||!lgLkScoreOk(lg
 function lgAfter(lg){lgFinal(lg);if($('#lgview')&&window._lgv==lg.code)lgView(lg.code);lgTick(true)}
 /* ---------- final ---------- */
 const lgFinCode=lg=>lg.code+'F';
-function lgAllDone6(lg){const A=lgArchers(lg);return A.length>=2&&A.every(id=>lgDoneE(lgEnt(lg,id,LG_W)))}
-function lgFinal(lg){let seeds=lg.fin&&lg.fin.length>=2?lg.fin:null;if(!seeds&&lgAllDone6(lg)){seeds=lgTable(lg).map(r=>r.id);if(lg.host==h2hMe()){lg.fin=seeds;lg.fint=Date.now();lg.dirty=1}}
+function lgAllDone6(lg){const A=lgArchers(lg);return A.length>=2&&A.every(id=>lgDoneE(lgEnt(lg,id,lgWN0(lg))))}
+function lgFinal(lg){if(lgT(lg)&&lgT(lg).su<2)return null;let seeds=lg.fin&&lg.fin.length>=2?lg.fin:null;if(!seeds&&lgAllDone6(lg)){seeds=lgTable(lg).map(r=>r.id);if(lgT(lg))seeds=seeds.slice(0,lgT(lg).su);if(lg.host==h2hMe()){lg.fin=seeds;lg.fint=Date.now();lg.dirty=1}}
  if(!seeds)return null;const code=lgFinCode(lg);let m=h2hGet(code);
- const ops={};for(const id of seeds){const E=[];for(let w=1;w<=LG_W;w++){const e=lgEnt(lg,id,w);if(lgHas(e))E.push(...e.e)}ops[id]={ends:E,done:true}}
+ const ops={};for(const id of seeds){const E=[];for(let w=1;w<=lgWN0(lg);w++){const e=lgEnt(lg,id,w);if(lgHas(e))E.push(...e.e)}ops[id]={ends:E,done:true}}
  if(!m){m={code,g:1,lg:lg.code,round:LG_R,mode:'total',host:lg.host,opp:lg.host,a:lg.host,order:seeds.slice(),ops,inv:[],created:Date.now(),status:'active',su:{seeds:seeds.slice(),t:Date.now()}};h2hAll().push(m);save();
   if(lg.host==h2hMe())h2hPost(h2hTopic(code),{k:'su',code,by:h2hMe(),seeds,t:Date.now()})}
  else{m.ops=ops;if(JSON.stringify(m.su.seeds)!=JSON.stringify(seeds)&&!m.lad){m.su={seeds:seeds.slice(),t:Date.now()};m.order=seeds.slice()}save()}
  return m}
-function lgForce(code){const lg=lgGet(code);if(!lg||lg.host!=h2hMe()||lg.fin)return false;const seeds=lgTable(lg).filter(r=>lgDoneE(lgEnt(lg,r.id,LG_W))).map(r=>r.id);if(seeds.length<2)return false;
+function lgForce(code){const lg=lgGet(code);if(!lg||lg.host!=h2hMe()||lg.fin)return false;let seeds=lgTable(lg).filter(r=>lgDoneE(lgEnt(lg,r.id,lgWN0(lg)))).map(r=>r.id);if(lgT(lg))seeds=seeds.slice(0,lgT(lg).su);if(seeds.length<2)return false;
  lg.fin=seeds;lg.fint=Date.now();lg.dirty=1;save();lgFinal(lg);lgTick(true);return true}
 /* ---------- relay: snapshots, merge, offline queue ---------- */
 function lgSnapParts(lg){
  const me=h2hMe(),LIM=3400,size=o=>JSON.stringify(o).length;
  const order=typeof lgArchers==='function'?lgArchers(lg):(lg.order||[]).slice();
  const meta={k:'ls',code:lg.code,by:me,name:lg.name,host:lg.host,weeks:lg.weeks||[],wt:lg.wt||0,cw:lg.cw||1,cwt:lg.cwt||0,fin:lg.fin||null,fint:lg.fint||0,...h2hNm()};
+ if(lgT(lg)){meta.tpl=lg.tpl;if(lg.pd)meta.pd=lg.pd}
  if(typeof lkIs==='function'&&lkIs(lg)){
   meta.format='lingkana';meta.inviteOnly=!!lg.inviteOnly;
   if(lg.pwHash){meta.pwHash=lg.pwHash;meta.pwSalt=lg.pwSalt||'';meta.pwt=lg.pwt||0}
@@ -181,6 +213,8 @@ function lgSnapParts(lg){
  const t=Date.now();return parts.map((p,k)=>({...p,part:k+1,np:parts.length,t}))
 }
 function lgMerge(lg,d){if(!d||d.k!='ls'||d.code!=lg.code||(d.t||0)<H2H_RESET)return false;if(LG_SINCE[lg.code]&&(d.t||0)<LG_SINCE[lg.code])return false;let ch=false;const fromHost=!lg.host||d.by==lg.host;
+ if(fromHost&&d.tpl){const t=lgTplClean(d.tpl);if(t&&(t.t||0)>=((lg.tpl&&lg.tpl.t)||0)&&JSON.stringify(t)!=JSON.stringify(lg.tpl||null)){lg.tpl=t;ch=true}}
+ if(fromHost&&d.pd&&typeof d.pd=='object'&&lgT(lg)){const P={};for(const id in d.pd){if(typeof id!='string'||id.length>16||!d.pd[id]||typeof d.pd[id]!='object')continue;P[id]={};for(const w in d.pd[id])if(+w>=1&&+w<=20)P[id][w]=1}if(JSON.stringify(P)!=JSON.stringify(lg.pd||{})){lg.pd=P;ch=true}}
  const lkFreshCut=(typeof lkIs==='function'&&(lkIs(lg)||lkIs(d)))||d.format==='lingkana'||lg.format==='lingkana'||d.code==='LINGKN26'||lg.code==='LINGKN26';
  const freshCut=lkFreshCut?+((typeof LK_FRESH!=='undefined'&&LK_FRESH)||(typeof window!=='undefined'&&window.LK_FRESH)||0):0;
  if(freshCut&&+(d.fresh||0)<freshCut)return false;
@@ -196,7 +230,7 @@ function lgMerge(lg,d){if(!d||d.k!='ls'||d.code!=lg.code||(d.t||0)<H2H_RESET)ret
   lg.order=[];lg.gn={};lg.sc={};lg.reg={};lg.claim={};lg.claimt=0;lg.paid={};lg.paidt=0;
   if(Array.isArray(d.order))lg.order=d.order.filter(id=>typeof id=='string'&&!LG_EXCL.includes(id)).slice(0,h2hCap(lg));
   if(d.gn&&typeof d.gn=='object'){lg.gn={};for(const id in d.gn){const g=d.gn[id];if(lgIsG(id)&&g&&typeof g.n=='string')lg.gn[id]={n:nmClean(g.n).slice(0,40),j:g.j?1:0,t:+g.t||0,by:typeof g.by=='string'?g.by:''}}}
-  if(d.sc&&typeof d.sc=='object'){lg.sc={};for(const id in d.sc){if(typeof id!='string'||id.length>16)continue;for(const w in d.sc[id]){if(!(+w>=1&&+w<=(typeof lkNights==='function'?lkNights(lg):LG_W)))continue;const v=d.sc[id][w];if(!v)continue;(lg.sc[id]=lg.sc[id]||{})[w]={e:lgDec(v.e),u:+v.u||0,by:typeof v.by=='string'?v.by:'',f:'vert'}}}}
+  if(d.sc&&typeof d.sc=='object'){lg.sc={};for(const id in d.sc){if(typeof id!='string'||id.length>16)continue;for(const w in d.sc[id]){if(!(+w>=1&&+w<=lgWN(lg)))continue;const v=d.sc[id][w];if(!v)continue;(lg.sc[id]=lg.sc[id]||{})[w]={e:lgDec(v.e),u:+v.u||0,by:typeof v.by=='string'?v.by:'',f:'vert'}}}}
   if(d.reg&&typeof d.reg==='object')lg.reg=d.reg;
   if(d.claim&&typeof d.claim==='object')lg.claim=d.claim;
   if(d.paid&&typeof d.paid==='object'){lg.paid=d.paid;lg.paidt=d.paidt||0}
@@ -208,11 +242,11 @@ function lgMerge(lg,d){if(!d||d.k!='ls'||d.code!=lg.code||(d.t||0)<H2H_RESET)ret
     auto-chunker), so d.grp is merged unconditionally -- arbitrated by its own per-week timestamp
     check right here, same as .reg/.drop already are below. Every other field in the fromHost
     block below is still host-only, unchanged. */
- if(d.grp&&typeof d.grp=='object'){lg.grp=lg.grp||{};for(const w in d.grp){const g=d.grp[w];if(+w>=1&&+w<=((typeof lkNights==='function'?lkNights(lg):LG_W))&&g&&Array.isArray(g.g)&&(g.t||0)>((lg.grp[w]||{}).t||0)){lg.grp[w]={t:g.t,g:g.g.map(x=>Array.isArray(x)?x.filter(i=>typeof i=='string'):[])};ch=true}}}
+ if(d.grp&&typeof d.grp=='object'){lg.grp=lg.grp||{};for(const w in d.grp){const g=d.grp[w];if(+w>=1&&+w<=(lgWN(lg))&&g&&Array.isArray(g.g)&&(g.t||0)>((lg.grp[w]||{}).t||0)){lg.grp[w]={t:g.t,g:g.g.map(x=>Array.isArray(x)?x.filter(i=>typeof i=='string'):[])};ch=true}}}
  if(fromHost){if(!lg.host&&typeof d.host=='string'){lg.host=d.host;ch=true}if(typeof d.name=='string'&&d.name&&d.name!=lg.name){lg.name=nmClean(d.name).slice(0,40);ch=true}
-  if(Array.isArray(d.weeks)&&(d.wt||0)>(lg.wt||0)){const cap=(typeof lkIs==='function'&&(lkIs(lg)||lkIs(d))||d.code==='LINGKN26'||lg.code==='LINGKN26')?7:LG_W;lg.weeks=d.weeks.slice(0,cap).map(x=>/^\d{4}-\d\d-\d\d$/.test(x)?x:'');lg.wt=d.wt;ch=true}
+  if(Array.isArray(d.weeks)&&(d.wt||0)>(lg.wt||0)){const cap=(typeof lkIs==='function'&&(lkIs(lg)||lkIs(d))||d.code==='LINGKN26'||lg.code==='LINGKN26')?7:lgWN0(lg);lg.weeks=d.weeks.slice(0,cap).map(x=>/^\d{4}-\d\d-\d\d$/.test(x)?x:'');lg.wt=d.wt;ch=true}
   if(Array.isArray(d.fin)&&(d.fint||0)>(lg.fint||0)){lg.fin=d.fin.filter(x=>typeof x=='string');lg.fint=d.fint;ch=true}
-  if((d.cwt||0)>(lg.cwt||0)){const cap=(typeof lkNights==='function'?lkNights(lg):LG_W);lg.cw=Math.max(1,Math.min(cap,+d.cw||1));lg.cwt=d.cwt;ch=true}
+  if((d.cwt||0)>(lg.cwt||0)){const cap=lgWN(lg);lg.cw=Math.max(1,Math.min(cap,+d.cw||1));lg.cwt=d.cwt;ch=true}
   if(d.format==='lingkana'&&lg.format!=='lingkana'){lg.format='lingkana';ch=true}
   if(d.inviteOnly!=null&&!!d.inviteOnly!==!!lg.inviteOnly){lg.inviteOnly=!!d.inviteOnly;ch=true}
   if(d.pwHash&&(d.pwt||0)>=(lg.pwt||0)&&(d.pwHash!==lg.pwHash||d.pwSalt!==lg.pwSalt)){lg.pwHash=d.pwHash;lg.pwSalt=d.pwSalt||'';lg.pwt=d.pwt||0;ch=true}
@@ -223,8 +257,8 @@ function lgMerge(lg,d){if(!d||d.k!='ls'||d.code!=lg.code||(d.t||0)<H2H_RESET)ret
  if(!staleFresh&&(fromHost||d.by==LG_ADMIN)&&d.gn&&typeof d.gn=='object'){lg.gn=lg.gn||{};lg.order=lg.order||[];for(const id in d.gn){const g=d.gn[id];if(!lgIsG(id)||!g||typeof g.n!='string')continue;const o=lg.gn[id];
   if(!o||(+g.t||0)>(o.t||0)){lg.gn[id]={n:nmClean(g.n).slice(0,40),j:g.j?1:0,t:+g.t||0,by:typeof g.by=='string'?g.by:''};ch=true}if(!lg.order.includes(id)&&lg.order.length<h2hCap(lg)){lg.order.push(id);ch=true}}}
  if(!staleFresh){lg.order=lg.order||[];const alsoBy=lkFreshCut?[]:[d.by];for(const id of [...(Array.isArray(d.order)&&fromHost?d.order:[]),...alsoBy])if(typeof id=='string'&&!LG_EXCL.includes(id)&&!(lg.drop&&lg.drop[id])&&!lg.order.includes(id)&&lg.order.length<h2hCap(lg)){lg.order.push(id);ch=true}}
- if(!staleFresh){lg.sc=lg.sc||{};for(const id in d.sc||{}){if(typeof id!='string'||id.length>16)continue;for(const w in d.sc[id]){if(!(+w>=1&&+w<=(typeof lkNights==='function'?lkNights(lg):LG_W)))continue;const v=d.sc[id][w],mine=lgEnt(lg,id,w);
-  if(!v||(mine&&(mine.u||0)>=(v.u||0)))continue;(lg.sc[id]=lg.sc[id]||{})[w]={e:lgDec(v.e),u:+v.u||0,by:typeof v.by=='string'?v.by:'',f:v.f=='vert'?'vert':'vert'};ch=true}}}
+ if(!staleFresh){lg.sc=lg.sc||{};for(const id in d.sc||{}){if(typeof id!='string'||id.length>16)continue;for(const w in d.sc[id]){if(!(+w>=1&&+w<=lgWN(lg)))continue;const v=d.sc[id][w],mine=lgEnt(lg,id,w);
+  if(!v||(mine&&(mine.u||0)>=(v.u||0)))continue;(lg.sc[id]=lg.sc[id]||{})[w]=Object.assign({e:lgDec(v.e),u:+v.u||0,by:typeof v.by=='string'?v.by:'',f:v.f=='vert'?'vert':'vert'},lgF(lg)?{nEnds:lgF(lg).ends,round:lgF(lg).round,xv:lgF(lg).xv}:{});ch=true}}}
  /* Lingkana sign-ups: union by night and archer, so a register on another phone is not dropped. */
  if(!staleFresh&&((typeof lkIs==='function'&&(lkIs(lg)||lkIs(d)))||d.format==='lingkana'||lg.format==='lingkana'||d.code==='LINGKN26'||lg.code==='LINGKN26')){
   if(d.drop&&typeof d.drop==='object'){lg.drop=lg.drop||{};for(const id in d.drop){const v=d.drop[id]||{};const t=+v.t||0;if(!lg.drop[id]||t>(lg.drop[id].t||0)){lg.drop[id]={n:typeof v.n==='string'?v.n:'',t};ch=true}}}
@@ -268,13 +302,13 @@ async function lgTick(force){if(window.ADMIN_VIEW){window.avSkip&&avSkip('league
   if(lg.dirty||reo||Date.now()-(lg.posted||0)>LG_SNAP){if(!lgRelayReady(lg)){if(window._lgRelayNote)window._lgRelayNote('hold',lg.code);continue}if(window._lgRelayNote)window._lgRelayNote('post',lg.code);let ok=true;for(const o of lgSnapParts(lg))if(!await window.h2hPost(lgTopic(lg.code),o)){ok=false;break}
    /* a re-send on open only stamps its own key and leaves the saved record untouched */
    if(ok&&reo&&!dty&&!lg.qfail){lgOpSet(lg.code);lgOpened[lg.code]=1}else{if(ok){if(reo&&!dty)lgOpSet(lg.code);lg.posted=Date.now();lg.dirty=0;lg.qfail=0;lgOpened[lg.code]=1}else lg.qfail=1;save()}}}}
- finally{lgBusy=false}if(ch){if($('#lkselect')&&typeof lkFlowSelect==='function'){lkFlowSelect()}else if(($('#lgentry')||$('#lksheet'))&&typeof lkFlowScore==='function'&&window._lkScoreIds){lkFlowScore()}else if($('#lgview')&&window._lgv){window._lgKeep=1;lgView(window._lgv)}else if($('#lgcard')&&!cur&&view=='score'&&!($('#lgnew')||{}).open&&!($('#h2hnew')||{}).open)score()}}
+ finally{lgBusy=false}if(ch){if($('#lkselect')&&typeof lkFlowSelect==='function'){lkFlowSelect()}else if(($('#lgentry')||$('#lksheet'))&&typeof lkFlowScore==='function'&&window._lkScoreIds){lkFlowScore()}else if($('#lgview')&&window._lgv&&!(($('#lgtedit')||{}).querySelector&&$('#lgtedit details').open)){window._lgKeep=1;lgView(window._lgv)}else if($('#lgcard')&&!cur&&view=='score'&&!($('#lgnew')||{}).open&&!($('#h2hnew')||{}).open&&!($('#lgtnew')||{}).open)score()}}
 setInterval(()=>{if(!document.hidden)lgTick()},30000);setTimeout(()=>lgTick(true),2500);addEventListener('online',()=>lgTick(true));
 /* invites + join */
 window.lgInvite=function(d){const me=h2hMe();if(d.to!=me||d.from==me||!d.code||lgIsPresetCode(d.code)||lgGet(d.code)||(d.t||0)<H2H_RESET||LG_EXCL.includes(me))return false;if(d.nm)nmLearn(d.from,d.nm,d.nt,d.t);
  lgAll().push({code:d.code,name:nmClean(String(d.name||'League')).slice(0,40),host:d.from,order:[d.from,me],sc:{},status:'invite',created:d.t||Date.now()});save();return true};
-function lgCreate(name,T,weeks){const me=h2hMe();if(!me)return null;const code=h2hCode(),lg={code,name:nmClean(name||'').slice(0,40)||'My league',host:me,order:[me,...T.filter(id=>id!=me&&!LG_EXCL.includes(id))].slice(0,H2H_MAX),
- weeks:(weeks||[]).slice(0,LG_W),wt:Date.now(),cw:1,cwt:0,grp:{},sc:{},status:'active',created:Date.now(),dirty:1};lgAll().push(lg);save();
+function lgCreate(name,T,weeks,tpl){const me=h2hMe();if(!me)return null;tpl=tpl?lgTplClean(Object.assign({},tpl,{t:Date.now()})):null;const code=h2hCode(),lg={code,name:nmClean(name||'').slice(0,40)||'My league',host:me,order:[me,...T.filter(id=>id!=me&&!LG_EXCL.includes(id))].slice(0,H2H_MAX),
+ weeks:(weeks||[]).slice(0,tpl?tpl.n:LG_W),...(tpl?{tpl}:{}),wt:Date.now(),cw:1,cwt:0,grp:{},sc:{},status:'active',created:Date.now(),dirty:1};lgAll().push(lg);save();
  for(const to of lg.order.slice(1))h2hPost(h2hInbox(to),{k:'lginv',code,name:lg.name,from:me,to,...h2hNm(),t:Date.now()});lgTick(true);if(window.calNudgeLeague)window.calNudgeLeague();return lg}
 async function lgJoin(raw){const code=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const me=h2hMe();if(typeof lkJoinGuard==='function'){const block=lkJoinGuard(code,me);if(block)return block}if(code.length!=8)return'Type the 8-character league code.';if(lgIsPresetCode(code))return'No league found with that code yet. Ask the host to open the league, then try again.';if(lgGet(code)){lgView(code);if(window.calNudgeLeague)window.calNudgeLeague();return''}
  const L=await h2hPoll(lgTopic(code));const s=(L||[]).filter(d=>d.k=='ls'&&d.code==code);if(!s.length)return'No league found with that code yet. Ask the host to open the league, then try again.';
@@ -293,7 +327,32 @@ function lgPresetFix(){return false}
 function lgSeed(){}
 window.lgSeed=lgSeed;window.lgPresetRecord=lgPresetRecord;window.LG_PRESET=LG_PRESET;
 const LG_RULES=[];
-const lgRulesCard=lg=>'';
+function lgTHead(lg,w,wk){const T=lgT(lg),N=T.n,d=lg.weeks&&lg.weeks[w-1]?' · '+wk(lg.weeks[w-1]):'';
+ if(lg.fin)return`All ${N} nights are in. Shoot-up for the top ${Math.min(T.su,lgArchers(lg).length)}.`;
+ return`Night ${w} of ${N} is current${d}. One ${lgF(lg).sh.split(' (')[0]} each.${T.su>=2?` After night ${N}, the top ${T.su} go to the shoot-up.`:''}`}
+const LGT_BG={royal:'linear-gradient(135deg,#1d4ed8,#2563eb 60%,#3b82f6)',neon:'linear-gradient(135deg,#0b5fff,#00b3ff)',night:'linear-gradient(135deg,#0b1a3a,#1d4ed8)'};
+window.LGT_BG=LGT_BG;
+/* the template league's banner and its rules, from the host's settings (lg.tpl) */
+function lgBanner(lg){const T=lgT(lg);if(!T)return'';return`<div class="lgt-banner" id="lgtbanner" style="background:${LGT_BG[T.bn.c]||LGT_BG.royal};color:#fff;border-radius:16px;padding:16px 18px;margin:0 0 12px"><div style="font-weight:800;font-size:22px;line-height:1.15">${esc(T.bn.h||lg.name)}</div>${T.bn.s?`<div style="margin-top:4px;opacity:.95">${esc(T.bn.s)}</div>`:''}</div>`}
+function lgRulesCard(lg){const T=lgT(lg),F=lgF(lg);if(!T)return'';const wk=d=>new Date(d+'T00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
+ const nights=(lg.weeks||[]).filter(Boolean);
+ return`
+ <div class="card" id="lgtinfo"><span class="kicker">League details</span><h3 style="margin:2px 0 6px">${esc(F.n)}</h3>
+ <div class="lgt-grid" style="display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px">
+ ${T.venue?`<span class="muted">Where</span><span id="lgtvenue">${esc(T.venue)}</span>`:''}${T.time?`<span class="muted">When</span><span>${esc(T.time)}</span>`:''}
+ <span class="muted">Nights</span><span id="lgtnights">${T.n}${nights.length?': '+nights.map(wk).join(' · '):''}</span>
+ <span class="muted">Each night</span><span>${esc(F.sh)} · ${esc(lgInfo(lg,1).face)} · ${esc(F.dist)}</span>
+ <span class="muted">Targets</span><span id="lgttargets">${T.lanes} targets, up to ${T.per} archers each (${h2hCap(lg)} archers)</span>
+ <span class="muted">Entry</span><span id="lgtfee">${T.fee?esc(T.fee):'Free'}</span>
+ <span class="muted">Shoot-up</span><span>${T.su>=2?'Top '+T.su+' after the last night':'None'}</span></div>
+ <details style="margin-top:8px" ${T.rules?'open':''}><summary class="small"><b>Rules</b></summary>${T.rules?`<p class="small" style="white-space:pre-wrap;margin:6px 0" id="lgtrules">${esc(T.rules)}</p>`:''}
+ <p class="small muted" style="margin:6px 0 0">Round rules: ${esc(F.rule)} Source: <a href="${F.url}" target="_blank" rel="noopener">${esc(F.src)}</a>.</p></details></div>
+ ${lgPaidCard(lg)}${window.lgTplEditHTML?lgTplEditHTML(lg):''}`}
+/* entry fees: the host ticks who has paid for the current night (sent to the league like the rest of the host's settings) */
+function lgPaidCard(lg){const T=lgT(lg);if(!T||!T.fee||lg.host!=h2hMe()||lg.fin)return'';const w=lgWeek(lg),A=lgArchers(lg),P=lg.pd||{};
+ return`<div class="card" id="lgtpaid"><span class="kicker">Night ${w} · entry ${esc(T.fee)}</span><h3 style="margin:2px 0 6px">Who has paid?</h3>${A.map(id=>`<label class="small" style="display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:600"><input type="checkbox" data-lgpd="${esc(id)}" ${(P[id]||{})[w]?'checked':''} style="width:22px;height:22px;min-width:22px;margin:0;flex:none;accent-color:#2563eb"> ${esc(lgName(id))}</label>`).join('')}
+ <p class="small muted" style="margin:4px 0 0" id="lgtpaidn">${A.filter(id=>(P[id]||{})[w]).length} of ${A.length} paid for night ${w}.</p></div>`}
+function lgBindPaid(lg){if(window.lgTplBind&&document.getElementById('ltego'))lgTplBind(lg,()=>{window._lgKeep=null;lgView(lg.code);scrollTo(0,0)});document.querySelectorAll('[data-lgpd]').forEach(b=>b.onchange=()=>{const id=b.dataset.lgpd,w=lgWeek(lg);lg.pd=lg.pd||{};lg.pd[id]=lg.pd[id]||{};if(b.checked)lg.pd[id][w]=1;else delete lg.pd[id][w];lg.dirty=1;save();lgTick(true);const n=document.getElementById('lgtpaidn'),A=lgArchers(lg);if(n)n.textContent=A.filter(x=>(lg.pd[x]||{})[w]).length+' of '+A.length+' paid for night '+w+'.'})}
 /* ---------- screens ---------- */
 /* Known venue events: each appears once, with its flyer as the card background. Opening goes to the event home. */
 function lgEventCode(kind){
@@ -328,7 +387,9 @@ function lgCard(){if(!TESTER)return'';lgSeed();const me=h2hMe(),L=lgAll().filter
  return`<div class="card" id="lgcard"><span class="kicker">Leagues</span><h3 class="st-evh">Leagues</h3>
  ${lgEventCardsHTML()}
  ${extras.map(lg=>lg.status=='invite'?`<div class="list-item"><b>${esc(lgName(lg.host))} invited you to ${esc(lg.name)}</b><div class="row" style="gap:6px;justify-content:flex-start;margin-top:6px"><button class="btn alt" data-lgacc="${lg.code}">Join league</button><button class="btn ghost" data-lgno="${lg.code}">Not now</button></div></div>`
-  :`<div class="list-item row"><span><b>${esc(lg.name)}</b><div class="small muted">${lg.fin?'Final shoot-up':'Week '+lgWeek(lg)+' of 6'} · ${lgArchers(lg).length} archers</div></span><button class="btn ghost" data-lgopen="${lg.code}">Open</button></div>`).join('')}
+  :lgT(lg)?`<button class="lgt-mini" data-lgopen="${lg.code}" style="display:block;width:100%;text-align:left;border:0;cursor:pointer;background:${LGT_BG[lgT(lg).bn.c]||LGT_BG.royal};color:#fff;border-radius:14px;padding:14px 16px;margin:10px 0 0"><b style="font-size:18px">${esc(lgT(lg).bn.h||lg.name)}</b><div class="small" style="color:#fff;opacity:.95">${esc(lg.name)} · ${lg.fin?'Final shoot-up':'Night '+lgWeek(lg)+' of '+lgWN0(lg)} · ${lgArchers(lg).length} archers · Open</div></button>`
+  :`<div class="list-item row"><span><b>${esc(lg.name)}</b><div class="small muted">${lg.fin?'Final shoot-up':lgU(lg)+' '+lgWeek(lg)+' of '+lgWN0(lg)} · ${lgArchers(lg).length} archers</div></span><button class="btn ghost" data-lgopen="${lg.code}">Open</button></div>`).join('')}
+ ${window.lgTplCardHTML?lgTplCardHTML():''}
  </div>`}
 function lgBindCard(){const c=$('#lgcard');if(!c)return;
  c.querySelectorAll('[data-evopen]').forEach(b=>b.onclick=()=>{const code=b.getAttribute('data-evopen');if(typeof lkFlowEnter==='function')lkFlowEnter(code);else if(typeof lkFlowHome==='function')lkFlowHome(code);else lgView(code)});
@@ -338,7 +399,7 @@ function lgBindCard(){const c=$('#lgcard');if(!c)return;
  
  const g=$('#lggo');if(g)g.onclick=()=>{if(lgAll().filter(l=>!lgPresetHidden(l)&&l.host==h2hMe()&&!lgFinDone(l)).length>=3)return;const T=[...c.querySelectorAll('[data-lgop]:checked')].map(x=>x.dataset.lgop);if(T.length>H2H_MAX-1)return;
   const lg=lgCreate($('#lgname').value,T,[1,2,3,4,5,6].map(w=>($('#lgd'+w)||{}).value||''));if(lg)lgView(lg.code)};
- const j=$('#lgjgo');if(j)j.onclick=async()=>{const msg=await lgJoin($('#lgjc').value);const e=$('#lgjmsg');if(e&&msg)e.textContent='⚠ '+msg}}
+ const j=$('#lgjgo');if(j)j.onclick=async()=>{const msg=await lgJoin($('#lgjc').value);const e=$('#lgjmsg');if(e&&msg)e.textContent='⚠ '+msg};if(window.lgTplCardBind)lgTplCardBind()}
 const lgFinDone=lg=>{const m=lg.fin&&h2hGet(lgFinCode(lg));return!!(m&&window.suLadder&&suLadder(m).length&&suLadder(m).slice(-1)[0].res.winner)};
 /* lgCard() (the league flyer + "League code / Join" box) only renders when the Leagues page under
    Clubs & leagues is asking for it (that page works by rendering the Score page off-screen and
@@ -351,7 +412,7 @@ function lgEntryCard(lg,w,ids){const me=h2hMe(),act0=window._lgAct&&ids.includes
  const I=lgInfo(lg,w),NE=I.ends,e=lgEnt(lg,a,w)||{e:[]},last=e.e[e.e.length-1],hold=held&&a==act0&&!!last&&last.length==3,cur3=last&&(last.length<3||hold)?last:[],en=Math.min(NE,e.e.length+(last&&last.length<3?0:1)),lock=lgLockedBy(lg,w,a),done=lgDoneE(e);
  /* Lingkana is values only. Other leagues: one archer on this phone gets the Just me face (Hide target still works). Shared phones stay buttons only. */
  const lkVals=typeof lkIs==='function'&&lkIs(lg),
-  PL=!lkVals&&ids.length==1&&!lock&&!!window.csAdCard,NS='lg|'+lg.code+'|'+w+'|'+a,FX=PL?csFxFor(NS):null,LR=ROUNDS[LG_R],
+  PL=!lkVals&&!lgT(lg)&&ids.length==1&&!lock&&!!window.csAdCard,NS='lg|'+lg.code+'|'+w+'|'+a,FX=PL?csFxFor(NS):null,LR=ROUNDS[LG_R],
   AD=PL?csAdCard({ns:NS,en:e,ape:3,ends:NE,R:LR,FR:face3R(faceR(LR,0),{face3:'vert'}),round:LG_R,keys:LG_KEYS,kcol:col,kattr:'data-lgk',uid:'lgundo',fx:FX,done,info:(ei,fin)=>`<b>${esc(lgName(a))}</b> · ${fin?I.done:'End '+(ei+1)+' of '+NE}`}):null;
  window._lgPl=AD&&AD.pl?{...AD.pl,code:lg.code,w,id:a}:null;
  return`<div class="card" id="lgentry"><span class="kicker">Score card · ${I.kicker} ${w}</span><div class="row lc-chips" style="gap:6px;flex-wrap:wrap;justify-content:flex-start">${ids.map(id=>{const x=lgEnt(lg,id,w),n=x&&x.e?x.e.filter(z=>z.length==3).length:0,lb=lgLockedBy(lg,w,id);
@@ -359,7 +420,7 @@ function lgEntryCard(lg,w,ids){const me=h2hMe(),act0=window._lgAct&&ids.includes
  ${AD?AD.html:`<p style="margin:8px 0 4px"><b>${esc(lgName(a))}</b> · ${hold?(done?I.done:'End '+e.e.length+' of '+NE+' complete'):done?I.done:'End '+en+' of '+NE} · ${I.face} · ${I.dist}</p>${lgLastLine(lg,w,ids)}
  ${lock?`<p class="small" id="lglock">Being scored on ${esc(lgName(lock))}'s phone. Only one phone can score an archer's week.</p><button class="btn ghost" id="lgtake" data-lgtk="${esc(a)}">Take over scoring here</button>`:hold?`<div class="vg-slots">${[0,1,2].map(j=>`<span class="vg-slot on">${esc(last[j]||'')}</span>`).join('')}</div>
  <p class="small" id="lgendmsg" style="margin:6px 0 0">${done?I.done+'.':'End '+e.e.length+' of '+NE+' is in.'} Check the three arrows, then tap Next.</p><button class="btn alt" id="lgnextarcher" style="margin-top:8px;min-height:56px;font-size:18px;width:100%">Next</button>`:done?'':`<div class="vg-slots">${[0,1,2].map(j=>`<span class="vg-slot${cur3[j]?' on':''}">${cur3[j]?esc(cur3[j]):''}</span>`).join('')}</div>
- <div class="ad-pad lc-pad" style="--cols:7;margin-top:8px">${LG_KEYS.map(k=>`<button class="${col(k)}" data-lgk="${k}" aria-label="score ${k}">${k}</button>`).join('')}</div>`}<button class="btn ghost" id="lgundo" style="margin-top:6px" ${lock?'disabled':''}>Undo</button>`}
+ <div class="ad-pad lc-pad" style="--cols:${I.keys.length>8?6:I.keys.length};margin-top:8px">${I.keys.map(k=>`<button class="${col(k)}" data-lgk="${k}" aria-label="score ${k}">${k}</button>`).join('')}</div>`}<button class="btn ghost" id="lgundo" style="margin-top:6px" ${lock?'disabled':''}>Undo</button>`}
  ${AD?'':lgNextPref(lg,ids)}
  <p class="small muted" id="lgq">${lg.qfail?'Offline: results are saved here and will send when you are back online.':lg.dirty?'Sending…':'Saved and sent to the league.'}</p></div>`}
 /* analysis straight under the score once my own week is finished: the same summary and group analysis Just me shows */
@@ -368,41 +429,41 @@ function lgAnCard(lg,w){try{const me=h2hMe();if(!lgDoneE(lgEnt(lg,me,w))||!windo
 function lgView(code){const lg=lgGet(code);if(!lg)return;const _lkScore=window._lgE&&window._lgE.code==code;if(typeof lkView==='function'&&typeof lkIs==='function'&&lkIs(lg)&&!_lkScore)return lkView(code);const keepY=window._lgKeep?scrollY:null;window._lgKeep=null;window._lgv=code;cur=null;$('#tabs').hidden=false;const me=h2hMe(),host=lg.host==me,w=lgWeek(lg),rows=lgTable(lg),G=lgGroups(lg,w),gk=lgGroupOf(lg,w,me),fm=lg.fin&&h2hGet(lgFinCode(lg));
  const wk=d=>d?new Date(d+'T00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'}):'';
  const E=window._lgE&&window._lgE.code==code&&window._lgE.w==w?window._lgE:null;
- const mine=gk==null?`<p class="small" style="margin:0 0 6px">You score on your own phone this week.</p><button class="btn alt" data-lgme="1">${lgDoneE(lgEnt(lg,me,w))?'View my week '+w:'Score my week '+w}</button>`
+ const mine=gk==null?`<p class="small" style="margin:0 0 6px">You score on your own phone this ${lgU(lg).toLowerCase()}.</p><button class="btn alt" data-lgme="1">${lgDoneE(lgEnt(lg,me,w))?'View my '+lgU(lg).toLowerCase()+' '+w:'Score my '+lgU(lg).toLowerCase()+' '+w}</button>`
   :`<p class="small" style="margin:0 0 6px">Shared phone, group ${gk+1}: ${G[gk].map(id=>esc(lgName(id))).join(', ')}. Any member's phone can score the group.</p><button class="btn alt" data-lgsg="${gk}">Score group ${gk+1} on this phone</button>`;
  const GS=lgArchers(lg).filter(lgIsG),ced=lgCanEd(lg)&&!lg.fin,full=lgArchers(lg).length>=h2hCap(lg);
- const addC=ced?`<div class="card" id="lgadd">${GS.length?`<p class="small" style="margin:0 0 6px">Shooters you score for: ${GS.map(id=>esc(lgName(id))).join(', ')}.</p><button class="btn alt" data-lgguests="1">Score added shooters, week ${w}</button>`:''}
-  <details id="lgaddd" style="margin-top:${GS.length?8:0}px"><summary class="btn ghost" style="display:inline-block">Add a shooter</summary>${full?'<p class="small muted" style="margin:6px 0 0">This league is full (10 archers).</p>':`<p class="small muted" style="margin:6px 0">For someone without the app. You enter their 300s each week.</p>
+ const addC=ced?`<div class="card" id="lgadd">${GS.length?`<p class="small" style="margin:0 0 6px">Shooters you score for: ${GS.map(id=>esc(lgName(id))).join(', ')}.</p><button class="btn alt" data-lgguests="1">Score added shooters, ${lgU(lg).toLowerCase()} ${w}</button>`:''}
+  <details id="lgaddd" style="margin-top:${GS.length?8:0}px"><summary class="btn ghost" style="display:inline-block">Add a shooter</summary>${full?'<p class="small muted" style="margin:6px 0 0">This league is full (${h2hCap(lg)} archers).</p>':`<p class="small muted" style="margin:6px 0">For someone without the app. You enter their ${lgT(lg)?'scores each night':'300s each week'}.</p>
   <label for="lggname">Name</label><input id="lggname" maxlength="24" autocomplete="off"><label class="h2htk" style="margin-top:6px"><input type="checkbox" id="lggjr"> Under 16 (nickname only)</label>
   <button class="btn alt" id="lggadd" style="margin-top:6px">Add</button><p class="small" id="lggmsg2" role="alert" style="margin:4px 0 0"></p>`}</details></div>`:'';
- const tab=`<div class="lg-wrap"><table class="ad-tab lg-tab"><thead><tr><th></th><th>Archer</th>${[1,2,3,4,5,6].map(k=>`<th>W${k}</th>`).join('')}<th>Total</th><th>X</th></tr></thead><tbody>${rows.map((r,k)=>`<tr class="${k==0&&r.t>0&&!r.tie?'lead':''}" data-lgrow="${esc(r.id)}"><td>${r.tie?'=':''}${r.rk}</td><td>${k==0&&r.t>0&&!r.tie?'▲ ':''}${esc(r.nm)}${r.id==me?' (you)':''}${lgIsG(r.id)?' <span class="lg-gtag">scored by host</span>':''}</td>${r.W.map(c=>`<td>${c?(c.d?c.s:`<i class="muted">${c.s}</i>`):'-'}</td>`).join('')}<td><b>${r.t}</b></td><td>${r.x}</td></tr>`).join('')}</tbody></table></div>
- <p class="small muted" style="margin:4px 0 0">Max 1800. Ties split on X count. '-' = not shot; italics = still shooting. Every week: ${LG_RL}, ${LG_FACE.toLowerCase()}.</p>`;
+ const tab=`<div class="lg-wrap"><table class="ad-tab lg-tab"><thead><tr><th></th><th>Archer</th>${[...Array(lgWN0(lg))].map((_,i)=>`<th>${lgT(lg)?'N':'W'}${i+1}</th>`).join('')}<th>Total</th><th>X</th></tr></thead><tbody>${rows.map((r,k)=>`<tr class="${k==0&&r.t>0&&!r.tie?'lead':''}" data-lgrow="${esc(r.id)}"><td>${r.tie?'=':''}${r.rk}</td><td>${k==0&&r.t>0&&!r.tie?'▲ ':''}${esc(r.nm)}${r.id==me?' (you)':''}${lgIsG(r.id)?' <span class="lg-gtag">scored by host</span>':''}</td>${r.W.map(c=>`<td>${c?(c.d?c.s:`<i class="muted">${c.s}</i>`):'-'}</td>`).join('')}<td><b>${r.t}</b></td><td>${r.x}</td></tr>`).join('')}</tbody></table></div>
+ <p class="small muted" style="margin:4px 0 0">${lgT(lg)?`Max ${lgMaxOf(lg)*lgWN0(lg)}. Ties split on X count. '-' = not shot; italics = still shooting. Every night: ${esc(lgF(lg).sh)}, ${esc(lgInfo(lg,w).face)}.`:`Max 1800. Ties split on X count. '-' = not shot; italics = still shooting. Every week: ${LG_RL}, ${LG_FACE.toLowerCase()}.`}</p>`;
  /* how this week is scored (host): a clear choice per archer, own phone or a shared phone for the group. Saved on tap. (Coach re-test, 20 Oct) */
  const GA=lgGroups(lg,w),seg=(id,g,lab,on,dis)=>`<button type="button" class="lg-seg${on?' on':''}" data-lggb="${esc(id)}" data-g="${g}" aria-pressed="${on}" ${dis?'disabled':''}>${lab}</button>`;
- const grpEd=host&&!lg.fin?`<div class="card" id="lggrp"><span class="kicker">Week ${w} · how it's scored</span><h3 style="margin:2px 0 4px">One phone or own phones?</h3>
+ const grpEd=host&&!lg.fin?`<div class="card" id="lggrp"><span class="kicker">${lgU(lg)} ${w} · how it's scored</span><h3 style="margin:2px 0 4px">One phone or own phones?</h3>
   <p class="small muted" style="margin:0 0 8px">Tap for each archer. <b>Own phone</b>: they score themselves. <b>Phone 1, 2 or 3</b>: one phone scores that whole group. You can move an archer at any time. Scores already shot stay with them.</p>
   <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start;margin:0 0 8px"><button type="button" class="btn ghost" id="lgallown">Everyone on own phone</button><button type="button" class="btn ghost" id="lgallone">Everyone on one phone</button></div>
   ${lgArchers(lg).map(id=>{const k=lgGroupOf(lg,w,id),st=lgHas(lgEnt(lg,id,w));return`<div class="lg-grow"><span class="lg-gname">${esc(lgName(id))}${st?' <span class="small muted">(started)</span>':''}</span><span class="lg-segs" role="group" aria-label="How ${esc(lgName(id))} is scored">${seg(id,'',k==null?'&#10003; Own phone':'Own phone',k==null,false)}${[0,1,2].map(g=>seg(id,g,k===g?'&#10003; Phone '+(g+1):'Phone '+(g+1),k===g,false)).join('')}</span></div>`}).join('')}
   <p class="small" id="lggmsg" role="alert" style="margin:6px 0 0"></p></div>`:'';
- const done6=lgArchers(lg).filter(id=>lgDoneE(lgEnt(lg,id,LG_W))).length;
+ const done6=lgArchers(lg).filter(id=>lgDoneE(lgEnt(lg,id,lgWN0(lg)))).length;
  /* 27 Oct 2026 (Nathe): scoring a phone group (or your own week, or added shooters) opens on its OWN page, laid out like Casual scoring, with Back to league. The league screen (including 'One phone or own phones?') is left exactly as it was. Display only: scoring, saved scores and the relay are unchanged. */
 const sp=!!(E&&!fm);
-if(sp){const SI=E.ids,rw=SI.map(id=>{const x=lgEnt(lg,id,w),EE=(x&&x.e||[]).filter(z=>z&&z.length);return{id,n:EE.filter(z=>z.length==3).length,t:lgTot(EE),x:lgXs(EE),EE}});
- app.innerHTML=`<div id="lgview" class="lgsp"><div class="card dark"><span class="kicker">League · week ${w} · ${SI.length>1?'shared phone':'scoring'}</span><h1>${esc(lg.name)}</h1>
+if(sp){const SI=E.ids,rw=SI.map(id=>{const x=lgEnt(lg,id,w),EE=(x&&x.e||[]).filter(z=>z&&z.length);return{id,n:EE.filter(z=>z.length==3).length,t:lgTot(EE,x),x:lgXs(EE),EE,en:x}});
+ app.innerHTML=`<div id="lgview" class="lgsp"><div class="card dark"><span class="kicker">League · ${lgU(lg).toLowerCase()} ${w} · ${SI.length>1?'shared phone':'scoring'}</span><h1>${esc(lg.name)}</h1>
 <p class="small" style="margin:0">${esc((lgInfo(lg,w).title))} · ${esc(lgInfo(lg,w).face)} · ${esc(lgInfo(lg,w).dist)} · ${lgInfo(lg,w).kicker+' '+w}${lg.weeks&&lg.weeks[w-1]?' · '+wk(lg.weeks[w-1]):''}</p><div class="row" style="gap:6px;justify-content:flex-start;margin-top:8px"><button class="btn ghost" id="lgtoleague" data-lgtl="1">Back to league</button></div></div>
 ${lgEntryCard(lg,w,SI)}
 <div class="card" id="lgscores"><h3>Scores</h3><table class="ad-tab cs-tab" style="width:100%"><thead><tr><th>Archer</th><th>Ends</th><th>Score</th><th>X</th></tr></thead><tbody>${rw.map(r=>`<tr data-lgsrow="${esc(r.id)}"><td>${esc(lgName(r.id))}${r.id==me?' (you)':''}</td><td>${r.n}/${lgInfo(lg,w).ends}</td><td><b>${r.t}</b></td><td>${r.x}</td></tr>`).join('')}</tbody></table>
-<p class="small muted" style="margin:4px 0 0">This week's scores only. The league table is on the league screen.</p>
-<details id="lgsends"><summary class="small">Ends for each archer</summary>${rw.map(r=>`<div class="small" style="margin:6px 0"><b>${esc(lgName(r.id))}</b>: ${r.EE.length?r.EE.map((e,i)=>`E${i+1} ${esc(e.join(' '))} (${lgTot([e])})`).join(' · '):'no ends yet'}</div>`).join('')}</details></div>
+<p class="small muted" style="margin:4px 0 0">This ${lgU(lg).toLowerCase()}'s scores only. The league table is on the league screen.</p>
+<details id="lgsends"><summary class="small">Ends for each archer</summary>${rw.map(r=>`<div class="small" style="margin:6px 0"><b>${esc(lgName(r.id))}</b>: ${r.EE.length?r.EE.map((e,i)=>`E${i+1} ${esc(e.join(' '))} (${lgTot([e],r.en)})`).join(' · '):'no ends yet'}</div>`).join('')}</details></div>
 ${lgAnCard(lg,w)}
 <div class="card">${lg.qfail?'<p class="small" id="lgoff">Offline: results waiting to send.</p>':''}<div class="row" style="gap:6px;justify-content:flex-start"><button class="btn ghost" id="lgrf">Refresh now</button><button class="btn alt" id="lgtoleague2" data-lgtl="1">Back to league</button></div></div></div>`}
-else app.innerHTML=`<div id="lgview"><div class="card dark"><span class="kicker">League · ${esc(window.rdPick?rdPick(LG_R):LG_RL)} · ${LG_FACE}</span><h1>${esc(lg.name)}</h1>
- <p class="small" style="margin:0">${lg.fin?'All six 300s are in. Final shoot-up.':w<6?`Week ${w} of 6 is current${lg.weeks&&lg.weeks[w-1]?' · '+wk(lg.weeks[w-1]):''}. One 300 each, at home or together.`:`Day 6${lg.weeks&&lg.weeks[5]?' · '+wk(lg.weeks[5]):''}: everyone shoots the 6th 300 together. Then the shoot-up final.`}</p></div>
+else app.innerHTML=`<div id="lgview">${lgBanner(lg)}<div class="card dark"><span class="kicker">League · ${lgT(lg)?esc(lgF(lg).sh.split(' (')[0])+' · '+esc(lgInfo(lg,w).face):esc(window.rdPick?rdPick(LG_R):LG_RL)+' · '+LG_FACE}</span><h1>${esc(lg.name)}</h1>
+ <p class="small" style="margin:0">${lgT(lg)?lgTHead(lg,w,wk):lg.fin?'All six 300s are in. Final shoot-up.':w<6?`Week ${w} of 6 is current${lg.weeks&&lg.weeks[w-1]?' · '+wk(lg.weeks[w-1]):''}. One 300 each, at home or together.`:`Day 6${lg.weeks&&lg.weeks[5]?' · '+wk(lg.weeks[5]):''}: everyone shoots the 6th 300 together. Then the shoot-up final.`}</p></div>
  ${lgRulesCard(lg)}
  ${fm?`<div class="card"><button class="btn alt" id="lgfin">${lgFinDone(lg)?'Final result':'Open the final shoot-up'}</button></div>`:`<div class="card" id="lgmine">${mine}</div>`}
  ${addC}${grpEd}${lgAnCard(lg,w)}
  <div class="card"><h3>League table</h3>${tab}</div>
- ${host&&!lg.fin?`<div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start">${!(lg.weeks||[]).some(Boolean)&&w<6?`<button class="btn ghost" id="lgnext">Move to week ${w+1}</button>`:''}${w==6&&done6>=2?`<button class="btn ghost" id="lgforce">Start shoot-up now</button>`:''}</div>${w==6?`<p class="small muted">The final starts by itself when every archer's day-6 300 is in (${done6} of ${lgArchers(lg).length}).</p>`:''}</div>`:''}
+ ${host&&!lg.fin?`<div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start">${!(lg.weeks||[]).some(Boolean)&&w<lgWN0(lg)?`<button class="btn ghost" id="lgnext">Move to ${lgU(lg).toLowerCase()} ${w+1}</button>`:''}${w==lgWN0(lg)&&done6>=2&&!(lgT(lg)&&lgT(lg).su<2)?`<button class="btn ghost" id="lgforce">Start shoot-up now</button>`:''}</div>${w==lgWN0(lg)&&!(lgT(lg)&&lgT(lg).su<2)?`<p class="small muted">The ${lgT(lg)?'shoot-up':'final'} starts by itself when every archer's ${lgT(lg)?'last-night score':'day-6 300'} is in (${done6} of ${lgArchers(lg).length}).</p>`:''}</div>`:''}
  <div class="card"><p class="small" style="margin:0">League code <b id="lgcode">${esc(code)}</b>. Share it so others can join.</p>${lg.qfail?'<p class="small" id="lgoff">Offline: results waiting to send.</p>':''}
  <div class="row" style="gap:6px;justify-content:flex-start;margin-top:6px"><button class="btn ghost" id="lgrf">Refresh now</button><button class="btn ghost" id="lgback">All leagues</button>${lgFinDone(lg)?`<button class="btn ghost" id="lgdel">Remove</button>`:''}</div></div></div>`;
  const q=s=>app.querySelector(s);
@@ -425,10 +486,10 @@ else app.innerHTML=`<div id="lgview"><div class="card dark"><span class="kicker"
  if(q('#lgallown'))q('#lgallown').onclick=()=>setG([[],[],[],[]]);
  if(q('#lgallone'))q('#lgallone').onclick=()=>setG([lgArchers(lg).slice(),[],[],[]]);
  if(q('#lgnext'))q('#lgnext').onclick=()=>{lg.cw=w+1;lg.cwt=Date.now();lg.dirty=1;save();lgTick(true);lgView(code)};
- if(q('#lgforce'))q('#lgforce').onclick=()=>{if(done6<lgArchers(lg).length&&!confirm('Start the shoot-up now? Archers without a day-6 300 are left out.'))return;if(lgForce(code))suLadderView(lgFinCode(lg))};
+ if(q('#lgforce'))q('#lgforce').onclick=()=>{if(done6<lgArchers(lg).length&&!confirm('Start the shoot-up now? Archers without a '+(lgT(lg)?'last-night score':'day-6 300')+' are left out.'))return;if(lgForce(code))suLadderView(lgFinCode(lg))};
  if(q('#lgfin'))q('#lgfin').onclick=()=>suLadderView(lgFinCode(lg));
  app.querySelectorAll('[data-lgtl]').forEach(b=>b.onclick=()=>{const y=window._lgRet||0;window._lgE=null;window._lgRet=null;window._lgAct=null;window._lgHold=null;lgView(code);scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
- q('#lgrf').onclick=()=>lgTick(true);if(q('#lgback'))q('#lgback').onclick=()=>{window._lgv=null;window._lgE=null;nav(view=='lab_leagues'?'lab_leagues':'score')};
+ lgBindPaid(lg);q('#lgrf').onclick=()=>lgTick(true);if(q('#lgback'))q('#lgback').onclick=()=>{window._lgv=null;window._lgE=null;nav(view=='lab_leagues'?'lab_leagues':'score')};
  if(q('#lgdel'))q('#lgdel').onclick=()=>{if(!confirm('Remove this league from this phone? Other phones keep it.'))return;S.leagues=lgAll().filter(l=>l.code!=code);S.matches=h2hAll().filter(m=>m.code!=lgFinCode(lg));save();window._lgv=null;nav('score')};
  if(!(window.csAdFit&&q('#csad .ad-pad')&&!(keepY!=null&&S.hideFace)&&csAdFit())){if(keepY!=null){const fit=()=>{scrollTo(0,keepY);/* the line above the keys can wrap for a longer name: if that pushed the keys under the bottom bar (or above the top bar), nudge just enough to bring them back */const pd=q('#lgentry .lc-pad'),sc=window.__scroller,nv=document.querySelector('nav'),hd=document.querySelector('header.top,header');if(!pd||!sc)return;const r=pd.getBoundingClientRect(),lo=Math.min(sc.getBoundingClientRect().bottom,nv&&nv.getBoundingClientRect().top>0?nv.getBoundingClientRect().top:1e9)-6,hi=(hd?hd.getBoundingClientRect().bottom:0)+4;if(r.bottom>lo)scrollTo(0,keepY+(r.bottom-lo));else if(r.top<hi)scrollTo(0,Math.max(0,keepY-(hi-r.top)))};fit();requestAnimationFrame(fit)}else scrollTo(0,0)}if(window.plotAfterApply)plotAfterApply();}
 window.lgView=lgView;window.lgEntryCard=lgEntryCard;
