@@ -107,7 +107,7 @@ const SC=()=>_score();SC.sc=1;
 LABSEC.clubs='clubs';
 E.clubs=()=>menu('Clubs & leagues',[
  row('lab_leagues','🏁','Leagues','Leagues you belong to. Join with a code or start one'),
- row('lab_group','📋','Event scoring','Score your whole group on one phone: ABA 3D or IFAA Field/Hunter')]);
+ row('lab_group','📋','Event scoring','Score your whole group on one phone: ABA Scorecard or IFAA Scorecard')]);
 sub('lab_leagues','clubs','Leagues','clubs','Clubs',SC,e=>e.id=='lgcard');
 sub('lab_match','clubs','Match play','clubs','Clubs',SC,e=>e.id=='h2hcard');
 sub('lab_group','clubs','Event scoring','clubs','Clubs',SC,e=>e.id=='pgcard'||e.id=='ifaacard'||e.id=='ifaagencard');

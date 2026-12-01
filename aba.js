@@ -21,7 +21,7 @@ const escA=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 /* which half a round-target index (0-based) is in: {h, n arrows, tn target number in half, start index} */
 /* club rule (start-of-round tick): the first half is shot 1-arrow too, so both halves are 1-arrow */
 const CLUB={n:1,t:20,l:'1A',name:'1-arrow half (club rule)',desc:'one arrow a target: a miss scores 0'};
-function halvesOf(R,x){x=x||(typeof cur!='undefined'?cur:null);if(x&&x.hv)return x.hv;return x&&x.abaClub&&R.halves.length>1?[{...CLUB,t:R.halves[0].t},...R.halves.slice(1)]:R.halves}
+function halvesOf(R,x){x=x||(typeof cur!='undefined'?cur:null);if(x&&x.hv)return x.abaClub&&x.hv.length>1&&x.hv[0].n>1?[{...CLUB,t:x.hv[0].t},...x.hv.slice(1)]:x.hv;/* ABA Scorecard template rounds carry their own halves (s.hv); the club-rule tick still makes a 3- or 2-arrow first half 1 arrow */return x&&x.abaClub&&R.halves.length>1?[{...CLUB,t:R.halves[0].t},...R.halves.slice(1)]:R.halves}
 /* 10-target blocks of a half: [{q, from, to}] (a half of 15 = 1-10, 11-15) */
 const blocks=t=>[...Array(Math.ceil(t/10))].map((_,q)=>({q,from:q*10+1,to:Math.min(t,q*10+10)}));window.abaBlocks=blocks;
 window.abaHalvesOf=halvesOf;
@@ -94,17 +94,20 @@ window.abaGrid=grid;
    'ABA Interclub scoring' the subtitle. 'Official Score Sheet' only for official shoots: the typed paper Interclub sheet, Peel State Titles
    cards, or an event the archer marked official. Anything else says it isn't official. */
 const evOf=s=>window.calEvOf?window.calEvOf(s):null;window.abaEvOf=evOf;
-const isOfficial=s=>{const e=evOf(s);return e?!!e.official:!!(s.src=='paper'||s.pg)};
+/* 1 Dec 2026 (Nathe): the club group cards are templates, not official or registered scorecards, so a group-card sheet (s.pg) is never 'Official' */
+const isOfficial=s=>{const e=evOf(s);return e?!!e.official:!!(s.src=='paper'&&!s.pg)};
+window.ABA_TPL_LINE='Template only, not an official scorecard';
 function sheetHead(s){const R=ROUNDS[s.round]||{},e=evOf(s);
+ if(s.pg&&!e)return`<b id="abatitle">ABA Scorecard</b><div class="small muted" id="abasub">${escA(s.tplName||'ABA 3D · 3-arrow + 1-arrow round')}</div><div class="small" id="abaoff">${window.ABA_TPL_LINE}</div>`;
  if(R.custom&&!e)return`<b>${escA(s.round)}</b><div class="small" style="color:#ff6b6b">3D practice score sheet · ABA scoring</div>`;
  const off=isOfficial(s),title=e?e.name:off?'ABA INTERCLUB':'ABA 3D score sheet',sub=e?(R.custom?escA(s.round)+' · ABA scoring':'ABA Interclub scoring'):off?'':'ABA Interclub scoring';
  return`<b id="abatitle">${escA(title)}</b>${sub?`<div class="small muted" id="abasub">${sub}</div>`:''}<div class="small" id="abaoff" style="color:${off?'#ff6b6b':'inherit'}">${off?'Official Score Sheet':e&&e.fun?'Fun shoot - not official':'Not an official score sheet'}</div>`}
 window.abaSheetHead=sheetHead;
-function paper(s,noShare){const hd=s.abaHead||{},HS=halves(s);
+function paper(s,noShare){const hd=s.abaHead||{},HS=halves(s),NA=Math.max(1,Math.min(3,...HS.map(o=>o.H.n||3)));/* points rows only for arrows this round uses */
  return`<div class="card aba-sheet" id="abapaper"><div style="text-align:center">${sheetHead(s)}</div>
  <div class="aba-hd"><div><span class="small muted">Name</span><b>${escA(hd.name||S.profile||'')}</b></div><div><span class="small muted">Date</span><b>${escA(s.date)}</b></div><div><span class="small muted">ABA #</span>${escA(hd.no||'')}</div><div><span class="small muted">Grade</span>${escA(hd.grade||'')}</div><div><span class="small muted">Division</span>${escA(hd.div||'')}</div><div><span class="small muted">Target</span>${escA(hd.target||'')}</div></div>
- <p class="small muted" style="margin:6px 0 0" id="abahow">${HS.map((o,h)=>`${hName(h,HS.length)}: ${o.H.desc}`).join('. ')}. ${HS.every(o=>o.H.t==HS[0].H.t)?(HS.length>1?'Each half is targets 1-':'Targets 1-')+HS[0].H.t:HS.map((o,h)=>hName(h,HS.length)+' targets 1-'+o.H.t).join(', ')}. Points: 1A 20, 1B 18, 1C 16 · 2A 14, 2B 12, 2C 10 · 3A 8, 3B 6, 3C 4.</p>
- <table class="aba-pts"><tr><th>Arrow</th><th>A</th><th>B</th><th>C</th></tr>${PTS.map((r,k)=>`<tr><th>${k+1}</th>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>
+ <p class="small muted" style="margin:6px 0 0" id="abahow">${HS.map((o,h)=>`${hName(h,HS.length)}: ${o.H.desc}`).join('. ')}. ${HS.every(o=>o.H.t==HS[0].H.t)?(HS.length>1?'Each half is targets 1-':'Targets 1-')+HS[0].H.t:HS.map((o,h)=>hName(h,HS.length)+' targets 1-'+o.H.t).join(', ')}. Points: ${PTS.slice(0,NA).map((r,k)=>r.map((x,j)=>(k+1)+ZN[j]+' '+x).join(', ')).join(' · ')}.</p>
+ <table class="aba-pts"><tr><th>Arrow</th><th>A</th><th>B</th><th>C</th></tr>${PTS.slice(0,NA).map((r,k)=>`<tr><th>${k+1}</th>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>
  ${grid(s,false)}
  ${s.abaNote?`<p class="small muted">${escA(s.abaNote)}</p>`:''}${s.finished&&!noShare&&window.shareSheet?'<button class="btn full" id="shsheet" style="margin-top:8px">Share score sheet</button>':''}${s.finished&&!noShare&&window.shareLink?'<button class="btn ghost full" id="shlink" style="margin-top:8px">Copy link</button>':''}</div>`}
 window.abaPaper=paper;
