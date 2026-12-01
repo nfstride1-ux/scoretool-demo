@@ -4,6 +4,12 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 1 Dec 2026, 23:13 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 changes from Nathe's feedback (t1298u): Start a league / Join a league and the user's own leagues now sit in their own card (#lgtstartcard, "Start or join a league") under the Lingkana card, not inside it. Banner: photo upload (any picture file; cropped to 2.4:1 and shrunk to a JPEG of about 20 KB, kept under scoretool.lgimg.<id>, not in the league record; the host sends it to the league relay in parts of 3000 characters when it changes and again every 6 hours, other phones rebuild and check it). Banner colour: 13 quick swatches plus a full colour picker, Nathe's choice for league banners only; the rest of the app stays royal/neon blue. Cache `v2026-12-01-2313-leaguetpl`.
+- Limit: a member who joins more than about 12 hours after the host's last send sees the banner colour until the host's phone sends the photo again (ntfy keeps messages about 12 hours).
+- Tests: tools/leaguetpl_test.py 77/77 at 390 and 1280. Lingkana untouched (lingkana.js / lkflow.js not edited). Not merged; needs Nathe's own "go 98".
+
 ## 1 Dec 2026, 22:25 AWST — [Jarvis]
 
 - Who: Jarvis (executor).
