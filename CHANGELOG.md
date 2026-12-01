@@ -4,6 +4,17 @@ Newest first. Each entry names the version tag shown in Settings.
 
 
 
+## v2026-12-01-2157-testscores: Copy live scores onto the test page
+- **Nathaniel's test / preview page can show his live scores**, so analysis has something to work with. The live app, preview links and the in-app `/test/` page do not share saved scores (the test page keeps its own copy, and a preview opened in Safari is separate from the home-screen app).
+- On the live app: Me, then Settings, then **Copy my scores to the test page**. One tap copies them onto the in-app test page and opens it. Live scores are left as they are.
+- On a preview (including scoretool-lab): the first screen has **Load scores from a backup file**. In the ScoreTool home-screen app, save a backup file (Me, then Settings), then load it here. If you had already created a new empty profile, the backup still loads as Nathaniel and does not refuse it.
+- `?tester=nathaniel` or `?tester=nathe` still opens the Nathaniel profile. Scores already saved under the original live key are hooked back up to that profile.
+- Copying does not change live scores, Lingkana data, or anything in the database. Official scoresheets are not shipped in the app (privacy). If those were already imported on the live app, they are included in the copy or the backup.
+- Rebased onto current main (club templates and Walk back live) for go-live. Cache `v2026-12-01-2157-testscores`.
+
+### Files
+backup.js, profiles.js, stats2.js, mydata.js (copied into test/), test/teststore.js, test/backup.js, test/testers.js, test/index.html, tools/testscores_test.py (new), index.html, sw.js, version.json, CHANGELOG.md, HANDOFF.md.
+
 ## v2026-11-28-0549-walklive: Walk back tune goes live
 
 - Nathe, 28 Nov about 5:48am Perth: "goog dgo live" (t1252u). Walk back tune is in Tune helper and the new-session list again: compound after Torque and before Group tune; recurve after Bare shaft and before Group tune. At the start it asks for bow type (Compound, Recurve or Barebow), draw weight, target height (including Custom) and optional arrow speed, then gives up to three safe distances (always starting at 10 m) from a point-mass flight model with air drag, in the style of J.L. Park's published work. These are estimates. The sight stays on 10 m; aim at a dot at the top of the target with a vertical line down; one test arrow first at each new distance; stop if an arrow lands in the bottom quarter. "Just a group" stays off the list. Old Walk back / Dudley sessions still open. Bhutan is not in this change. Cache `v2026-11-28-0549-walklive`.

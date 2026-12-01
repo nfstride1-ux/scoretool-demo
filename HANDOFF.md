@@ -4,6 +4,14 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 1 Dec 2026, 21:57 AWST — [Jarvis]
+
+- Who: Jarvis.
+- Done: Rebased PR #92 onto current main (Walk back and club templates live) and prepared go-live after Nathe's "go live 92" (Command Center, 1 Dec 9:48pm Perth). Cache `v2026-12-01-2157-testscores`. Copy-scores feature is unchanged: Settings "Copy my scores to the test page" writes only sttest-prefixed keys and opens /test/?tester=nathaniel. Live scoretool keys, Lingkana data and the passcode are not written. PR #90 and #93 were not merged. PR #1 was not touched.
+- Tests: tools/testscores_test.py 13/13 (Chromium, 390x844). safety-smoke 15/15, privacy-scan pass.
+- Half-done: merge and live Pages verify at 390px and 1280px still to do in this same go-live pass.
+- Decision: merge only #92 once checks pass.
+
 ## 1 Dec 2026, 09:55 AWST — [Jarvis]
 
 - Who: Jarvis.
