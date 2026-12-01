@@ -4,6 +4,10 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 1 Dec 2026, 22:32 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #96: chart date labels: the last one now sits right-aligned inside the chart so it is not clipped at 390px (shared lineChart in app.js, display only). Cache `v2026-12-01-2232-coachcalc`. coachcalc_test 51/51 on the preview at 390 and 1280. Not merged; needs Nathe's own "go 96".
+
 ## 1 Dec 2026, 22:06 AWST — [Jarvis]
 
 - Who: Jarvis.
