@@ -218,6 +218,7 @@ function csvNote(){if(TESTER&&TESTER.id!='nathe'&&csvState!='ok')return`<p class
 function render(){cbSync();seedNotes();regCustom();
  if(location.hash.startsWith('#share=')) return renderShare();
  if(COACH_ON&&location.hash.startsWith('#coach=')) return renderCoachLanding();
+ if(location.hash.startsWith('#cv=')&&window.renderCoachView) return renderCoachView();
  if(location.hash.startsWith('#sheet=')) return renderSheetLink();
  if(!TESTER){$('#tabs').hidden=true;app.innerHTML=testerPicker();bindTesterPicker(app);return}
  $('#tabs').hidden=false;
@@ -948,7 +949,7 @@ function renderSheetLink(){$('#tabs').hidden=true;let D;try{D=JSON.parse(decodeU
 /* 31 Oct 2026: wait until every script on the page has run before the first draw. On a slow connection the results fetch could
    finish while later scripts (squads.js, lab.js...) were still loading, and the draw then failed with "Can't find variable: squad". */
 Promise.all([loadReal(),document.readyState=='loading'?new Promise(r=>addEventListener('DOMContentLoaded',r,{once:true})):null]).then(()=>{nav(view);if(window.restoreAfterUpdate)restoreAfterUpdate()});
-addEventListener('hashchange',()=>{if(location.hash.startsWith('#share=')||location.hash.startsWith('#coach=')||location.hash.startsWith('#sheet='))render();else nav(location.hash=='#plot'?'score':'home')});
+addEventListener('hashchange',()=>{if(location.hash.startsWith('#share=')||location.hash.startsWith('#coach=')||location.hash.startsWith('#cv=')||location.hash.startsWith('#sheet='))render();else nav(location.hash=='#plot'?'score':'home')});
 
 /* ---------- scoring screen scroll bar (custom, so it shows on iOS too) ----------
    Small blue square thumb on a thin track, inset from the screen edge. Its only job: scroll past the target without touching it.
@@ -993,8 +994,9 @@ function coachCards(url){seedCoach();const I=S.coachInvites,C=S.coaches;
  <h3>Coach invites</h3>${I.length?I.map(x=>`<div class="list-item"><b>${esc(x.coach)}</b> invited you to <b>${esc(x.squad)}</b><div class="small muted">Sent ${esc(x.sent)}. If you accept, they can see your scores and stats. They can't change anything.</div><div style="display:flex;gap:6px;margin-top:6px"><button class="btn" data-ciacc="${esc(x.id)}">Accept</button><button class="btn ghost" data-cidec="${esc(x.id)}">Decline</button></div></div>`).join(''):'<p class="small muted" id="noinv">No invites right now. When a coach invites you to their squad, it shows up here.</p>'}
  <h3 style="margin-top:14px">Coaches who can see my scores</h3>${C.length?C.map(c=>`<div class="list-item row"><span><b>${esc(c.coach)}</b><br><span class="small muted">${esc(c.squad)} · since ${esc(c.since)}</span></span><button class="btn ghost" data-crm="${esc(c.id)}" style="padding:6px 12px;min-height:36px">Remove</button></div>`).join(''):'<p class="small muted" id="nocoach">No coaches yet.</p>'}
  <h3 style="margin-top:14px">Coach view link</h3><p class="small">Coaches with a ScoreTool coach membership can open this link for a view-only look at your scores and stats.</p><input readonly value="${coachLink()}" id="clink" aria-label="coach view link"><button class="btn ghost" id="clcp" style="margin-top:6px">Copy coach link</button></div>`:''}
+ ${window.coachShareCard?coachShareCard():''}
  <div class="card" id="parentcard"><span class="kicker">Parent</span><h2>Share with a parent</h2><p class="small">A view-only link for a parent. It shows your last 10 sessions, streak and badges as they are right now. They can't change anything. Copy a new link any time to update it.</p><input readonly value="${url}" id="sh" aria-label="parent share link"><button class="btn ghost" id="cp" style="margin-top:6px">Copy link</button> <a class="btn ghost" href="${url}" style="margin-top:6px">Preview</a></div>`}
-function bindCoachCards(){const find=(L,id)=>L.findIndex(x=>x.id==id);
+function bindCoachCards(){const find=(L,id)=>L.findIndex(x=>x.id==id);if(window.bindCoachShare)bindCoachShare();
  app.querySelectorAll('[data-ciacc]').forEach(b=>b.onclick=()=>{const i=find(S.coachInvites,b.dataset.ciacc);if(i<0)return;const x=S.coachInvites.splice(i,1)[0];S.coaches.push({id:x.id,coach:x.coach,squad:x.squad,since:today()});save();me()});
  app.querySelectorAll('[data-cidec]').forEach(b=>b.onclick=()=>{const i=find(S.coachInvites,b.dataset.cidec);if(i<0)return;S.coachInvites.splice(i,1);save();me()});
  app.querySelectorAll('[data-crm]').forEach(b=>b.onclick=()=>{const i=find(S.coaches,b.dataset.crm);if(i<0)return;if(!confirm(`Remove ${S.coaches[i].coach}? They won't see your scores any more.`))return;S.coaches.splice(i,1);save();me()});

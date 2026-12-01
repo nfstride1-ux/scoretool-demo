@@ -88,7 +88,7 @@ E.myarch=()=>menu('My archery',[
  row('lab_ranks','🏅','Rankings & classification','Real AA rankings and classification progress')]);
 sub('lab_latest','myarch','Latest shoot','myarch','My archery',()=>_home(),(e,t,i)=>i<3||/FROM YOUR NOTES/.test(t));
 sub('lab_arrows','myarch','Practice arrows','myarch','My archery',()=>_home(),(e,t,i)=>i==0||/TODAY'S ARROWS/.test(t));
-sub('lab_diary','myarch','Diary','myarch','My archery',()=>diary(),(e,t)=>/SHOOTING DIARY|TIMELINE/.test(t));
+sub('lab_diary','myarch','Diary','myarch','My archery',()=>diary(),(e,t)=>e.id=='dcoach'||/SHOOTING DIARY|TIMELINE/.test(t));
 sub('lab_ranks','myarch','Rankings & classification','myarch','My archery',()=>E.rewards(),e=>e.id=='realrank'||e.id=='c-class'||e.id=='rankcard'||e.id=='rank-slot',()=>{
  if(typeof aaRankCard!='function'||document.getElementById('rank-slot'))return;
  const html=aaRankCard((typeof S!='undefined'&&S&&S.profile)||'');
@@ -127,10 +127,10 @@ const whoCard=()=>{if(typeof TESTER=='undefined'||!TESTER||typeof TESTERS=='unde
 E.lab_me=()=>{menuMe();const w=whoCard();if(w){app.querySelector('.labbar').insertAdjacentHTML('afterend',w);if(typeof bindTesterPicker=='function')bindTesterPicker(app)}};
 const menuMe=()=>menu('Me',[
  row('lab_profile','🪪','Profile','Display name and best moments'),
- row('lab_people','🧑‍🏫',(typeof COACH_ON!='undefined'&&COACH_ON?'Coaches & parents':'Parents'),(typeof COACH_ON!='undefined'&&COACH_ON?'Your details, coach access, parent link':'Your details, parent link')),
+ row('lab_people','🧑‍🏫','Coaches & parents','Send your coach a link to your analytics and diary; parent link'),
  row('lab_settings','⚙️','Settings & help','Settings, linked apps, help guides')]);
 sub('lab_profile','me','Profile & card','lab_me','Me',()=>me(),(e,t)=>['nmcard'].includes(e.id)||e.classList.contains('pcard')||/^BADGES|MY BEST MOMENTS/.test(t));
-sub('lab_people','me',(typeof COACH_ON!='undefined'&&COACH_ON?'Coaches & parents':'Parents'),'lab_me','Me',()=>me(),e=>['pxcard','coachcard','parentcard'].includes(e.id));
+sub('lab_people','me','Coaches & parents','lab_me','Me',()=>me(),e=>['pxcard','coachcard','coachsharecard','parentcard'].includes(e.id));
 sub('lab_settings','me','Settings & help','lab_me','Me',()=>me(),(e,t)=>['settingscard','oapps'].includes(e.id)||/^HELP|^TESTER|RESET MY TEST DATA/.test(t),()=>{const t=curTheme();app.insertAdjacentHTML('afterbegin',`<div class="card" id="themecard"><span class="kicker">Appearance</span><h2>Light or dark</h2><div class="labseg" role="group" aria-label="Theme"><button data-th="light" aria-pressed="${t=='light'}">${themeIcon('light')} Light</button><button data-th="dark" aria-pressed="${t=='dark'}">${themeIcon('dark')} Dark</button></div><p class="small muted" style="margin:0">Also on the target-face button at the top. Target faces keep their real colours in both.</p></div>`);app.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);render()});if(window.calCard){$('#themecard').insertAdjacentHTML('afterend',calCard());calBind()}});
 
 /* ---------- Tools ---------- */
@@ -140,6 +140,7 @@ E.tools=()=>menu('Tools',[
  row('lab_myarrows','➡️','Add arrows','Save each arrow set once: shaft, spine, length, weights, fletching and FOC'),
  row('lab_tune','🎯','Tune helper','Setup first, then the tuning steps in order (compound or recurve)'),
  row('lab_chooser','🏹','Arrow chooser','Starting spine and cut length from the makers\' charts, FOC and point weight'),
+ row('lab_calc','🧮','Calculators','Arrow speed, kinetic energy, momentum, FOC, unit converter, score average'),
  row('lab_rounds','◎','Rounds','Distances and faces when a club names the round'),
  row('lab_rules','📓','Rules','World Archery, Archery Australia, ABA, IBO, ASA and IFAA, with sources'),
  row('lab_mydata','📥','Import my data','Your own scoresheets, results and sight marks, from the file you were sent')]);
@@ -562,12 +563,39 @@ E.lab_calc=function(){const C=S.calc=S.calc||{gr:'400',ibo:'340',dl:'29',dw:'60'
   <p>Momentum <span class="labout">${f(mo,3)}</span> slug·ft/s <span class="muted">(${f(mo*4.448,2)} kg·m/s)</span></p>
   <p class="labsrc">KE = ½mv², momentum = mv, with m = grains ÷ 7000 ÷ 32.174.</p></div>
  <div class="card"><span class="kicker">FOC (front of centre)</span>${inp('len','Arrow length','inches, nock groove to end of shaft')}${inp('bp','Balance point','inches from the nock groove, point on')}
-  <p>FOC <span class="labout">${f(foc)}%</span></p><p class="labsrc">FOC = (balance point − length ÷ 2) ÷ length × 100.</p></div></div>`;
+  <p>FOC <span class="labout">${f(foc)}%</span></p><p class="labsrc">FOC = (balance point − length ÷ 2) ÷ length × 100.</p></div>${calcExtra(C)}</div>`;
  bar('Calculators','tools','Tools');
  {const fr=window._acFrom;window._acFrom=null;app.querySelector('.labbar').insertAdjacentHTML('afterend',fr?`<p class="lab-note" id="acfrom">From the Arrow chooser: ${h(fr.sent.join(', '))} filled in.${fr.left.length?' Still to enter yourself: '+h(fr.left.join(', '))+'.':''} <button class="btn ghost" data-go="lab_chooser" style="min-height:32px;padding:4px 10px">Arrow chooser</button></p>`:`<p class="small muted" style="margin:0 0 10px">Choosing a new arrow? <button class="btn ghost" data-go="lab_chooser" style="min-height:32px;padding:4px 10px">Arrow chooser</button></p>`);bindGo()}
  app.querySelectorAll('[data-c]').forEach(i=>i.onchange=e=>{const k=i.dataset.c,val=e.target.value.trim();
   if(k=='fpsU'&&!C.fpsU&&isFinite(vAuto)&&+val==vAuto)return;if(k=='grU'&&!C.grU&&+val==gr0)return;
-  C[k]=val;if(['ibo','dl','dw','sg','gr'].includes(k))C.spdOn=1;save();render()})};
+  C[k]=val;if(['ibo','dl','dw','sg','gr'].includes(k))C.spdOn=1;save();render()});bindCalcExtra(C)};
+/* Calculators (1 Dec 2026, Nathe t1280u): unit converter and score average. Plain maths, nothing archery-rule specific. */
+const CU={len:{l:'Distance',u:[['m','metres',1],['yd','yards',0.9144],['ft','feet',0.3048]]},sm:{l:'Small length',u:[['in','inches',25.4],['mm','millimetres',1],['cm','centimetres',10]]},
+ wt:{l:'Arrow / point weight',u:[['gr','grains',0.06479891],['g','grams',1]]},bw:{l:'Draw weight',u:[['lb','pounds',0.45359237],['kg','kilograms',1]]},sp:{l:'Speed',u:[['fps','feet per second',0.3048],['ms','metres per second',1],['kmh','km per hour',1/3.6]]}};
+function calcExtra(C){const k=CU[C.uk]?C.uk:'len',T=CU[k];
+ return`<div class="card" id="cucard"><span class="kicker">Unit converter</span><label for="cuk">Convert</label><select id="cuk">${Object.entries(CU).map(([q,v])=>`<option value="${q}" ${q==k?'selected':''}>${v.l}</option>`).join('')}</select>
+  <div class="row" style="gap:8px;align-items:flex-end"><div style="flex:1"><label for="cuv">Value</label><input id="cuv" inputmode="decimal" value="${h(C.uv==null?'':C.uv)}" placeholder="e.g. 70"></div>
+  <div style="flex:1"><label for="cuf">From</label><select id="cuf">${T.u.map(u=>`<option value="${u[0]}" ${u[0]==C.uf?'selected':''}>${u[1]}</option>`).join('')}</select></div></div>
+  <div id="cuout" style="margin-top:8px"></div><p class="labsrc">Exact factors: 1 yard = 0.9144 m, 1 inch = 25.4 mm, 1 grain = 0.06479891 g, 1 lb = 0.45359237 kg, 1 ft = 0.3048 m.</p></div>
+ <div class="card" id="cavcard"><span class="kicker">Score average</span><p class="small muted" style="margin-top:0">What you need from the arrows left to reach a score.</p>
+  <label for="cagoal">Score I want</label><input id="cagoal" inputmode="numeric" value="${h(C.agoal==null?'':C.agoal)}" placeholder="e.g. 600">
+  <label for="cais">My score so far</label><input id="cais" inputmode="numeric" value="${h(C.ais==null?'':C.ais)}" placeholder="0">
+  <div class="row" style="gap:8px"><div style="flex:1"><label for="caa">Arrows shot</label><input id="caa" inputmode="numeric" value="${h(C.aa==null?'':C.aa)}" placeholder="0"></div>
+  <div style="flex:1"><label for="cat">Arrows in the round</label><input id="cat" inputmode="numeric" value="${h(C.at==null?'':C.at)}" placeholder="e.g. 72"></div></div>
+  <div id="caout" style="margin-top:8px"></div><p class="labsrc">Needed average = (score wanted − score so far) ÷ arrows left. Your average so far = score so far ÷ arrows shot.</p></div>`}
+function bindCalcExtra(C){const q=id=>document.getElementById(id);if(!q('cucard'))return;
+ const conv=()=>{const T=CU[C.uk]||CU.len,v=parseFloat(C.uv),f=T.u.find(u=>u[0]==C.uf)||T.u[0],o=q('cuout');
+  if(!isFinite(v)){o.innerHTML='<p class="small muted">Type a value.</p>';return}const base=v*f[2];
+  o.innerHTML=T.u.filter(u=>u!==f).map(u=>{const x=base/u[2];return`<p style="margin:2px 0"><span class="labout">${(Math.abs(x)>=100?x.toFixed(1):x.toFixed(2)).replace(/\.0+$|(\.\d*?)0+$/,'$1')}</span> ${u[1]}</p>`}).join('')};
+ const avg=()=>{const g=parseFloat(C.agoal),s=parseFloat(C.ais)||0,a=parseInt(C.aa)||0,t=parseInt(C.at),o=q('caout');
+  if(!isFinite(g)||!isFinite(t)||t<=0){o.innerHTML='<p class="small muted">Type the score you want and the arrows in the round.</p>';return}
+  if(a>t){o.innerHTML='<p class="small">Arrows shot is more than the arrows in the round.</p>';return}
+  const left=t-a,need=g-s,so=a?s/a:NaN;
+  o.innerHTML=(need<=0?'<p><b>You have already reached it.</b></p>':left<=0?'<p>No arrows left.</p>':`<p>Need <span class="labout" id="caneed">${(need/left).toFixed(2)}</span> an arrow over the last ${left} arrows</p>`)+(isFinite(so)?`<p class="small muted">Average so far: ${so.toFixed(2)} an arrow (${(so*t).toFixed(0)} if you keep it up)</p>`:'')};
+ q('cuk').onchange=e=>{C.uk=e.target.value;C.uf=CU[C.uk].u[0][0];save();render()};
+ q('cuf').onchange=e=>{C.uf=e.target.value;save();conv()};q('cuv').oninput=e=>{C.uv=e.target.value.trim();save();conv()};
+ [['cagoal','agoal'],['cais','ais'],['caa','aa'],['cat','at']].forEach(([id,k])=>q(id).oninput=e=>{C[k]=e.target.value.trim();save();avg()});
+ if(!C.uf||!(CU[C.uk]||CU.len).u.some(u=>u[0]==C.uf))C.uf=(CU[C.uk]||CU.len).u[0][0];conv();avg()}
 
 /* 3D rules: only what the official documents say, with links */
 LABSEC.lab_rules='tools';
