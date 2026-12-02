@@ -4,7 +4,7 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
-## 2 Dec 2026, 22:50 AWST — [Grok Bot]
+## 2 Dec 2026, 22:34 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1352u (Share on the Lingkana results page sent a generic ScoreTool note, not the scores).
 - Done (branch `lk-share`, independent of #98/#102/#103): `lingkana.js` `lkShareResults` now builds `lkResultsText`: title, date, venue, round, a ranked list (rank, archer, score, 11s, 10s) and the results link at the end, all inside the text (no separate url field, which many apps use to drop the text). Incomplete archers are marked "(still scoring)". Clipboard fallback copies the same text; if neither works the text is shown to copy. Cache `v2026-12-02-2234-lkshare`. Scores are only read, never changed. /test/ copy not changed.
