@@ -3,6 +3,8 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
+  {v:'v2026-12-02-1130-mponly',d:'2026-12-02',items:[
+   ['people',"Match play is Target and Indoor only","On a casual shoot, Match play after the shoot and Head-to-head or match night only show for Target and Indoor. Field, Clout, 3D and ABA no longer offer it. A match play already started on an older shoot is still there."]]},
   {v:'v2026-12-02-1124-clout',d:'2026-12-02',items:[
    ['target',"Clout scoring is ready","Casual shoot and Just me now have the official Archery Australia clout rounds (180, 165, 145, 125 and 100 m). Six ends of six arrows, scores 10 to 1 and M, with no X and no target face. In a casual clout, each person picks their own distance, and the Score Sheet and Score End show it. After the last arrow of an end it stays on that archer until you hit Next. Next goes to the next archer, and after the last archer it goes back to the Score Sheet."]]},
   {v:'v2026-12-01-0955-clubtpl',d:'2026-12-01',items:[

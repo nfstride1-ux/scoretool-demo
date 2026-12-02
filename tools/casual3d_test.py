@@ -1,5 +1,5 @@
 # Casual shoot 3D (23 Oct 2026): 3D in the discipline row, ABA / IBO / ASA rounds with their keys (from the Rules page),
-# chosen number of targets, scores relay between phones (2-digit scores), totals, match play seeded from 3D totals, offline queue,
+# chosen number of targets, scores relay between phones (2-digit scores), totals, no match play on 3D (Target/Indoor only), offline queue,
 # testers' existing data untouched. Relay mocked in memory (TEST data only, never posted).
 import subprocess,sys,time,os,json
 from urllib.parse import urlparse,parse_qs
@@ -88,12 +88,16 @@ try:
   chk(f'ASA totals synced: {rowsL}',dict(rowsL)=={'logan':22,'joseph':32,sam:0})
   L.evaluate(f"csView('{code}')");L.wait_for_timeout(300);shot(L,'3d-04-totals-asa',True)
   chk('table headings 12s / 10s',L.evaluate("[...document.querySelectorAll('.cs-tab th')].map(x=>x.textContent)")==['Archer','Targets','Score','12s','10s'])
-  # match play from 3D totals
-  L.evaluate(f"csMpSetup('{code}',true)");L.wait_for_timeout(200)
-  m=L.evaluate(f"(c=>{{const m=h2hGet(c+'M');return{{s:m.su.seeds,r:m.sur}}}})('{code}')")
-  chk(f'match play seeded from 3D totals {m["s"]}',m['s']==['joseph','logan',sam] and m['r']['ape']==1 and m['r']['d3']==1)
-  L.evaluate(f"csView('{code}')");L.wait_for_timeout(200);L.click('#csmpopen');L.wait_for_timeout(300);shot(L,'3d-05-matchplay-asa',True)
-  chk('match play: 12 counts in 3D',L.evaluate(f"suKey('{code}M',0,'12','{sam}')") and L.evaluate(f"suSum(['12','10'],h2hGet('{code}M').sur)")==22)
+  # match play is Target and Indoor only — 3D must not start a ladder, and saved scores stay
+  started=L.evaluate(f"csMpSetup('{code}',true)")
+  chk('3D cannot start match play',started==False and L.evaluate(f"!h2hGet('{code}M')"))
+  L.evaluate(f"csView('{code}')");L.wait_for_timeout(200);shot(L,'3d-05-no-matchplay-asa',True)
+  chk('3D finished shoot has no match play card to start',L.locator('#csask').count()==0 and L.locator('#csmpt').count()==0 and L.locator('[data-csmpt]').count()==0)
+  before=L.evaluate(f"JSON.stringify(csGet('{code}').sc)")
+  L.evaluate(f"(c=>{{const cs=csGet(c);cs.mp={{on:true,ask:1,seeds:['joseph','logan'],t:Date.now()}};save()}})('{code}')")
+  L.evaluate(f"csView('{code}')");L.wait_for_timeout(200)
+  chk('existing 3D match-play flag is not wiped',L.evaluate(f"!!csGet('{code}').mp&&csGet('{code}').mp.on===true"))
+  chk('3D scores left in place after leftover match-play flag',L.evaluate(f"JSON.stringify(csGet('{code}').sc)")==before)
   # IBO and ABA totals
   for t,tot in [('aba3',40+6*0+0),('ibo',24)]:
     c,s,a=results[t];L.evaluate(f"csView('{c}')");L.wait_for_timeout(250);shot(L,f'3d-04-totals-{t}',True)
