@@ -4,6 +4,13 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 11:30 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1309u / pt1309u.
+- Done: Rebased PR #101 (`cursor/matchplay-target-indoor`) onto main after #99 and #100 landed (merge SHA 261c484). Fresh cache `v2026-12-02-1130-mponly`. Match play still shows only for Target and Indoor; hidden for Field, Clout, 3D and ABA. Draft flag clears when switching away; already-saved shoots are not wiped. Clout per-archer distances from #99 are kept. Lingkana and PR #1 were not touched. /test/ copy not changed in this PR.
+- Tests: tools/mponly_test.py re-run at 390 and 1280 after the rebase. Preview only — do not merge until Nathe says "go 101" or "go live 101".
+- Half-done: push the rebased branch, republish lab preview pr/101, do not merge.
+
 ## 2 Dec 2026, 11:24 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe "go99" (t1314u) and t1315u (each casual clout archer gets their own distance).

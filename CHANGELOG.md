@@ -4,6 +4,16 @@ Newest first. Each entry names the version tag shown in Settings.
 
 
 
+## v2026-12-02-1130-mponly: Match play is Target and Indoor only
+
+- Nathe t1309u: match play exists only for Target and Indoor. In casual shoot setup, **Match play after the shoot** and **Head-to-head or match night** show only when the discipline is Target or Indoor. They are hidden for Field, Clout, 3D and ABA.
+- Switching away from Target or Indoor turns the setup draft off, so a hidden match play cannot stay switched on. Starting a Field, Clout, 3D or ABA shoot cannot turn it on.
+- An older shoot that already had match play on is left as it is: the scores stay, and you can still open that ladder. Nothing in Lingkana was changed.
+- Rebased onto main after #99 (clout, including per-archer distances) and #100 (ABA event filter). Cache `v2026-12-02-1130-mponly`.
+
+### Files
+casual.js, help.js, tools/mponly_test.py (new), tools/casual3d_test.py, sw.js, version.json, CHANGELOG.md, whatsnew.js, HANDOFF.md.
+
 ## v2026-12-02-1124-clout: Clout scoring in Casual and Just me
 
 - **Start casual shoot now opens clout scoring.** Clout was listed as a discipline but had no built-in rounds, so the start button stayed off.
@@ -25,7 +35,6 @@ app.js, casual.js, tools/clout_test.py (new), sw.js, version.json, CHANGELOG.md,
 
 ### Files
 aba.js, casual.js, calsync.js, test/aba.js, test/casual.js, test/calsync.js, tools/abaev_test.py (new), index.html, test/index.html, sw.js, test/sw.js, version.json, test/version.json, CHANGELOG.md, HANDOFF.md.
-
 
 ## v2026-12-01-2157-testscores: Copy live scores onto the test page
 - **Nathaniel's test / preview page can show his live scores**, so analysis has something to work with. The live app, preview links and the in-app `/test/` page do not share saved scores (the test page keeps its own copy, and a preview opened in Safari is separate from the home-screen app).

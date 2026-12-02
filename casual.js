@@ -11,9 +11,11 @@
    who has the app, a chip offers to link them; nothing links unless the host taps it. Under-16 testers show by nickname in the
    chip and everywhere others can see. A linked person gets the shoot on their Score tab ('Join' or 'Not me') and scores their own
    arrows; a name-only friend needs no account and the host scores and edits their arrows.
-   Match play (optional, on/off): the existing shoot-up ladder (shootup.js) seeded from this shoot's scores (highest score = top
+   Match play (optional, on/off): Target and Indoor only. Field, Clout, 3D and ABA do not offer it.
+   The existing shoot-up ladder (shootup.js) seeded from this shoot's scores (highest score = top
    seed, ties on 10s then Xs; only archers who finished every end, see CS_SEED_FINISHED_ONLY). It can be set at setup or switched on or off by the host after the shoot; when the shoot finishes the
    host is asked 'Do match play?'. Needs 2 or more archers. Its results stay with this shoot only.
+   Changing discipline off Target or Indoor clears the setup draft flag; already-saved shoots are left as they are.
    Sync: like the league. Each phone keeps the shoot in S.casual and posts a snapshot to its own ntfy topic when it changes, when it
    opens and every 6 hours; phones merge by newest entry per archer. Offline: everything is saved on the phone and sent later.
    Relay payload: tester ids, nicknames, the names the host typed for name-only friends (tester real names are swapped for the
@@ -28,6 +30,7 @@ const csStd=()=>Object.keys(ROUNDS).filter(r=>{const R=ROUNDS[r];return R&&!R.cu
 /* discipline of a round, from the app's own face helpers */
 function csDisc(r){const R=ROUNDS[r];if(!R)return null;const c=(S.customRounds||[]).find(x=>x&&x.name===r);if(c){const d=c.kind==='3d'?'3d':(c.disc||'target');return CS_DISC[d]?d:'target'}if(R.retired&&R.disc&&CS_DISC[R.disc])return R.disc;if(R.d3||R.aba||R.kind==='3d')return'3d';if(R.clout||/clout/i.test(r))return'clout';const F=faceR(R,0);if(isFld(F))return'field';if(R.vegas||indoor3(R,F))return'indoor';return'target'}
 const CS_DISC={target:'Target',indoor:'Indoor',field:'Field',clout:'Clout','3d':'3D'};
+const csMpDisc=d=>d=='target'||d=='indoor';window.csMpDisc=csMpDisc;
 const csRounds=d=>csStd().filter(r=>csDisc(r)==d);
 const CS_CLOUT_M=[180,165,145,125,100];
 const csCloutM=r=>{const n=+(String(r||'').match(/(\d{3})m\s*$/)||[])[1]||0;return CS_CLOUT_M.includes(n)?n:0};
@@ -130,7 +133,7 @@ function csCreate(o){const me=csMe();if(!me)return null;const P=[],FA={},CM={},c
  if(o.self){const pos=Math.max(0,Math.min(P.length,+o.selfPos||0));P.splice(pos,0,{id:me,tid:me});FA[me]=o.selfF;CM[me]=o.selfM}
  if(P.length<1||!ROUNDS[o.round])return null;const t=Date.now(),code='C'+h2hCode(),disc=csDisc(o.round);
  const cs={code,name:nmClean(o.name||'').slice(0,40)||'Casual shoot',disc,round:o.round,face3:disc=='indoor'&&!ROUNDS[o.round].vegas?(o.face3=='vegas'?'vegas':o.face3=='single'&&o.round==AUSI?'single':'vert'):null,date:o.date||today(),host:me,ppl:P,pt:t,sc:{},fin:0,fint:0,
-  mp:{on:!!o.mp&&P.length>=2,ask:0,seeds:null,t},status:'active',created:t,dirty:1,invq:P.filter(p=>p.tid&&p.tid!=me).map(p=>p.tid)};
+  mp:{on:!!o.mp&&P.length>=2&&csMpDisc(disc),ask:0,seeds:null,t},status:'active',created:t,dirty:1,invq:P.filter(p=>p.tid&&p.tid!=me).map(p=>p.tid)};
  if(csSplit(cs)){const fa={};for(const id in FA)if(FA[id]=='single'||FA[id]=='three')fa[id]=FA[id];if(Object.keys(fa).length)cs.fa=fa}
  if((ROUNDS[o.round]||{}).clout){const def=csCloutM(o.round)||180,cm={};for(const p of P)cm[p.id]=csCloutOk(CM[p.id])||def;cs.cm=cm}
  csAll().push(cs);save();csTick(true);return cs}
@@ -176,9 +179,9 @@ function csMatchSync(cs){const on=cs.mp&&cs.mp.on&&cs.mp.seeds&&cs.mp.seeds.leng
  if(!m){m={code,g:1,cs:cs.code,round:cs.round,mode:'total',host:cs.host,a:cs.host,opp:cs.host,order:seeds.slice(),ops,names,nmo,inv:[],created:Date.now(),status:'active',su:{seeds:seeds.slice(),t:cs.mp.t||Date.now()},sur:csRule(cs)};h2hAll().push(m)}
  else{Object.assign(m,{ops,names,nmo,host:cs.host,sur:csRule(cs)});if(JSON.stringify(m.su.seeds)!=JSON.stringify(seeds)){m.su={seeds:seeds.slice(),t:cs.mp.t||Date.now()};m.order=seeds.slice();m.lad={};m.pk={};m.sm={}}}
  save();return m}
-function csMpStart(code,quiet){const cs=csGet(code);if(!cs||!csHost(cs))return false;const seeds=csSeeds(cs);if(seeds.length<2)return false;cs.fin=cs.fin||1;cs.fint=cs.fint||Date.now();cs.mp={on:true,ask:1,seeds,t:Date.now()};cs.dirty=1;save();csMatchSync(cs);csTick(true);return true}
+function csMpStart(code,quiet){const cs=csGet(code);if(!cs||!csHost(cs)||!csMpDisc(cs.disc))return false;const seeds=csSeeds(cs);if(seeds.length<2)return false;cs.fin=cs.fin||1;cs.fint=cs.fint||Date.now();cs.mp={on:true,ask:1,seeds,t:Date.now()};cs.dirty=1;save();csMatchSync(cs);csTick(true);return true}
 function csMpOff(code){const cs=csGet(code);if(!cs||!csHost(cs))return false;cs.mp={on:false,ask:1,seeds:null,t:Date.now()};cs.dirty=1;save();csMatchSync(cs);csTick(true);return true}
-function csMpSetup(code,on){const cs=csGet(code);if(!cs||!csHost(cs))return false;if(!on)return csMpOff(code);if(cs.ppl.length<2)return false;if(csFin(cs))return csMpStart(code);cs.mp={on:true,ask:0,seeds:null,t:Date.now()};cs.dirty=1;save();csTick(true);return true}
+function csMpSetup(code,on){const cs=csGet(code);if(!cs||!csHost(cs))return false;if(!on)return csMpOff(code);if(!csMpDisc(cs.disc)||cs.ppl.length<2)return false;if(csFin(cs))return csMpStart(code);cs.mp={on:true,ask:0,seeds:null,t:Date.now()};cs.dirty=1;save();csTick(true);return true}
 function csMpDismiss(code){const cs=csGet(code);if(!cs||!csHost(cs))return;cs.mp=Object.assign({},cs.mp,{ask:1,t:Date.now()});cs.dirty=1;save();csTick(true)}
 /* ---------- relay ---------- */
 const csEnc=(E,R)=>R&&R.d3?E.map(e=>e.join('.')).join('/'):E.map(e=>e.map(a=>a=='10'?'T':a).join('')).join('/');
@@ -266,7 +269,7 @@ function csOrderRows(D){const rows=D.ppl.map((p,i)=>({kind:'p',i,label:p.tid?csS
 function csOrderMove(D,idx,dir){const rows=csOrderRows(D),j=idx+dir;if(idx<0||idx>=rows.length||j<0||j>=rows.length)return;
  const t=rows[idx];rows[idx]=rows[j];rows[j]=t;const ppl=[];let selfPos=0;
  rows.forEach((r,k)=>{if(r.kind=='self')selfPos=k;else ppl.push(D.ppl[r.i])});D.ppl=ppl;D.selfPos=selfPos}
-function csSetupHtml(){const D=csDraft(),is3=D.disc=='3d',R0=is3?[]:csRounds(D.disc);if(is3){D.round=cs3dName(D.d3t,D.d3n);cs3dReg(D.round)}else if(!R0.length)D.round='';else if(!R0.includes(D.round))D.round=R0.includes(S.lastRound)?S.lastRound:R0[0];
+function csSetupHtml(){const D=csDraft(),is3=D.disc=='3d',R0=is3?[]:csRounds(D.disc);if(!csMpDisc(D.disc))D.mp=false;if(is3){D.round=cs3dName(D.d3t,D.d3n);cs3dReg(D.round)}else if(!R0.length)D.round='';else if(!R0.includes(D.round))D.round=R0.includes(S.lastRound)?S.lastRound:R0[0];
  const n=(D.self?1:0)+D.ppl.length,tmp={round:D.round,face3:D.face3,disc:D.disc},ind=D.disc=='indoor'&&!(ROUNDS[D.round]||{}).vegas,sp=csSplitR(D.round,D.disc),dfv=D.round==AUSI&&D.face3=='single'?'single':'three',fseg=(w,v)=>`<div class="row cs-face" style="gap:8px;justify-content:flex-start;align-items:center;flex-wrap:wrap;margin:4px 0 6px"><span class="small"><b>Face</b></span>${csFSeg('data-csfs="'+w+'"',v||dfv)}</div>`,cloutOn=D.disc=='clout'&&!!(ROUNDS[D.round]||{}).clout,defM=csCloutM(D.round)||180,cseg=(w,v)=>`<label class="small" style="display:block;margin:6px 0 0;width:100%">Distance<select data-cscm="${w}" style="display:block;margin-top:2px;width:100%;max-width:100%;box-sizing:border-box">${CS_CLOUT_M.map(m=>`<option value="${m}" ${m==(v||defM)?'selected':''}>Aus Clout ${m}m</option>`).join('')}</select></label>`,taken=D.ppl.filter(p=>p.tid).map(p=>p.tid),sug=n<CS_MAX?csMatch(D.typed,taken):[];
  return`<div id="cssetup"><h2 style="margin:6px 0 2px">Casual shoot</h2><p class="small muted" style="margin:0 0 8px">A one-off shoot with friends. Not part of any league. 1 to ${CS_MAX} people.</p>
  <label for="csname">Name (optional)</label><input id="csname" maxlength="40" placeholder="Casual shoot" value="${esc(D.name)}">
@@ -284,14 +287,14 @@ function csSetupHtml(){const D=csDraft(),is3=D.disc=='3d',R0=is3?[]:csRounds(D.d
  ${n<CS_MAX?`<div class="row" style="gap:6px;margin-top:6px"><input id="cstype" maxlength="40" autocomplete="off" placeholder="Type a name" value="${esc(D.typed)}" style="flex:1"><button type="button" class="btn ghost" id="csaddn">Add</button></div>
  <div id="cssug">${sug.map(t=>`<button type="button" class="lc-chip cs-sug" data-cslink="${t.id}">Link ${esc(csSetupNm(t.id))} <span class="small">· has the app</span></button>`).join('')}${sug.length?`<p class="small muted" style="margin:4px 0">Is that them? Tap to link, so they can see the shoot and score themselves. Or tap Add to keep it as a name only.</p>`:''}</div>`:`<p class="small">That's the maximum of ${CS_MAX} people.</p>`}
  <p class="small" id="csmsg" role="alert" style="font-weight:600;margin:4px 0">${esc(D.msg||'')}</p></fieldset>
- <label>Match play after the shoot</label>${n>=2?csSeg('csmp',[['off','Off'],['on','On']],D.mp?'on':'off'):`<p class="small muted" id="csmpna" style="margin:2px 0">Needs 2 or more people.</p>`}
+ ${csMpDisc(D.disc)?`<div id="csmpbox"><label>Match play after the shoot</label>${n>=2?csSeg('csmp',[['off','Off'],['on','On']],D.mp?'on':'off'):`<p class="small muted" id="csmpna" style="margin:2px 0">Needs 2 or more people.</p>`}
  <p class="small muted" style="margin:4px 0">You can switch match play on or off later too.</p>
  <button type="button" class="btn ghost full" id="csh2h" style="margin-top:8px">Head-to-head or match night</button>
- <p class="small muted" style="margin:4px 0 0">Two phones, or a match night, lives here with Casual. Same rounds and the same saved scores.</p>
+ <p class="small muted" style="margin:4px 0 0">Two phones, or a match night, lives here with Casual. Same rounds and the same saved scores.</p></div>`:''}
  <button class="btn alt full" id="csgo" style="margin-top:10px" ${n<1||(!is3&&!D.round)?'disabled':''}>Start casual shoot</button></div>`}
 function csBindSetup(root){const D=csDraft(),q=s=>root.querySelector(s),re=()=>score();
  const keep=()=>{const a=q('#csname'),b=q('#csdt'),c=q('#cstype'),n3=q('#cs3n');if(n3)D.d3n=Math.max(1,Math.min(CS3D_MAX,Math.round(+n3.value)||20));if(a)D.name=a.value;if(b)D.date=b.value;if(c)D.typed=c.value};
- root.querySelectorAll('[data-csdisc]').forEach(b=>b.onclick=()=>{keep();D.disc=b.dataset.csdisc;D.round=null;re()});
+ root.querySelectorAll('[data-csdisc]').forEach(b=>b.onclick=()=>{keep();D.disc=b.dataset.csdisc;D.round=null;if(!csMpDisc(D.disc))D.mp=false;re()});
  root.querySelectorAll('[data-csf3]').forEach(b=>b.onclick=()=>{keep();D.face3=b.dataset.csf3;re()});
  root.querySelectorAll('[data-csfs]').forEach(b=>b.onclick=()=>{keep();const w=b.dataset.csfs;if(w=='self')D.selfF=b.dataset.csfv;else if(D.ppl[+w])D.ppl[+w].f=b.dataset.csfv;re()});
  root.querySelectorAll('[data-cscm]').forEach(s=>s.onchange=()=>{keep();const w=s.dataset.cscm,v=csCloutOk(s.value);if(w=='self')D.selfM=v;else if(D.ppl[+w])D.ppl[+w].m=v});
@@ -309,7 +312,7 @@ function csBindSetup(root){const D=csDraft(),q=s=>root.querySelector(s),re=()=>s
   if(D.ppl.some(p=>!p.tid&&p.n.toLowerCase()==c.n.toLowerCase())){D.msg='That name is already in.';return re()}D.ppl.push({n:c.n,m:csCloutM(D.round)||undefined});D.typed='';D.msg='';re();const t=$('#cstype');if(t)t.focus()};
  const h2h=q('#csh2h');if(h2h)h2h.onclick=()=>{keep();nav('lab_match')};
  const go=q('#csgo');if(go)go.onclick=()=>{keep();const n=(D.self?1:0)+D.ppl.length;if(n<1){D.msg='Add at least 1 person.';return re()}if(n>CS_MAX){D.msg='10 people at most.';return re()}
-  const cs=csCreate({name:D.name,round:D.round,face3:D.face3,date:D.date,self:D.self,selfF:D.selfF,selfM:D.selfM,selfPos:D.selfPos,ppl:D.ppl,mp:D.mp&&n>=2});if(!cs){D.msg='Could not start. Check the names.';return re()}window._csD=null;window._csMode=null;S.lastRound=cs.round;save();csView(cs.code)}}
+  const cs=csCreate({name:D.name,round:D.round,face3:D.face3,date:D.date,self:D.self,selfF:D.selfF,selfM:D.selfM,selfPos:D.selfPos,ppl:D.ppl,mp:csMpDisc(D.disc)&&D.mp&&n>=2});if(!cs){D.msg='Could not start. Check the names.';return re()}window._csD=null;window._csMode=null;S.lastRound=cs.round;save();csView(cs.code)}}
 function csListCard(){if(!TESTER)return'';const L=csAll().filter(x=>x.status!='declined'&&(x.status=='invite'||!csFin(x))).slice().reverse();if(!L.length)return'';
  return`<div class="card" id="cscard"><span class="kicker">Casual shoots</span>${L.map(cs=>cs.status=='invite'?`<div class="list-item"><b>${esc(testerName(cs.host))} added you to a casual shoot: ${esc(cs.name)}</b><div class="small muted">${esc(cs.round)}</div><div class="row" style="gap:6px;justify-content:flex-start;margin-top:6px"><button class="btn alt" data-csacc="${cs.code}">Join</button><button class="btn ghost" data-csno="${cs.code}">Not me</button></div></div>`
   :`<div class="list-item row"><span><b>${esc(cs.name)}</b><div class="small muted">${esc(cs.round)} · ${plN(cs.ppl.length,'person','people')} · ${csFin(cs)?'finished':'shooting'}${cs.mp&&cs.mp.on?' · match play':''}</div></span><button class="btn ghost" data-csopen="${cs.code}">Open</button></div>`).join('')}</div>`}
@@ -611,15 +614,16 @@ function csView(code){const cs=csGet(code);if(!cs)return;
     cs.ppl itself keeps the order people were added (shooting order, used for the audit trail and the People list below). */
  const sortedRows=fin?rows.slice().sort((a,b)=>b.tot-a.tot||b.t10-a.t10||b.x-a.x):rows;
  if(cs.status=='invite'){app.innerHTML=`<div id="csview"><div class="card dark"><span class="kicker">Casual shoot</span><h1>${esc(cs.name)}</h1><p class="small">${esc(testerName(cs.host))} added you. Tap Join on your Score tab.</p></div></div>`;return}
- const mpOk=cs.ppl.length>=2,seedsN=csSeeds(cs).length,lad=m&&window.suLadder?suLadder(m):[],mpDone=lad.length&&lad[lad.length-1].res.winner;
- const ask=host&&fin&&mpOk&&!(cs.mp&&cs.mp.on)&&!(cs.mp&&cs.mp.ask)&&seedsN>=2;
+ const canMp=csMpDisc(cs.disc),mpLive=!!(cs.mp&&cs.mp.on),mpOk=cs.ppl.length>=2,seedsN=csSeeds(cs).length,lad=m&&window.suLadder?suLadder(m):[],mpDone=lad.length&&lad[lad.length-1].res.winner;
+ const ask=canMp&&host&&fin&&mpOk&&!mpLive&&!(cs.mp&&cs.mp.ask)&&seedsN>=2;
  const tab=`<table class="ad-tab cs-tab" style="width:100%"><thead><tr>${fin?'<th>#</th>':''}<th>Archer</th><th>${R.d3?'Targets':'Ends'}</th><th>Score</th><th>${csTB(cs)[0]+'s'}</th><th>${csTB(cs)[1]==='X'?'X':csTB(cs)[1]+'s'}</th></tr></thead><tbody>${sortedRows.map((r,ri)=>{const p=csP(cs,r.id);return`<tr data-csrow="${esc(r.id)}">${fin?`<td class="small muted">${ri+1}</td>`:''}<td>${esc(r.nm)}${r.id==me?' (you)':''}${p&&!p.tid?' <span class="small muted">name only</span>':''}${csMixed(cs)?` <span class="small muted">${csAF(cs,r.id)=='single'?'single face':'3-spot'}</span>`:''}${csCloutDist(cs,r.id)?` <span class="small muted">${csCloutDist(cs,r.id)} m</span>`:''}${p&&p.tid&&p.tid!=cs.host&&!(cs.seen||{})[p.tid]&&!csEnds(cs,r.id).length&&host?' <span class="small muted">invited</span>':''}</td><td>${r.n}/${R.ends}</td><td><b>${r.tot}</b></td><td>${r.t10}</td><td>${r.x}</td></tr>`}).join('')}</tbody></table>
  ${csMixed(cs)?`<p class="small muted" id="csfacenote" style="margin:4px 0 0">Different faces: each archer shoots their own, scored on the same ${ROUNDS[cs.round]&&ROUNDS[cs.round].wa18?'10 to M':'X, 10 to M'} scale.</p>`:''}
  <p class="small muted" style="margin:4px 0 0">${fin?'This shoot\'s scores only, highest to lowest.':'This shoot\'s scores only, in the order people were added.'} Not counted in any league.</p>`;
  const ends=`<details id="csends"><summary class="small">${R.d3?'Targets':'Ends'} for each archer</summary>${rows.map(r=>`<div class="small" style="margin:6px 0"><b>${esc(r.nm)}</b>: ${r.E.length?r.E.map((e,i)=>`${R.d3?'T':'E'}${i+1} ${esc(e.join(' '))} (${csTotal(e,cs)})`).join(' · '):'no ends yet'}</div>`).join('')}</details>`;
- const mpCard=!mpOk?`<div class="card" id="csmp"><p class="small muted" style="margin:0">Match play needs 2 or more archers.</p></div>`
+ const mpCard=!canMp&&!mpLive?'':!mpOk?`<div class="card" id="csmp"><p class="small muted" style="margin:0">Match play needs 2 or more archers.</p></div>`
   :`<div class="card" id="csmp"><span class="kicker">Match play</span>${ask?`<div id="csask"><h3 style="margin:2px 0 4px">Do match play?</h3><p class="small" style="margin:0 0 8px">Seeded from this shoot's scores, highest score is seed 1${CS_SEED_FINISHED_ONLY?' (only archers who finished every end)':''}. ${R.d3?CS_MP_ENDS+' targets, one score each':CS_MP_ENDS+' ends of 3'} a match, winner moves up.</p><div class="row" style="gap:6px;justify-content:flex-start"><button class="btn alt" id="csyes">Yes, start match play</button><button class="btn ghost" id="csnot">No thanks</button></div></div>`:''}
-  ${host?`<div class="row" style="gap:8px;justify-content:flex-start;align-items:center;margin-top:${ask?'10':'0'}px"><span class="small">Match play</span>${csSeg('csmpt',[['off','Off'],['on','On']],cs.mp&&cs.mp.on?'on':'off')}</div>`:`<p class="small" style="margin:0">Match play is ${cs.mp&&cs.mp.on?'on':'off'}.</p>`}
+  ${canMp?(host?`<div class="row" style="gap:8px;justify-content:flex-start;align-items:center;margin-top:${ask?'10':'0'}px"><span class="small">Match play</span>${csSeg('csmpt',[['off','Off'],['on','On']],cs.mp&&cs.mp.on?'on':'off')}</div>`:`<p class="small" style="margin:0">Match play is ${cs.mp&&cs.mp.on?'on':'off'}.</p>`)
+  :`<p class="small" style="margin:0">Match play is on. It was started on this shoot already.</p>`}
   <p class="small muted" style="margin:6px 0 0">${cs.mp&&cs.mp.on?(m?'Seeded from this shoot\'s scores. Results stay with this shoot.':'Starts when the shoot is finished, seeded from the scores.'):'Off. '+(host?'Switch it on any time, even after the shoot.':'')}</p>
   ${m?`<button class="btn alt full" id="csmpopen" style="margin-top:8px">${mpDone?'Match play result':'Open match play'}</button>`:''}<p class="small" id="csmpmsg" role="alert"></p></div>`;
  const addBox=host&&!fin&&cs.ppl.length<CS_MAX?`<details id="csmore"><summary class="small">Add someone (${cs.ppl.length} of ${CS_MAX})</summary><div class="row" style="gap:6px;margin-top:6px"><input id="csvtype" maxlength="40" autocomplete="off" placeholder="Type a name" style="flex:1"><button class="btn ghost" id="csvadd">Add</button></div><div id="csvsug"></div><p class="small" id="csvmsg" role="alert"></p></details>`:'';
