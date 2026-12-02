@@ -28,6 +28,8 @@ body.lk-flow .card td,
 body.lk-flow #scroller{padding:0 0 88px;background:#f4f5f7}
 body.lk-flow #app{padding:16px;max-width:430px;margin:0 auto}
 body.lk-flow{--lk-green:#2e7d32;--lk-green-d:#1b5e20;--lk-grey:#6b7280;--lk-grey-d:#4b5563;--lk-red:#c62828}
+/* Template league home reuses .lk-btn; it is not under body.lk-flow, so it needs the same tokens. */
+#lgview.lkf{--lk-green:#2e7d32;--lk-green-d:#1b5e20;--lk-grey:#6b7280;--lk-grey-d:#4b5563;--lk-red:#c62828}
 .lkf{font-family:var(--body,system-ui,sans-serif);color:#1a1a1a}
 .lkf h1{font-size:22px;margin:0 0 16px;font-weight:800;color:#111}
 .lkf h2{font-size:18px;margin:0 0 10px;font-weight:800;color:#111}

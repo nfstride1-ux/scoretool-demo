@@ -136,7 +136,7 @@ function lgTplSheet(lg,w,ids,keepY){
       <button type="button" class="btn alt" id="lgtfxgo" style="margin-top:8px">Start</button><p class="small" id="lgtfxmsg" role="alert" style="margin:4px 0 0"></p></details>`:''}
     <div class="ad-foot"><button class="ad-back" id="lgtoleague">‹ Back</button>${shotAny?`<button class="ad-fin" id="lgtfin">Finished</button>`:''}${done?'':`<button class="ad-go" id="lgtaddbot">Add Scores</button>`}</div></div>`;
   const add=()=>{window._csFx=null;window._lgHold=null;window._lgFixRange=null;window._lgFixRet=null;window._lgScoreMode='entry';window._lgAct=lgWavePick(lg,w,ids);lgView(lg.code)};
-  const back=()=>{const y=window._lgRet||0;window._lgE=null;window._lgRet=null;window._lgAct=null;window._lgHold=null;window._lgScoreMode=null;window._csFx=null;window._lgFixRange=null;window._lgFixRet=null;lgView(lg.code);scrollTo(0,y)};
+  const back=()=>{const y=window._lgRet||0;window._lgE=null;window._lgRet=null;window._lgAct=null;window._lgHold=null;window._lgScoreMode=null;window._lgtInner=null;window._csFx=null;window._lgFixRange=null;window._lgFixRet=null;lgView(lg.code);scrollTo(0,y)};
   const a=document.getElementById('lgtadd'),b=document.getElementById('lgtaddbot');if(a)a.onclick=add;if(b)b.onclick=add;
   document.getElementById('lgtoleague').onclick=back;
   const fin=document.getElementById('lgtfin');

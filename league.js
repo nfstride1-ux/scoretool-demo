@@ -521,7 +521,7 @@ else app.innerHTML=`<div id="lgview">${lgT(lg)&&window._lgtInner?`<div class="ro
  if(q('#lgnext'))q('#lgnext').onclick=()=>{lg.cw=w+1;lg.cwt=Date.now();lg.dirty=1;save();lgTick(true);lgView(code)};
  if(q('#lgforce'))q('#lgforce').onclick=()=>{if(done6<lgArchers(lg).length&&!confirm('Start the shoot-up now? Archers without a '+(lgT(lg)?'last-night score':'day-6 300')+' are left out.'))return;if(lgForce(code))suLadderView(lgFinCode(lg))};
  if(q('#lgfin'))q('#lgfin').onclick=()=>suLadderView(lgFinCode(lg));
- app.querySelectorAll('[data-lgtl]').forEach(b=>b.onclick=()=>{const y=window._lgRet||0;window._lgE=null;window._lgRet=null;window._lgAct=null;window._lgHold=null;window._lgScoreMode=null;lgView(code);scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
+ app.querySelectorAll('[data-lgtl]').forEach(b=>b.onclick=()=>{const y=window._lgRet||0;window._lgE=null;window._lgRet=null;window._lgAct=null;window._lgHold=null;window._lgScoreMode=null;window._lgtInner=null;lgView(code);scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
  lgBindPaid(lg);q('#lgrf').onclick=()=>lgTick(true);if(q('#lgtohome'))q('#lgtohome').onclick=()=>{window._lgtInner=null;window._lgE=null;window._lgScoreMode=null;if(window.lgTplHome)lgTplHome(lg)};
  if(q('#lgback'))q('#lgback').onclick=()=>{window._lgv=null;window._lgE=null;window._lgtInner=null;nav(view=='lab_leagues'?'lab_leagues':'score')};
  if(q('#lgdel'))q('#lgdel').onclick=()=>{if(!confirm('Remove this league from this phone? Other phones keep it.'))return;S.leagues=lgAll().filter(l=>l.code!=code);S.matches=h2hAll().filter(m=>m.code!=lgFinCode(lg));save();window._lgv=null;nav('score')};

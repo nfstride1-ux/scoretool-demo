@@ -4,6 +4,10 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 11:28 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 cache `v2026-12-02-1128-leaguetpl`. Template league home now has the same green Login / Register buttons as Lingkana (the green colour tokens now apply on that page). Back from the Score Sheet returns to the league home. Lingkana.js and lkflow.js behaviour and data were not changed; only a CSS token for #lgview.lkf was added. Not merged; needs Nathe's own "go 98".
+
 ## 2 Dec 2026, 11:25 AWST — [Jarvis]
 
 - Who: Jarvis (executor). PR #98 cache `v2026-12-02-1125-leaguetpl`. Fix: creating a template league now opens the Lingkana-style home. The start/edit form helper was named `cur`, same as the app's current-session variable, so opening the home (which clears that session) broke the admin Edit settings form and the page never appeared. Helper renamed; Lingkana.js and lkflow.js were not edited. Not merged; needs Nathe's own "go 98".
