@@ -3,6 +3,8 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
+  {v:'v2026-12-02-1106-leaguetpl',d:'2026-12-02',items:[
+   ['clip',"Lancaster faces say 11 to 6","On Start a league, Lancaster 660's target face list now says 40 cm triangular 3-spot (11 to 6) and 40 cm single spot (11 to 1), because the inner X scores 11. Vegas and World Archery indoor still say 10 to 6 and 10 to 1. Scoring is unchanged: Lancaster X is 11 on both faces.",'01cd1cf']]},
   {v:'v2026-12-02-1102-leaguetpl',d:'2026-12-02',items:[
    ['clip',"League scoring stays until you tap Next","Start a league now scores like Casual: after the last arrow of an end you stay on that archer until you tap Next. After the last archer, Next goes back to the Score Sheet (Back, Finished and Add Scores; there is no Delete score). Tap an arrow to fix an end, or use Fix ends to enter several pulled ends.",'399f960']]},
   {v:'v2026-12-01-2313-leaguetpl',d:'2026-12-01',items:[
