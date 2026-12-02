@@ -3,6 +3,7 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
+  {v:'v2026-12-03-0015-ifaascore',d:'2026-12-03',items:[['target','IFAA and the test league stay until Next','After the last arrow of an end the card stays on that archer until you tap Next. Next goes to the next archer, and after the last archer Next goes back to the Score Sheet. It never jumps ahead or wraps around.']]},
   {v:'v2026-12-03-0004-leaguetpl',d:'2026-12-03',items:[['trophy','Start your own league','Under Clubs, Leagues, you can start a league from a format list, set the rules, targets, entry cost, nights and a banner, and score it like Lingkana. A league you start has the same home, login, registration, scoresheets, prize pot and About. Lingkana is unchanged.']]},
   {v:'v2026-12-02-2327-lkshare',d:'2026-12-02',items:[
    ['people',"Share on the Lingkana results page sends a poster of the scores","The Share button on a night's results now sends a picture of that night's ranked scores and the combined league ladder. It no longer sends a generic ScoreTool note, and it does not include a link to the page. If a picture cannot be shared, the poster is shown to save, or the same results are copied as text."]]},
@@ -11,7 +12,11 @@ window.WHATSNEW=[
   {v:'v2026-12-02-2343-lkresume',d:'2026-12-02',items:[
    ['clip',"Lingkana scoring picks up where you left off","Once you have started scoring in the Lingkana league, tapping the league again takes you straight back to the same scorecard: same archers, same end, scores kept. No sign-in or picking archers again, even after closing the app. A Start new button on the league home lets you begin a fresh card. The bottom button on the Score Sheet now says Next until the 20th end is done, then Finished."]]},
   {v:'v2026-12-02-1421-leaguetpl',d:'2026-12-02',items:[['trophy','Your league matches Lingkana','A league you start now has the same home, Score tonight login, registration, scoresheets, registered archers, prize pot and About as Lingkana.']]},
+  {v:'v2026-12-02-1335-ifaascore',d:'2026-12-02',items:[['target','IFAA and the test league stay until Next','After the last arrow of an end the card stays on that archer until you tap Next. Next goes to the next archer, and after the last archer Next goes back to the Score Sheet. It never jumps ahead or wraps around.']]},
   {v:'v2026-12-02-1333-lkclone',d:'2026-12-02',items:[['trophy','Your league matches Lingkana','A league you start now has the same home, Score tonight login, registration, scoresheets, registered archers, prize pot and About as Lingkana.']]},
+  {v:'v2026-12-02-1148-ifaascore',d:'2026-12-02',items:[
+   ['target','IFAA and the test league stay until Next','After the last arrow of an end the card stays on that archer until you tap Next. Next goes to the next archer, and after the last archer Next goes back to the Score Sheet. It never jumps ahead or wraps around.']
+  ]},
   {v:'v2026-12-02-1141-leaguetpl',d:'2026-12-02',items:[['people',"I'm shooting too uses your full name","On ABA and IFAA Clubs scorecards, the host is added under their full name, the same as the hint."]]},
   {v:'v2026-12-02-1136-leaguetpl',d:'2026-12-02',items:[['trophy','Starting another league opens its home','After you score one league, a new league still opens on Event Registration / Login to Event, not the previous league\'s inner page.']]},
   {v:'v2026-12-02-1134-leaguetpl',d:'2026-12-02',items:[['book','Help text for I\'m shooting too','Clubs Event scoring help for ABA and IFAA now reads cleanly.']]},

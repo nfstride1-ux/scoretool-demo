@@ -5,6 +5,15 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
 
+
+## 3 Dec 2026, 00:15 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1366u "102 go".
+- Done: Merged current main (including #98, cache was `v2026-12-03-0004-leaguetpl`) into PR #102 (`ifaa-score-flow`). Cache `v2026-12-03-0015-ifaascore`. IFAA Scorecard and the /test/ copy of non-Lingkana leagues stay on the archer after the last arrow until Next. Next goes to the next archer; Next after the last archer goes back to the Score Sheet; it never auto-advances or wraps. I'm shooting too, league templates, Lingkana resume, Next until end 20, poster Share and the Supabase relay are kept. /test/ cache bust updated. Tests stub supabase.co.
+- Tests: tools/lk_resume_compat_test.py 18/18 (old build = live main dcd11a4; scores identical). tools/lk_resume_test.py 58/58 at 390 and 1280. tools/ifaa_scoreflow_test.py 84/84 at 390 and 1280 (IFAA and /test/ league, 1/2/3 archers: stay, Next, no wrap, Score Sheet). tools/safety_smoke_test.py 15/15. Screenshots in /workspace/st-102-rebased. Live verify after merge goes in /workspace/st-102-live/.
+- Half-done: merge #102 only after push and CI, then verify live. Then #97, #96. #106 stays unmerged.
+- Decision: Nathe said "102 go" (t1366u).
+
 ## 3 Dec 2026, 00:04 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1365u "98 go".
@@ -65,9 +74,15 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 - Who: Jarvis (executor). PR #98 updated from main (includes #101 / #100 / #99). Cache `v2026-12-02-1421-leaguetpl`. Ready to merge on Nathe's "go live". After merge, rebase and merge #102.
 
+## 2 Dec 2026, 13:35 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #102 rebased onto updated #98 (`v2026-12-02-1333-lkclone`). Cache `v2026-12-02-1335-ifaascore`. IFAA and /test/ league stay-until-Next is unchanged. Merge after #98, then rebase onto main. Not merged; needs Nathe's own go for this PR.
 ## 2 Dec 2026, 13:33 AWST — [Jarvis]
 
 - Who: Jarvis (executor). PR #98 cache `v2026-12-02-1333-lkclone`. Template league screens now reuse Lingkana's own home, Score tonight, Event Registration, Review Scoresheets, Registered Archers, Prize Pot and About. Admin settings and the league code sit inside About, not as extra cards on home. Creator is the admin and sets the scoring passcode; joiners are not admins. Lingkana behaviour and data stay the same when no template is open (gated paths only). Stay-until-Next scoring, Lancaster 11 to 6, ABA/IFAA I'm shooting too, and separate league cards are kept. Side-by-side shots in /workspace/st-coach-league/pr98-lkclone/; click pass 36/36 clone + 253/253 leaguetpl at 390 and 1280. Not merged; needs Nathe's own "go 98". After this lands, rebase #102 on top.
+## 2 Dec 2026, 11:48 AWST — [Jarvis]
+
+- Who: Jarvis (executor). Stacked on PR #98 (league-templates). Cache `v2026-12-02-1148-ifaascore`. IFAA Scorecard and the /test/ copy of league scoring now follow the saved stay-until-Next Score Sheet rule (t1302u): stay on the archer after the last arrow until Next; Next goes to the next archer; Next after the last archer goes back to the Score Sheet; no auto-advance and no wrap. Lingkana.js and lkflow.js were not edited. Must merge after #98, then rebase onto main. Not merged; needs Nathe's own go for this PR.
 
 ## 2 Dec 2026, 11:41 AWST — [Jarvis]
 
