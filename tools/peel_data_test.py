@@ -26,6 +26,7 @@ def run(root,port):
     pg.evaluate("cur=null;sv='sheet';nav('score')");pg.wait_for_timeout(300)
     pg.click('#pgopen');pg.wait_for_timeout(300)
     for i,n in enumerate(NAMES):pg.fill(f'#pgn{i}',n)
+    if pg.locator('#pgself').count():pg.uncheck('#pgself')
     pg.click('#pggo');pg.wait_for_timeout(300)
     # existing in-progress data: score 30 taps (leaves a hold mid-way)
     for z in SEQ[:30]:

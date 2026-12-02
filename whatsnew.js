@@ -3,12 +3,35 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
+  {v:'v2026-12-03-0004-leaguetpl',d:'2026-12-03',items:[['trophy','Start your own league','Under Clubs, Leagues, you can start a league from a format list, set the rules, targets, entry cost, nights and a banner, and score it like Lingkana. A league you start has the same home, login, registration, scoresheets, prize pot and About. Lingkana is unchanged.']]},
   {v:'v2026-12-02-2327-lkshare',d:'2026-12-02',items:[
    ['people',"Share on the Lingkana results page sends a poster of the scores","The Share button on a night's results now sends a picture of that night's ranked scores and the combined league ladder. It no longer sends a generic ScoreTool note, and it does not include a link to the page. If a picture cannot be shared, the poster is shown to save, or the same results are copied as text."]]},
   {v:'v2026-12-02-2106-lksync',d:'2026-12-02',items:[
    ['people',"Lingkana scores sync between scorers again","Scorers on different phones see each other's Lingkana scores again. If a phone scored while syncing was down, those scores are sent up the next time the app opens on that phone, without signing in again. Nothing on the phone is changed or doubled up."]]},
   {v:'v2026-12-02-2343-lkresume',d:'2026-12-02',items:[
    ['clip',"Lingkana scoring picks up where you left off","Once you have started scoring in the Lingkana league, tapping the league again takes you straight back to the same scorecard: same archers, same end, scores kept. No sign-in or picking archers again, even after closing the app. A Start new button on the league home lets you begin a fresh card. The bottom button on the Score Sheet now says Next until the 20th end is done, then Finished."]]},
+  {v:'v2026-12-02-1421-leaguetpl',d:'2026-12-02',items:[['trophy','Your league matches Lingkana','A league you start now has the same home, Score tonight login, registration, scoresheets, registered archers, prize pot and About as Lingkana.']]},
+  {v:'v2026-12-02-1333-lkclone',d:'2026-12-02',items:[['trophy','Your league matches Lingkana','A league you start now has the same home, Score tonight login, registration, scoresheets, registered archers, prize pot and About as Lingkana.']]},
+  {v:'v2026-12-02-1141-leaguetpl',d:'2026-12-02',items:[['people',"I'm shooting too uses your full name","On ABA and IFAA Clubs scorecards, the host is added under their full name, the same as the hint."]]},
+  {v:'v2026-12-02-1136-leaguetpl',d:'2026-12-02',items:[['trophy','Starting another league opens its home','After you score one league, a new league still opens on Event Registration / Login to Event, not the previous league\'s inner page.']]},
+  {v:'v2026-12-02-1134-leaguetpl',d:'2026-12-02',items:[['book','Help text for I\'m shooting too','Clubs Event scoring help for ABA and IFAA now reads cleanly.']]},
+  {v:'v2026-12-02-1128-leaguetpl',d:'2026-12-02',items:[
+   ['trophy',"League home buttons match Lingkana","Login to Event and Event Registration are the same green buttons. Back from the Score Sheet returns to the league home."]
+  ]},
+  {v:'v2026-12-02-1125-leaguetpl',d:'2026-12-02',items:[
+   ['trophy',"Your league opens on the same home as Lingkana","Register, Registered Archers, Prize Pot, Review Scoresheets, Login to Event and About are all there. You are the admin on the phone that created it."]
+  ]},
+  {v:'v2026-12-02-1119-leaguetpl',d:'2026-12-02',items:[
+   ['trophy',"Your league has Register, Paid and a Pot","A league you start now has the same home as the Lingkana League: Event Registration, Registered Archers (you tick who has paid), a Prize Pot, Review Scoresheets, Login to Event and About. You are the admin on the phone that created it, with no passcode. People who join see the same pages but cannot tick paid or edit the settings. Each of your leagues has its own box. Start and Join stay in their own box underneath.",''],
+   ['clip',"Lancaster faces say 11 to 6","On Start a league, Lancaster 660's target face list now says 40 cm triangular 3-spot (11 to 6) and 40 cm single spot (11 to 1), because the inner X scores 11. Vegas and World Archery indoor still say 10 to 6 and 10 to 1.",''],
+   ['clip',"I'm shooting too on ABA and IFAA","In Clubs, Event scoring, the ABA and IFAA scorecards have the same I'm shooting too tick as Casual, on by default, so you can put yourself on the card.",'']]},
+
+  {v:'v2026-12-02-1109-leaguetpl',d:'2026-12-02',items:[
+   ['clip',"Lancaster faces say 11 to 6","On Start a league, Lancaster 660's target face list now says 40 cm triangular 3-spot (11 to 6) and 40 cm single spot (11 to 1), because the inner X scores 11. Vegas and World Archery indoor still say 10 to 6 and 10 to 1. Scoring is unchanged: Lancaster X is 11 on both faces.",'01cd1cf']]},
+  {v:'v2026-12-02-1102-leaguetpl',d:'2026-12-02',items:[
+   ['clip',"League scoring stays until you tap Next","Start a league now scores like Casual: after the last arrow of an end you stay on that archer until you tap Next. After the last archer, Next goes back to the Score Sheet (Back, Finished and Add Scores; there is no Delete score). Tap an arrow to fix an end, or use Fix ends to enter several pulled ends.",'399f960']]},
+  {v:'v2026-12-01-2313-leaguetpl',d:'2026-12-01',items:[
+   ['trophy',"Start your own league","Clubs, Leagues, Start a league. It works like the Lingkana League: nights, one round a night, a league table, groups on one phone and a shoot-up for the top archers. Pick the format (World Archery 18 m or 25 m indoor, Vegas 300 or Lancaster 660, each with its rules and official source), single face or 3-spot, then set the nights and dates, venue, times, targets, entry cost, shoot-up size, your own rules and a banner in any colour, with a photo if you like. Your own leagues have their own box, apart from the Lingkana League. The host can edit the settings later and tick who has paid each night.",'956e575']]},
   {v:'v2026-12-02-1130-mponly',d:'2026-12-02',items:[
    ['people',"Match play is Target and Indoor only","On a casual shoot, Match play after the shoot and Head-to-head or match night only show for Target and Indoor. Field, Clout, 3D and ABA no longer offer it. A match play already started on an older shoot is still there."]]},
   {v:'v2026-12-02-1124-clout',d:'2026-12-02',items:[

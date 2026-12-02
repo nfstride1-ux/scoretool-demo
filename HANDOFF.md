@@ -4,6 +4,15 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+
+## 3 Dec 2026, 00:04 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1365u "98 go".
+- Done: Merged current main (including #103, cache was `v2026-12-02-2343-lkresume`) into PR #98 (`league-templates`). Cache `v2026-12-03-0004-leaguetpl`. League templates, I'm shooting too, and Lingkana-style template homes stay. Lingkana resume, Next until end 20, poster Share and the Supabase relay are kept. `leaguetpl.js` is loaded from index.html (it had been dropped when index.html was taken from main during the merge). Start new only uses the saved resume record, so it still clears the card and keeps scores. Tests stub supabase.co. /test/ copy not changed except where #98 already did.
+- Tests: tools/lk_resume_compat_test.py 18/18 (old build = live main b0415c0; scores identical). tools/lk_resume_test.py 58/58 at 390 and 1280. tools/leaguetpl_test.py 253/253 (stay-until-Next on WA25/Vegas/Lancaster, Lingkana rules unchanged). tools/leaguetpl_lkclone_test.py 36/36. tools/safety_smoke_test.py 15/15. tools/clubtpl_test.py 101 passed, 8 failed: Day 2 totals and "earlier events" counts, after the I'm-shooting-too tests leave extra cards; ABA/IFAA scoring and old Peel data scores still passed. Screenshots in /workspace/st-98-rebased. Live verify after merge goes in /workspace/st-98-live/.
+- Half-done: merge #98 only after push and CI, then verify live. Then #102, #97, #96. #106 stays unmerged.
+- Decision: Nathe said "98 go" (t1365u).
+
 ## 2 Dec 2026, 23:43 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1364u "Go 103".
@@ -51,7 +60,69 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 - Also: the bottom button on the Score Sheet is now Next until every archer has 20 complete ends, then Finished (t1344u). Next there opens the next end, same as Add Scores. The stay-until-Next flow is unchanged (Next to the next archer, Next after the last archer to the Score Sheet, never auto-advances, never wraps).
 - Tests: tools/lk_resume_test.py (390 and 1280, real clicks: sign in, pick 3 archers with Compound, Recurve and Barebow, part end, full end, leave via Finish later, Back, reload, another tab, closed app, Scoring each time; end 20; Finished; Start new) and tools/lk_resume_compat_test.py (scores saved on the old build plus a score synced from another phone, then the new build on the same storage: identical and shown in Review Scoresheets and the Score Sheet). Screenshots in /workspace/st-lk-resume.
 - Half-done: preview only. Do not merge until Nathe says "go N". PR #98 and #102 were still open when this was built, so this PR is on current main.
-## 2 Dec 2026, 11:30 AWST — [Grok Bot]
+
+## 2 Dec 2026, 14:21 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 updated from main (includes #101 / #100 / #99). Cache `v2026-12-02-1421-leaguetpl`. Ready to merge on Nathe's "go live". After merge, rebase and merge #102.
+
+## 2 Dec 2026, 13:33 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 cache `v2026-12-02-1333-lkclone`. Template league screens now reuse Lingkana's own home, Score tonight, Event Registration, Review Scoresheets, Registered Archers, Prize Pot and About. Admin settings and the league code sit inside About, not as extra cards on home. Creator is the admin and sets the scoring passcode; joiners are not admins. Lingkana behaviour and data stay the same when no template is open (gated paths only). Stay-until-Next scoring, Lancaster 11 to 6, ABA/IFAA I'm shooting too, and separate league cards are kept. Side-by-side shots in /workspace/st-coach-league/pr98-lkclone/; click pass 36/36 clone + 253/253 leaguetpl at 390 and 1280. Not merged; needs Nathe's own "go 98". After this lands, rebase #102 on top.
+
+## 2 Dec 2026, 11:41 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 cache `v2026-12-02-1141-leaguetpl`. ABA and IFAA I'm shooting too now put the host on the card under their full name (the same name shown in the hint), not a short nickname. Lingkana.js and lkflow.js were not edited. Not merged; needs Nathe's own "go 98".
+
+## 2 Dec 2026, 11:36 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 cache `v2026-12-02-1136-leaguetpl`. After scoring a template league, creating or opening another one now lands on the Lingkana-style home again (the previous Login-to-Event inner view is cleared when you leave). Lingkana.js and lkflow.js were not edited. Not merged; needs Nathe's own "go 98".
+
+## 2 Dec 2026, 11:34 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 cache `v2026-12-02-1134-leaguetpl`. Fixed a syntax error in help.js (an unescaped apostrophe in I'm shooting too) so Help loads cleanly. Lingkana.js and lkflow.js were not edited. Not merged; needs Nathe's own "go 98".
+
+## 2 Dec 2026, 11:28 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 cache `v2026-12-02-1128-leaguetpl`. Template league home now has the same green Login / Register buttons as Lingkana (the green colour tokens now apply on that page). Back from the Score Sheet returns to the league home. Lingkana.js and lkflow.js behaviour and data were not changed; only a CSS token for #lgview.lkf was added. Not merged; needs Nathe's own "go 98".
+
+## 2 Dec 2026, 11:25 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 cache `v2026-12-02-1125-leaguetpl`. Fix: creating a template league now opens the Lingkana-style home. The start/edit form helper was named `cur`, same as the app's current-session variable, so opening the home (which clears that session) broke the admin Edit settings form and the page never appeared. Helper renamed; Lingkana.js and lkflow.js were not edited. Not merged; needs Nathe's own "go 98".
+
+## 2 Dec 2026, 11:19 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 cache `v2026-12-02-1119-leaguetpl`. Nathe t1312u: template leagues now use a Lingkana-style home (Event Registration, Registered Archers / paid ticks, Prize Pot, Review Scoresheets, Login to Event, About). The creator is admin on their own phone with no passcode; joined members see the same pages without admin powers. Lingkana.js and lkflow.js were not edited; Lingkana data is untouched. Also: each created or joined league is its own card (t1311u); Start and Join stay in their own box. I'm shooting too on ABA and IFAA Clubs scorecards (t1310u). Lancaster face labels 11 to 6 and 11 to 1 (t1307u). Score End / Score Sheet flow (t1300u-t1303u). Empty card above the league code removed.
+- Not merged; needs Nathe's own "go 98". IFAA auto-advance and the /test/ league copy are a separate PR off main.
+
+## 2 Dec 2026, 11:09 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 cache retagged  so What's new matches the service worker (a notes-only commit had tripped the auto bump). Lancaster face labels (t1307u) and the stay-until-Next Score Sheet flow (t1300u–t1303u) are in this build. Lingkana.js and lkflow.js were not edited. Not merged; needs Nathe's own "go 98".
+
+## 2 Dec 2026, 11:06 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98, Nathe t1307u: Lancaster 660 Target face labels now read 11 to 6 (triangular 3-spot) and 11 to 1 (single spot), matching X = 11 on both faces. Vegas and World Archery indoor stay 10 to 6 / 10 to 1. Cache `v2026-12-02-1106-leaguetpl`.
+- Earlier in this PR (t1300u–t1303u): template-league scoring stays on the archer until Next; after the last archer, Next opens the Score Sheet (Back, Finished, Add Scores; no Delete score; fix an end or pulled ends). Lingkana.js and lkflow.js were not edited.
+- Not merged; needs Nathe's own "go 98". IFAA auto-advance and the /test/ league copy are a separate PR off main.
+
+## 2 Dec 2026, 11:02 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98: league template scoring now matches Casual (Nathe t1300u–t1303u). After the last arrow of an end the card stays on that archer until Next. Next goes to the next archer. After the last archer, Next opens the Score Sheet (Back, Finished, Add Scores; no Delete score). Tap an arrow to fix it, or Fix ends to enter or re-enter a range of pulled ends. Lingkana.js and lkflow.js were not edited. Cache `v2026-12-02-1102-leaguetpl`.
+- Tests: tools/leaguetpl_test.py 191/191 at 390 and 1280 (every format, several archers, fix-end and pulled ends).
+- Not merged; needs Nathe's own "go 98". IFAA auto-advance and the /test/ league copy are a separate PR off main.
+
+## 1 Dec 2026, 23:13 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 changes from Nathe's feedback (t1298u): Start a league / Join a league and the user's own leagues now sit in their own card (#lgtstartcard, "Start or join a league") under the Lingkana card, not inside it. Banner: photo upload (any picture file; cropped to 2.4:1 and shrunk to a JPEG of about 20 KB, kept under scoretool.lgimg.<id>, not in the league record; the host sends it to the league relay in parts of 3000 characters when it changes and again every 6 hours, other phones rebuild and check it). Banner colour: 13 quick swatches plus a full colour picker, Nathe's choice for league banners only; the rest of the app stays royal/neon blue. Cache `v2026-12-01-2313-leaguetpl`.
+- Limit: a member who joins more than about 12 hours after the host's last send sees the banner colour until the host's phone sends the photo again (ntfy keeps messages about 12 hours).
+- Tests: tools/leaguetpl_test.py 77/77 at 390 and 1280. Lingkana untouched (lingkana.js / lkflow.js not edited). Not merged; needs Nathe's own "go 98".
+
+## 1 Dec 2026, 22:25 AWST — [Jarvis]
+
+- Who: Jarvis (executor).
+- Done: League templates on branch `league-templates` (Nathe t1281u/t1282u, "Yes, start them" 1 Dec 9:48pm Perth). New leaguetpl.js: Clubs, Leagues, Start a league form (format dropdown from LGT_F in league.js: Indoor WA 18m, Indoor WA 25m, Vegas 300, Lancaster 660, each with rule text and official source link; single face or 3-spot; name; banner headline/second line/colour royal, neon or night blue; venue; times; 1-20 nights with dates; targets and archers a target; entry cost; shoot-up top N or none; editable rules). Host: Edit league settings + Who has paid ticks. Settings live on lg.tpl and travel in the relay snapshot (host only). Leagues with no lg.tpl (Lingkana and old leagues) run exactly as before; lingkana.js and lkflow.js not edited; no league claim feature. Fixed: scoring-page totals now use X = 11 for Lancaster. Cache `v2026-12-01-2225-leaguetpl`.
+- Tests: tools/leaguetpl_test.py 55/55 at 390 and 1280 (real clicks). Lingkana tests same results as main.
+- Not included yet (different end sizes or scoring, need engine work): WA 720/1440 outdoor (6-arrow ends), NFAA 300 5-spot (5-arrow ends), IFAA rounds, 3D (ABA/IBO/ASA zone scoring), WA Field, clout, flight.
+- Next: Nathe reviews the PR preview; merge only on his own "go N".## 2 Dec 2026, 11:30 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1309u / pt1309u.
 - Done: Rebased PR #101 (`cursor/matchplay-target-indoor`) onto main after #99 and #100 landed (merge SHA 261c484). Fresh cache `v2026-12-02-1130-mponly`. Match play still shows only for Target and Indoor; hidden for Field, Clout, 3D and ABA. Draft flag clears when switching away; already-saved shoots are not wiped. Clout per-archer distances from #99 are kept. Lingkana and PR #1 were not touched. /test/ copy not changed in this PR.

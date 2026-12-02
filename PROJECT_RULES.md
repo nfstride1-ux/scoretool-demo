@@ -28,6 +28,9 @@ These already work. A change that breaks one of them is not finished.
 - The owner's gmail address from the 25 Nov audit stays out of public files. The privacy scan looks for it.
 - Onion Shed stays removed. The coach screens stay hidden (`COACH_ON` stays false).
 - League scoring stays free for league archers.
+- **Scorecards (Nathe t1302u, 2 Dec 2026):** on every scorecard, entering the last arrow of an end stays on that archer until they tap Next. After the last archer of the end, Next goes back to the Score Sheet. Do not auto-advance to the next archer. Casual and Lingkana already work this way; new league templates must match them.
+- **League scores (Nathe t1303u):** a league Score Sheet has Back, Finished and Add Scores, the same as a normal Score Sheet, but never a Delete score option. A league score is corrected by fixing an end (tap an arrow) or by entering or re-entering several pulled ends (Fix ends). The whole night's score is not deleted.
+
 - Stripe tiers stay off until Nathe says to turn them on.
 - Keep pull requests small. Checks stay green.
 - **Who can ship.** Jarvis is the lead and the default builder. Claude, OpenAI, and Grok Bot may also ship code. Every change goes through a pull request that passes `safety-smoke` and `privacy-scan`, and the person who did the work adds a signed entry to [HANDOFF.md](HANDOFF.md) using `[Jarvis]`, `[Claude]`, `[OpenAI]`, or `[Grok Bot]`. Nothing goes live without Nathe's own OK. Do not merge a pull request unless Nathe has approved that merge.
