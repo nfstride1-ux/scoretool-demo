@@ -4,6 +4,10 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 11:36 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 cache `v2026-12-02-1136-leaguetpl`. After scoring a template league, creating or opening another one now lands on the Lingkana-style home again (the previous Login-to-Event inner view is cleared when you leave). Lingkana.js and lkflow.js were not edited. Not merged; needs Nathe's own "go 98".
+
 ## 2 Dec 2026, 11:34 AWST — [Jarvis]
 
 - Who: Jarvis (executor). PR #98 cache `v2026-12-02-1134-leaguetpl`. Fixed a syntax error in help.js (an unescaped apostrophe in I'm shooting too) so Help loads cleanly. Lingkana.js and lkflow.js were not edited. Not merged; needs Nathe's own "go 98".
