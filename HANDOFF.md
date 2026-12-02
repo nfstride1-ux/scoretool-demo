@@ -4,6 +4,28 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 23:28 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Same PR #105. safety-smoke was red because after #104 the app also talks to the live Supabase relay, and tools/guard.py only stubbed ntfy.sh. The login list then filled with real names that already have a PIN, so the passcode box never opened.
+- Done: tools/guard.py now stubs supabase.co as well as ntfy.sh, so tests cannot reach the live league table. safety_smoke_test.py only clicks visible name buttons and reveals the list if a pick hid the others. Cache unchanged (`v2026-12-02-2316-lkshare`). App Share code unchanged. 15/15 safety-smoke locally. Preview Share tests already 92/92 at 390 and 1280 on /pr/105/.
+- Half-done: wait for CI, then merge #105 only and verify live. Rename, #103, #98, #102, #97 and #96 stay queued in that order.
+- Decision: Nathe said go live on #105 (t1361u). The later gos are queued, not started.
+
+## 2 Dec 2026, 23:16 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1352u / t1358u / t1359u / t1360u / t1361u ("Go live" on the poster). PR #105 only.
+- Done (branch `lk-share`, rebased on current main, independent of #98/#102/#103/#106): Share on a Lingkana night's results now sends a poster image of that night's ranked scores (archer, score, 11s, 10s) and the combined League Ladder (best 4 of 6, same ranking and columns as the Ladder tab). No link to the page. If the phone cannot share a file, the poster is shown on the page with a Save link. Text of both ladders is only the fallback if a picture cannot be made. Cache `v2026-12-02-2316-lkshare`. Scores are only read, never changed. Steven Snook and Snooky were not merged. /test/ copy not changed.
+- Tests: tools/lk_share_test.py at 390 and 1280 (share file, on-page poster fallback, text fallback). Real-click on the rebuilt #105 preview before merge, then live after merge. Screenshots in /workspace/st-lk-share and /workspace/st-lk-share-live.
+- Half-done: merge #105 only after preview tests pass, then verify live. Do not merge #98, #102, #103 or #106.
+- Decision: Nathe said "Go live" after seeing the poster (t1361u). That approves #105 only.
+
+## 2 Dec 2026, 22:34 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1352u (Share on the Lingkana results page sent a generic ScoreTool note, not the scores).
+- Done (branch `lk-share`, independent of #98/#102/#103): `lingkana.js` `lkShareResults` now builds `lkResultsText`: title, date, venue, round, a ranked list (rank, archer, score, 11s, 10s) and the results link at the end, all inside the text (no separate url field, which many apps use to drop the text). Incomplete archers are marked "(still scoring)". Clipboard fallback copies the same text; if neither works the text is shown to copy. Cache `v2026-12-02-2239-lkshare`. Scores are only read, never changed. /test/ copy not changed.
+- Tests: tools/lk_share_test.py 22/22 at 390 and 1280 (navigator.share mocked, and clipboard fallback). Screenshots in /workspace/st-lk-share.
+- Half-done: preview only. Do not merge until Nathe says "go N".
+
 ## 2 Dec 2026, 21:06 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1345u ("scores aren't syncing between scorers", Lesley, Michael and Nathe scoring tonight).

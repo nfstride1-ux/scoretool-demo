@@ -1,15 +1,17 @@
-# Imported by every test that loads the app (1 Nov 2026). Every browser context and page then has the ntfy.sh relay stubbed and the
-# service worker blocked, so no test can reach the real relay or be served an old cached copy of the app.
+# Imported by every test that loads the app (1 Nov 2026). Every browser context and page then has the ntfy.sh and Supabase relays stubbed and the
+# service worker blocked, so no test can reach the real relays or be served an old cached copy of the app.
 # A test's own ntfy.sh route (added later) still wins, and a test that sets service_workers itself (offline_test needs 'allow') keeps it.
 import os, re
 from playwright.sync_api import Browser, Locator, Page
 RELAY=re.compile(r'^https?://([^/]*\.)?ntfy\.sh(/|$)')
+# After #104, Lingkana also posts to our Supabase relay. Tests must not hit the live table.
+CLOUD=re.compile(r'^https?://([^/]*\.)?supabase\.co(/|$)')
 STUBBED=[]
 def _stub(route):
     STUBBED.append(route.request.url)
     route.fulfill(status=200,body='',headers={'access-control-allow-origin':'*','content-type':'application/json'})
 def _arm(ctx):
-    ctx.route(RELAY,_stub);return ctx
+    ctx.route(RELAY,_stub);ctx.route(CLOUD,_stub);return ctx
 def _round_name(value, label=None):
     raw=value
     if isinstance(raw,dict):raw=raw.get('value') or raw.get('label')
