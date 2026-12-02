@@ -144,24 +144,30 @@ function abaScore(R){const A=st(),i=targetIdx(),fin=i>=R.ends||cur.finished,W=fi
  const shl=$('#shlink');if(shl)shl.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(shareLink(cur));shl.textContent='Copied ✓'};
  const d=$('#abadone');if(d)d.onclick=()=>{cur=null;sv='sheet';window._abaView='score';score()}}
 window.abaScore=abaScore;
-/* Event card: tie this score to an Archery Calendar event on its date (list from archerycalendars.com, Australia). Tying it also sends the
-   score to My events once linked. Stored under scoretool.cal.<tester>.events only; the score itself is not changed. */
+/* Event card: tie this score to an Archery Calendar event on its date (list from archerycalendars.com).
+   ABA scorecards (Just me and casual) list only ABA events: the same tag the calendar uses
+   (org_group === 'aba' || org_id === 'aba'). Indoor, Target and other bodies are left out.
+   Tying it also sends the score to My events once linked. Stored under scoretool.cal.<tester>.events only; the score itself is not changed. */
 let EVL=null,EVO=false;
+function isCalAba(x){return!!(x&&(x.org_group==='aba'||x.org_id==='aba'))}
+window.isCalAba=isCalAba;
 function evCard(s){if(!window.calSetEv||typeof TESTER=='undefined'||!TESTER)return'';const e=evOf(s);
- const list=EVO?(EVL==null?'<p class="small muted">Loading events…</p>':EVL.err?`<p class="small">${EVL.err}</p>`:(EVL.on[s.date]||[]).length?(EVL.on[s.date]).map(x=>`<button class="btn ghost full" style="margin:4px 0;text-align:left" data-ev="${escA(x.id)}">${escA(x.name)}<div class="small muted">${escA([x.org,x.state,x.discipline].filter(Boolean).join(' · '))}</div></button>`).join(''):`<p class="small muted">No Australian events on Archery Calendar on ${escA(s.date)}.</p>`):'';
+ const list=EVO?(EVL==null?'<p class="small muted">Loading events…</p>':EVL.err?`<p class="small">${EVL.err}</p>`:(EVL.on[s.date]||[]).length?(EVL.on[s.date]).map(x=>`<button class="btn ghost full" style="margin:4px 0;text-align:left" data-ev="${escA(x.id)}">${escA(x.name)}<div class="small muted">${escA([x.org,x.state,x.discipline,x.aba_branch].filter(Boolean).join(' · '))}</div></button>`).join(''):`<p class="small muted">No ABA events on Archery Calendar on ${escA(s.date)}.</p>`):'';
  return`<div class="card" id="abaev"><span class="kicker">Event</span>${e?`<p style="margin:2px 0"><b>${escA(e.name)}</b> · ${escA(e.date||s.date)}</p><p class="small" style="margin:2px 0 6px">${e.official?'Official shoot':'Fun shoot - not official'}</p>
  <label class="small" style="display:flex;align-items:center;gap:6px;margin:0 0 6px"><input type="checkbox" id="abaevoff" ${e.official?'checked':''} style="width:18px;height:18px;min-height:0;margin:0;flex:none"> Official or sanctioned shoot</label>`:'<p class="small" style="margin:2px 0 6px">Not tied to an event. Pick the shoot this was, and the sheet is headed with its name. It is also added to My events on Archery Calendar once linked.</p>'}
  <div class="row" style="gap:6px;justify-content:flex-start"><button class="btn ghost" id="abaevpick">${e?'Change event':'Pick event'}</button>${e?'<button class="btn ghost" id="abaevnone">Not at an event</button>':''}</div>${list}</div>`}
 async function evLoad(){try{const r=await fetch('https://archerycalendars.com/data/events.json',{cache:'no-cache'});const j=await r.json(),A=Array.isArray(j)?j:(j.events||[]),on={};
-  A.filter(x=>x&&x.start_date&&(x.country_code=='AUS'||x.country=='Australia')).forEach(x=>{const a=new Date(x.start_date+'T00:00'),b=new Date((x.end_date||x.start_date)+'T00:00');if(!(b>=a)||b-a>40*864e5)return;
+  A.filter(x=>x&&x.start_date&&(x.country_code=='AUS'||x.country=='Australia')&&isCalAba(x)).forEach(x=>{const a=new Date(x.start_date+'T00:00'),b=new Date((x.end_date||x.start_date)+'T00:00');if(!(b>=a)||b-a>40*864e5)return;
    for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');(on[k]=on[k]||[]).push(x)}});
   Object.values(on).forEach(L=>L.sort((p,q)=>(q.discipline=='3D')-(p.discipline=='3D')||(q.state=='WA')-(p.state=='WA')||String(p.name).localeCompare(q.name)));EVL={on}}
  catch(e){EVL={err:'Couldn’t load events. Check the connection and try again.'}}}
+window.abaEvCard=evCard;
 function evBind(s,again){const p=$('#abaevpick');if(p)p.onclick=async()=>{EVO=!EVO;again();if(EVO&&(!EVL||EVL.err)){EVL=null;again();await evLoad();again()}};
  const n=$('#abaevnone');if(n)n.onclick=()=>{window.calSetEv(s.id,null);EVO=false;again()};
  const o=$('#abaevoff');if(o)o.onchange=()=>{const e=evOf(s);if(!e)return;e.official=o.checked?1:0;e.fun=o.checked?0:1;window.calSetEv(s.id,e);again()};
  app.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{const x=((EVL&&EVL.on[s.date])||[]).find(y=>y.id==b.dataset.ev);if(!x)return;
   window.calSetEv(s.id,{id:x.id,name:String(x.name).replace(/\s+–\s+/g,' - '),club:x.org||x.host||'',date:s.date,fun:1,send:1});EVO=false;again()})}
+window.abaEvBind=evBind;
 /* 25 Nov 2026: the old one-off seed of one archer's paper sheet is removed (it stays on the phone it was saved to). No-op kept for callers. */
 function seed(){migrate()}
 window.abaSeed=seed;window.abaMigrate=migrate;try{if(typeof S!='undefined'&&S&&S.sessions)migrate()}catch(e){}

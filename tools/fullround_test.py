@@ -116,6 +116,7 @@ def peel_round(pg):
     pg.evaluate("cur=null;sv='sheet';nav('lab_group')");pg.wait_for_timeout(600)
     pg.locator('#pgopen').tap();pg.wait_for_timeout(300)
     for i,n in enumerate(PEEL_NAMES):pg.fill(f'#pgn{i}',n)
+    if pg.locator('#pgself').count():pg.uncheck('#pgself')
     pg.locator('#pggo').tap();pg.wait_for_timeout(400)
     T1=peel_day(pg,1,101)
     pg.evaluate("cur=null;sv='sheet';nav('lab_group')");pg.wait_for_timeout(600)
@@ -123,6 +124,7 @@ def peel_round(pg):
     pg.locator('#pgnew').tap();pg.wait_for_timeout(400)
     for i,n in enumerate(PEEL_NAMES):
         if pg.locator(f'#pgn{i}').count():pg.fill(f'#pgn{i}',n)
+    if pg.locator('#pgself').count():pg.uncheck('#pgself')
     pg.locator('#pggo').tap();pg.wait_for_timeout(400)
     chk(f'{tag}: Day 2 started as a second day',pg.evaluate("pgEv().days.length")==2)
     T2=peel_day(pg,2,202)

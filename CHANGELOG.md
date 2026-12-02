@@ -4,6 +4,38 @@ Newest first. Each entry names the version tag shown in Settings.
 
 
 
+## v2026-12-02-1130-mponly: Match play is Target and Indoor only
+
+- Nathe t1309u: match play exists only for Target and Indoor. In casual shoot setup, **Match play after the shoot** and **Head-to-head or match night** show only when the discipline is Target or Indoor. They are hidden for Field, Clout, 3D and ABA.
+- Switching away from Target or Indoor turns the setup draft off, so a hidden match play cannot stay switched on. Starting a Field, Clout, 3D or ABA shoot cannot turn it on.
+- An older shoot that already had match play on is left as it is: the scores stay, and you can still open that ladder. Nothing in Lingkana was changed.
+- Rebased onto main after #99 (clout, including per-archer distances) and #100 (ABA event filter). Cache `v2026-12-02-1130-mponly`.
+
+### Files
+casual.js, help.js, tools/mponly_test.py (new), tools/casual3d_test.py, sw.js, version.json, CHANGELOG.md, whatsnew.js, HANDOFF.md.
+
+## v2026-12-02-1124-clout: Clout scoring in Casual and Just me
+
+- **Start casual shoot now opens clout scoring.** Clout was listed as a discipline but had no built-in rounds, so the start button stayed off.
+- Official Archery Australia clout rounds are in the list: **Aus Clout 180m, 165m, 145m, 125m and 100m** (Shooting Rules July 2026, Chapter 12 and Schedule 12A). Each is six ends of six arrows, maximum 360.
+- There is **no target face** and **no X ring**. Scores are 10 to 1 and M (an arrow in the flag is 10). Ties use 10s, then 9s.
+- In a casual clout, **each person picks their own distance**. The Score Sheet and Score End show that archer's distance, so a group can mix 180, 165, 145, 125 and 100 m in one shoot.
+- Score entry follows the usual scorecard rule: after the last arrow of an end it stays on that archer until you hit Next; Next goes to the next archer; Next after the last archer goes back to the Score Sheet. The Score Sheet has Back, Delete score, Finished and Add Scores.
+- A practice clout you create yourself also has no face picker and no Count Xs box. Lingkana was not changed. Rebased onto main after #100 (ABA event filter). Cache `v2026-12-02-1124-clout`.
+
+### Files
+app.js, casual.js, tools/clout_test.py (new), sw.js, version.json, CHANGELOG.md, whatsnew.js, HANDOFF.md.
+
+## v2026-12-02-1114-abaevents: ABA Pick event lists only ABA calendar events
+- On an ABA scorecard, **Pick event** now lists only ABA events from archerycalendars.com for that date. Indoor, Target and other bodies (the GAC indoor, Lingkana League and BAC club shoots that were showing up) are left out.
+- The same filter is used on a casual ABA shoot, and when linking a finished ABA round to My events.
+- Events are identified the same way as the calendar: `org_id` or `org_group` is `aba`. The feed already carries those fields, so the calendar data did not need a change.
+- If that date has no ABA event, the card says "No ABA events on Archery Calendar on [date]".
+- Preview only — not live until Nathe says go live. Cache `v2026-12-02-1114-abaevents`.
+
+### Files
+aba.js, casual.js, calsync.js, test/aba.js, test/casual.js, test/calsync.js, tools/abaev_test.py (new), index.html, test/index.html, sw.js, test/sw.js, version.json, test/version.json, CHANGELOG.md, HANDOFF.md.
+
 ## v2026-12-01-2157-testscores: Copy live scores onto the test page
 - **Nathaniel's test / preview page can show his live scores**, so analysis has something to work with. The live app, preview links and the in-app `/test/` page do not share saved scores (the test page keeps its own copy, and a preview opened in Safari is separate from the home-screen app).
 - On the live app: Me, then Settings, then **Copy my scores to the test page**. One tap copies them onto the in-app test page and opens it. Live scores are left as they are.

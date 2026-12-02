@@ -149,16 +149,17 @@ function ifaaNewDay(o){const names=(o.names||[]).map(n=>String(n||'').trim().sli
 /* a target's arrows (R.ape), then the next archer still on this target (or the next target). No skip.
    Animal rounds (R.first): up to 3 arrows, shoot until a hit; K/W score by arrow number (20/18, 16/14, 12/10), 3 misses = 0.
    The misses so far on a target are kept in x.am[target]. */
-function ifaaHit(d,j,k){const R=RD(d.round);if(!R||rKeys(R).indexOf(k)<0)return false;const x=d.a[j];if(!x||ifaaDone(x,R))return false;const ape=R.ape||4;
+function ifaaHit(d,j,k){const R=RD(d.round);if(!R||rKeys(R).indexOf(k)<0)return false;if(d.hold!=null)return false;const x=d.a[j];if(!x||ifaaDone(x,R))return false;const ape=R.ape||4;
  let i=(x.ends||[]).findIndex(e=>(e||[]).length<ape);if(i<0){if((x.ends||[]).length>=(R.ends||28))return false;x.ends.push([]);i=x.ends.length-1}
  if(R.first){const am=x.am=x.am||[];if(k=='M'){am[i]=(am[i]||0)+1;if(am[i]>=R.first.length)x.ends[i].push('M');else{save();return true}}
   else{const n=(am[i]||0)+1;x.ends[i].push(String(R.first[n-1][k=='K'?0:1]))}}
  else x.ends[i].push(k);
- if(x.ends[i].length==ape){d.at=ifaaNext(d,j)}save();return true}
+ if(x.ends[i].length==ape){const nx=ifaaNext(d,j),need=ifaaN(x,R);const wave=d.a.every(y=>ifaaDone(y,R)||ifaaN(y,R)>=need);d.at=nx;d.hold=j;if(wave)d.sheet=1;else delete d.sheet}save();return true}
 function ifaaNext(d,j){const R=RD(d.round),L=d.a.length,need=i=>ifaaN(d.a[i],R);
  const low=Math.min(...d.a.map((x,i)=>ifaaDone(x,R)?1e9:need(i)));if(low>=(R&&R.ends||28))return j;
  for(let s=1;s<=L;s++){const q=(j+s)%L;if(!ifaaDone(d.a[q],R)&&need(q)==low)return q}return j}
 function ifaaUndo(d,j){const x=d.a[j],R=RD(d.round)||{};if(!x||!x.ends)return;
+ if(d.hold!=null){delete d.hold;delete d.sheet;d.at=j;}
  if(R.first){const am=x.am=x.am||[],c=x.ends.findIndex(e=>(e||[]).length<1);if(c>=0&&(am[c]||0)>0){am[c]--;d.at=j;save();return}}
  let i=x.ends.length-1;while(i>=0&&!(x.ends[i]||[]).length){x.ends.pop();i--}if(i<0){x.ends=[[]];d.at=j;save();return}
  const v=x.ends[i].pop();if(R.first&&v=='M'&&x.am)x.am[i]=R.first.length-1;
@@ -214,6 +215,8 @@ function ifaaSetupForm(title,round,date,slots,err,ev,q){
  <div class="card"><label for="ifaard">Round</label><select id="ifaard">${IFAA_GROUPS.map(([g,L])=>`<optgroup label="${ifaaEsc(g)}">${L.map(r=>`<option value="${ifaaEsc(r)}"${r==round?' selected':''}>${ifaaEsc(r)}</option>`).join('')}</optgroup>`).join('')}</select>
  <p class="small muted" id="ifaardinfo" style="margin:6px 0 0"></p>
  ${ev?`<p class="small muted" id="ifaandtxt" style="margin:6px 0 0">2-day event · Day ${q+1}</p>`:`<label for="ifaand">Event</label><select id="ifaand"><option value="1"${nd0==1?' selected':''}>1-day event</option><option value="2"${nd0==2?' selected':''}>2-day event</option></select>`}
+ <label class="h2htk" id="ifaaselfl" style="display:flex;align-items:center;gap:8px;margin:8px 0 4px"><input type="checkbox" id="ifaaself" ${window._ifaaSelf!==false?'checked':''}> I'm shooting too</label>
+ <p class="small muted" id="ifaaselfn" style="margin:0 0 8px"${window._ifaaSelf===false?' hidden':''}>You'll be on the card as ${ifaaEsc(((typeof TESTER!=='undefined'&&TESTER&&(TESTER.name||TESTER.n))||(typeof S!=='undefined'&&S.profile)||(typeof myName==='function'&&myName())||'You'))}.</p>
  <label for="ifaadate">Date</label><input id="ifaadate" type="date" value="${ifaaEsc(date||'')}">
  ${[...Array(slots)].map((_,i)=>`<label for="ifaan${i}">Archer ${i+1}</label><input id="ifaan${i}" data-ifaan="${i}" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Name">
   <div class="row" style="gap:6px;flex-wrap:wrap"><label class="small" style="flex:1">Style (optional)<select data-ifaast="${i}"><option value=""></option>${STYLES.map(s=>`<option>${s}</option>`).join('')}</select></label>
@@ -226,14 +229,16 @@ function ifaaSetupForm(title,round,date,slots,err,ev,q){
  <button class="btn full" id="ifaago" style="margin-top:8px">Start</button></div></div>`;
  const info=()=>{const R=RD($('#ifaard').value),el=$('#ifaardinfo');if(R&&el)el.textContent=`${R.ends} ${rWord(R).toLowerCase()}s · ${R.first?'up to 3 arrows a target, first hit scores':R.ape+' arrow'+(R.ape>1?'s':'')+' a'+(R.word?'n end':' target')} · max ${R.max}. ${ifaaLine(R.ifaa)}`};info();$('#ifaard').onchange=info;
  const keep=()=>({n:[...document.querySelectorAll('[data-ifaan]')].map(x=>x.value),s:[...document.querySelectorAll('[data-ifaast]')].map(x=>x.value),a:[...document.querySelectorAll('[data-ifaaag]')].map(x=>x.value),sc:$('#ifaasc').value,ct:$('#ifaact').value,rd:$('#ifaard').value,dt:$('#ifaadate').value,nd:$('#ifaand')?+$('#ifaand').value:0});
- const re=(cnt,st)=>{window._ifaaSlots=cnt;if(st.nd)window._ifaaNd=st.nd;ifaaSetupForm(title,st.rd,st.dt,cnt,null,ev,q);st.n.forEach((v,i)=>{const x=$('#ifaan'+i);if(x)x.value=v});st.s.forEach((v,i)=>{const x=document.querySelector(`[data-ifaast="${i}"]`);if(x)x.value=v});st.a.forEach((v,i)=>{const x=document.querySelector(`[data-ifaaag="${i}"]`);if(x)x.value=v});$('#ifaasc').value=st.sc;$('#ifaact').value=st.ct};
+ const re=(cnt,st)=>{window._ifaaSlots=cnt;if(st.nd)window._ifaaNd=st.nd;const box=$('#ifaaself');if(box)window._ifaaSelf=box.checked;ifaaSetupForm(title,st.rd,st.dt,cnt,null,ev,q);st.n.forEach((v,i)=>{const x=$('#ifaan'+i);if(x)x.value=v});st.s.forEach((v,i)=>{const x=document.querySelector(`[data-ifaast="${i}"]`);if(x)x.value=v});st.a.forEach((v,i)=>{const x=document.querySelector(`[data-ifaaag="${i}"]`);if(x)x.value=v});$('#ifaasc').value=st.sc;$('#ifaact').value=st.ct};
+ const sf=$('#ifaaself'),sn=$('#ifaaselfn');if(sf)sf.onchange=()=>{window._ifaaSelf=sf.checked;if(sn)sn.hidden=!sf.checked};
  const a=$('#ifaaadd');if(a)a.onclick=()=>{const st=keep();if(st.n.length>=MAX_N)return;re(Math.min(MAX_N,slots+1),st)};
  const r=$('#ifaarem');if(r)r.onclick=()=>re(Math.max(1,slots-1),keep());
- $('#ifaago').onclick=()=>{const st=keep(),ev2=ev||(st.nd==2?'ifev-'+Date.now().toString(36):''),d=ifaaNewDay({names:st.n,styles:st.s,ages:st.a,round:st.rd,date:st.dt,ev:ev2,nd:2,scorer:st.sc,counter:st.ct});if(!d){$('#ifaaerr').hidden=false;return}window._ifaaSlots=null;window._ifaaNd=null;ifaaView(d.id);const sc=window.__scroller;if(sc)sc.scrollTop=0;scrollTo(0,0)};
- $('#ifaabk').onclick=()=>{window._ifaaSlots=null;window._ifaaNd=null;ifaaHome()};scrollTo(0,0)}
+ $('#ifaago').onclick=()=>{const st=keep();let names=st.n,styles=st.s.slice(),ages=st.a.slice();if($('#ifaaself')&&$('#ifaaself').checked){const me=((typeof TESTER!=='undefined'&&TESTER&&(TESTER.name||TESTER.n))||(typeof S!=='undefined'&&S.profile)||(typeof myName==='function'&&myName())||'You');if(!names.some(n=>String(n||'').trim().toLowerCase()==me.toLowerCase())){if(names.filter(n=>String(n||'').trim()).length>=MAX_N){$('#ifaaerr').hidden=false;$('#ifaaerr').textContent='That is already '+MAX_N+' names. Uncheck I\'m shooting too, or remove a name.';return}names=[me].concat(names);styles=[''].concat(styles);ages=['Adult'].concat(ages)}}
+ const ev2=ev||(st.nd==2?'ifev-'+Date.now().toString(36):''),d=ifaaNewDay({names,styles,ages,round:st.rd,date:st.dt,ev:ev2,nd:2,scorer:st.sc,counter:st.ct});if(!d){$('#ifaaerr').hidden=false;$('#ifaaerr').textContent='Type at least one name, or tick I\'m shooting too.';return}window._ifaaSlots=null;window._ifaaNd=null;window._ifaaSelf=null;ifaaView(d.id);const sc=window.__scroller;if(sc)sc.scrollTop=0;scrollTo(0,0)};
+ $('#ifaabk').onclick=()=>{window._ifaaSlots=null;window._ifaaNd=null;window._ifaaSelf=null;ifaaHome()};scrollTo(0,0)}
 
 function ifaaView(id){const E=ifaaEv();if(!E.days.length)return ifaaSetup();const d=ifaaDay(id)||E.days[E.days.length-1];E.open=d.id;cur=null;window._ifaav=d.id;
- const R=RD(d.round),ape=R.ape||4,K=rKeys(R),W=rWord(R),j=Math.min(d.at||0,d.a.length-1),x=d.a[j],run=ifaaRun(x.ends,R),fin=ifaaDone(x,R);
+ const R=RD(d.round),ape=R.ape||4,K=rKeys(R),W=rWord(R),hold=d.hold!=null&&d.a[d.hold]?d.hold:null,j=hold!=null?hold:Math.min(d.at||0,d.a.length-1),nxj=Math.min(d.at||0,d.a.length-1),x=d.a[j],run=ifaaRun(x.ends,R),fin=ifaaDone(x,R),sheetMode=!!(d.sheet&&hold==null);
  let ti=(x.ends||[]).findIndex(e=>(e||[]).length<ape);if(ti<0)ti=Math.min((x.ends||[]).length,R.ends-1);const e=(x.ends[ti]||[]),kind=R.ifaa||'field';
  const evDays=d.ev?E.days.filter(y=>y.ev==d.ev):[d],dq=evDays.indexOf(d),title=SC_NAME+(d.ev?' · Day '+(dq+1)+' of '+Math.max(evDays.length,d.nd||2):'');
  const am=R.first?((x.am||[])[ti]||0):0,an=am+1,peg=/^(field|hunter|expert|animal|animalu|3dh|3ds)$/.test(kind)?' · '+pegOf(kind)+' peg':'';
@@ -248,15 +253,23 @@ function ifaaView(id){const E=ifaaEv();if(!E.days.length)return ifaaSetup();cons
  const ticks=`<div class="row" style="gap:10px;flex-wrap:wrap;flex-direction:column;align-items:stretch;margin-top:8px"><label class="small ifaa-tick" style="display:flex;gap:10px;align-items:center;flex:1 1 100%;margin:0;font-weight:600"><input type="checkbox" id="ifaat1" style="width:22px;height:22px;min-width:22px;min-height:22px;margin:0;padding:0;flex:none;accent-color:#2563eb" ${d.tick1?'checked':''}> Scorer confirms${d.scorer?' ('+ifaaEsc(d.scorer)+')':''}</label>
  <label class="small ifaa-tick" style="display:flex;gap:10px;align-items:center;flex:1 1 100%;margin:0;font-weight:600"><input type="checkbox" id="ifaat2" style="width:22px;height:22px;min-width:22px;min-height:22px;margin:0;padding:0;flex:none;accent-color:#2563eb" ${d.tick2?'checked':''}> Counter-scorer confirms${d.counter?' ('+ifaaEsc(d.counter)+')':''}</label></div>
  <p class="small muted">Optional. A day can be saved without ticks. Clearing a tick does not delete scores.</p>`;
+ const sheetRows=d.a.map(y=>{const r=ifaaRun(y.ends,R),ends=y.ends||[];
+  const lines=ends.map((E,i)=>{const t=r.tgt(i);return`<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0"><span class="small muted" style="min-width:42px">${W} ${i+1}</span>${(E||[]).map(k=>`<span class="chip" style="min-width:28px;text-align:center">${ifaaEsc(String(k))}</span>`).join('')}${t!=null?`<b style="margin-left:auto">${t}</b>`:''}</div>`}).join('')||'<p class="small muted">No scores yet</p>';
+  return`<div class="card" style="margin:8px 0;padding:10px 12px"><b>${ifaaEsc(y.nm)}</b> <span class="small muted">${r.day} / ${r.dayMax} · ${ifaaN(y,R)}/${R.ends} ${W.toLowerCase()}s</span>${lines}</div>`}).join('');
+ const scoreCard=sheetMode?`<div class="card" id="ifaasheet"><span class="kicker">Score Sheet</span><h2 style="margin:2px 0 8px">Score Sheet</h2>
+ <button class="btn full" id="ifaaaddtop" style="margin-bottom:8px">Add Scores</button>
+ ${sheetRows}
+ <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn ghost" id="ifaasheetbk" style="flex:1;min-height:48px">‹ Back</button><button class="btn" id="ifaafin" style="flex:1;min-height:48px">Finished</button><button class="btn alt" id="ifaaadd" style="flex:1;min-height:48px">Add Scores</button></div></div>`:`<div class="card" id="ifaascore"><span class="kicker">Scoring</span>${chips}
+ <div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px" id="ifaawho">${ifaaEsc(x.nm)}</b><div style="text-align:right"><span class="small muted">Day total</span> <b style="font-size:24px;color:var(--gold)">${run.day}</b><span class="small muted"> / ${run.dayMax}</span></div></div>
+ ${fin?`<p><b>${ifaaEsc(x.nm)}: round complete, ${run.day} / ${run.dayMax}</b></p>`:(hold!=null?`<div class="row" style="justify-content:space-between;align-items:flex-end;margin:2px 0 6px"><b style="font-size:22px">${W} ${ti+1}</b></div>`:tgt)}
+ <p class="small muted" style="margin:8px 0 0">${ifaaLine(kind)}</p>
+ ${ifaaRef(kind,x.age)}
+ ${hold!=null?`<p class="small" id="ifaaendmsg" style="margin:8px 0 0">End complete for ${ifaaEsc(x.nm)}. Tap Next when you are ready.</p><button class="btn full" id="ifaanext" style="margin-top:8px;min-height:56px;font-size:18px">${d.sheet?'Next: Score Sheet':'Next: '+ifaaEsc((d.a[nxj]||x).nm)} <span aria-hidden="true">&rsaquo;</span></button>`:''}
+ <div class="row" style="gap:8px;justify-content:flex-start;margin-top:10px"><button class="btn ghost" id="ifaaundo" ${ifaaN(x,R)||(e&&e.length)||am?'':'disabled'}>Undo</button></div></div>`;
  app.innerHTML=`<div id="ifaaview">${ifaaBack()}<div class="card dark"><span class="kicker">${ifaaEsc(title)}</span><h1 style="margin:2px 0">${ifaaEsc(d.round)}</h1>
  <p class="small ifaa-tpl" id="ifaavtpl" style="margin:0">${TPL_LINE}</p>
  <p class="small" style="margin:2px 0 0">${ifaaEsc(ifaaDate(d.date))} · ${d.a.length} archer${d.a.length>1?'s':''} · ${R.ends} ${W.toLowerCase()}s · ${R.first?'up to '+R.ends*3+' arrows':R.ends*ape+' arrows'} · max ${R.max}</p></div>
- <div class="card" id="ifaascore"><span class="kicker">Scoring</span>${chips}
- <div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px" id="ifaawho">${ifaaEsc(x.nm)}</b><div style="text-align:right"><span class="small muted">Day total</span> <b style="font-size:24px;color:var(--gold)">${run.day}</b><span class="small muted"> / ${run.dayMax}</span></div></div>
- ${fin?`<p><b>${ifaaEsc(x.nm)}: round complete, ${run.day} / ${run.dayMax}</b></p>`:tgt}
- <p class="small muted" style="margin:8px 0 0">${ifaaLine(kind)}</p>
- ${ifaaRef(kind,x.age)}
- <div class="row" style="gap:8px;justify-content:flex-start;margin-top:10px"><button class="btn ghost" id="ifaaundo" ${ifaaN(x,R)||(e&&e.length)||am?'':'disabled'}>Undo</button></div></div>
+ ${scoreCard}
  <div class="card"><span class="kicker">Totals</span>
  <div style="overflow-x:auto"><table class="pg-tab ifaa-tot" id="ifaatot"><thead><tr><th>Archer</th><th>${W=='End'?'End':'Tgt'}</th><th>Unit 1</th>${run.two?`<th>Unit 2</th>`:''}<th>Day</th><th>Event</th></tr></thead><tbody>${rows}</tbody></table></div><p class="small muted" style="margin:4px 0 0">Each box shows score / most possible.</p>
  <p class="small muted" style="margin:6px 0 0">${d.ev?'Event total adds Day 1 and Day 2 for this archer, matched by the typed name.':'A 1-day card has no event total.'}${R.ends>R.unit?'':' This round is one unit.'}</p></div>
@@ -272,6 +285,11 @@ function ifaaView(id){const E=ifaaEv();if(!E.days.length)return ifaaSetup();cons
  app.querySelectorAll('[data-ifaaed]').forEach(b=>b.onclick=()=>{const [ti,ai]=b.dataset.ifaaed.split(',').map(Number);const V=ifaaVals(R),nv=prompt('Change this arrow ('+V.join(', ')+')',(d.a[j].ends[ti]||[])[ai]||'');if(nv==null)return;const k=String(nv).trim().toUpperCase();if(V.indexOf(k)<0)return;ifaaEdit(d,j,ti,ai,k);rr()});
  const d2=$('#ifaaday2');if(d2)d2.onclick=()=>ifaaSetup({ev:d.ev,q:+d2.dataset.ifaq});
  const u=$('#ifaaundo');if(u)u.onclick=()=>{ifaaUndo(d,j);rr()};
+ const nb=$('#ifaanext');if(nb)nb.onclick=()=>{delete d.hold;if(!(d.sheet&&d.a.every(y=>ifaaDone(y,R)||ifaaN(y,R)>=ifaaN(x,R))))delete d.sheet;save();rr()};
+ const add=()=>{delete d.sheet;delete d.hold;save();rr()};
+ const atp=$('#ifaaaddtop'),ad=$('#ifaaadd');if(atp)atp.onclick=add;if(ad)ad.onclick=add;
+ const sb=$('#ifaasheetbk');if(sb)sb.onclick=ifaaHome;
+ const fn=$('#ifaafin');if(fn)fn.onclick=()=>{if(!ifaaAllDone(d)&&!confirm('This card is not finished. Leave and keep the scores?'))return;ifaaHome()};
  const t1=$('#ifaat1');if(t1)t1.onchange=()=>{d.tick1=t1.checked;save()};
  const t2=$('#ifaat2');if(t2)t2.onchange=()=>{d.tick2=t2.checked;save()};
  const sv=$('#ifaasave');if(sv)sv.onclick=()=>{ifaaSave(d);rr()};
