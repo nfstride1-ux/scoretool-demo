@@ -19,7 +19,7 @@ def SEED(state=None):
   "localStorage.setItem('scoretool.v1.u_ct',JSON.stringify("+st+"))}")
 errs=[]
 def page(b,w,state=None):
- c=b.new_context(viewport={'width':w,'height':900 if w>500 else 844});c.add_init_script(SEED(state));c.route('https://ntfy.sh/**',lambda r,q:r.fulfill(status=200,body=''))
+ c=b.new_context(viewport={'width':w,'height':900 if w>500 else 844});c.add_init_script(SEED(state));c.route('https://ntfy.sh/**',lambda r,q:r.fulfill(status=200,body=''));c.route('**/*supabase.co/**',lambda r,q:r.fulfill(status=200,content_type='application/json',body='[]'))
  P=c.new_page();P.on('pageerror',lambda e:errs.append(f'{w}: {e}'));P.on('dialog',lambda d:d.accept());P.goto(BASE);P.wait_for_timeout(2600);return c,P
 def shot(P,name,full=True):
  if SHOTS:P.screenshot(path=os.path.join(SHOTS,name+'.png'),full_page=full)
@@ -90,7 +90,9 @@ try:
    chk(f'{W} IFAA host + Kim ({names})',names==['Clubs Test','Kim'])
 
    # ---------- ABA ----------
-   clubs(P);P.click('#pgopen');P.wait_for_timeout(300)
+   clubs(P)
+   if P.locator('#pgnewev').count():P.click('#pgnewev');P.wait_for_timeout(300)
+   else:P.click('#pgopen');P.wait_for_timeout(300)
    opts=P.evaluate("[...document.querySelectorAll('#pgrd option')].map(o=>o.textContent)")
    chk(f'{W} ABA Round dropdown: 9 rounds (3D 3+1, 2+1, 1+1, 3, 2, 1; Field 3+1, 3, 1)',len(opts)==9 and opts[0]=='3D · 3-arrow + 1-arrow' and 'Field · 1-arrow round' in opts)
    chk(f'{W} ABA Event choice 1 or 2 days, label says Round not Official',P.evaluate("[...document.querySelectorAll('#pgnd option')].map(o=>o.value).join()")=='1,2' and P.inner_text('label[for=pgrd]')=='Round')

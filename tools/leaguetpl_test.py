@@ -85,7 +85,7 @@ try:
  with sync_playwright() as p:
   b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
   for W in (390,1280):
-   c=b.new_context(viewport={'width':W,'height':900 if W>500 else 844});c.add_init_script(SEED());c.route('https://ntfy.sh/**',route)
+   c=b.new_context(viewport={'width':W,'height':900 if W>500 else 844});c.add_init_script(SEED());c.route('https://ntfy.sh/**',route);c.route('**/*supabase.co/**',route)
    P=c.new_page();P.on('pageerror',lambda e,W=W:errs.append(f'{W}: {e}'));P.on('dialog',lambda d:d.accept());P.goto(BASE);P.wait_for_timeout(2600);P.evaluate("window.tierOf=()=>'pro'")
    P.evaluate("nav('lab_leagues')");P.wait_for_timeout(600)
    chk(f'{W} Leagues page has Start a league + Join',P.locator('#lgtnew summary').is_visible() and P.locator('#lgjc').is_visible())
@@ -310,7 +310,7 @@ try:
     "localStorage.setItem('scoretool.dname.asked.u_jn',String(Date.now()+864e5*365));localStorage.setItem('scoretool.paid.early',JSON.stringify({ids:['u_jn']}));localStorage.setItem('scoretool.cal.u_jn.prompted','1');"
     "localStorage.setItem('scoretool.archers',JSON.stringify([{id:'u_jn',name:'Joiner Test',short:'Joiner',bow:'Recurve'}]));localStorage.setItem('scoretool.tester','u_jn');"
     "localStorage.setItem('scoretool.v1.u_jn',JSON.stringify({\"profile\":\"Joiner Test\",\"unlocked\":true,\"sessions\":[],\"best\":[],\"plots\":[]}))}")
-   c2.add_init_script(join_seed);c2.route('https://ntfy.sh/**',route)
+   c2.add_init_script(join_seed);c2.route('https://ntfy.sh/**',route);c2.route('**/*supabase.co/**',route)
    P2=c2.new_page();P2.on('dialog',lambda d:d.accept());P2.goto(BASE);P2.wait_for_timeout(2600);P2.evaluate("window.tierOf=()=>'pro'")
    # Host must have published a snapshot; copy the host league into the joiner store then open as non-host (join via code needs relay). Seed the league onto this phone as a joined member.
    P2.evaluate(f"""(()=>{{const raw=localStorage.getItem('scoretool.v1.u_ct');}})()""")

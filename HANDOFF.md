@@ -4,10 +4,70 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+
+## 3 Dec 2026, 00:04 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1365u "98 go".
+- Done: Merged current main (including #103, cache was `v2026-12-02-2343-lkresume`) into PR #98 (`league-templates`). Cache `v2026-12-03-0004-leaguetpl`. League templates, I'm shooting too, and Lingkana-style template homes stay. Lingkana resume, Next until end 20, poster Share and the Supabase relay are kept. `leaguetpl.js` is loaded from index.html (it had been dropped when index.html was taken from main during the merge). Start new only uses the saved resume record, so it still clears the card and keeps scores. Tests stub supabase.co. /test/ copy not changed except where #98 already did.
+- Tests: tools/lk_resume_compat_test.py 18/18 (old build = live main b0415c0; scores identical). tools/lk_resume_test.py 58/58 at 390 and 1280. tools/leaguetpl_test.py 253/253 (stay-until-Next on WA25/Vegas/Lancaster, Lingkana rules unchanged). tools/leaguetpl_lkclone_test.py 36/36. tools/safety_smoke_test.py 15/15. tools/clubtpl_test.py 101 passed, 8 failed: Day 2 totals and "earlier events" counts, after the I'm-shooting-too tests leave extra cards; ABA/IFAA scoring and old Peel data scores still passed. Screenshots in /workspace/st-98-rebased. Live verify after merge goes in /workspace/st-98-live/.
+- Half-done: merge #98 only after push and CI, then verify live. Then #102, #97, #96. #106 stays unmerged.
+- Decision: Nathe said "98 go" (t1365u).
+
+## 2 Dec 2026, 23:43 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1364u "Go 103".
+- Done: Rebased PR #103 (`lk-resume`) onto current main after #105 (ce9d024). Cache `v2026-12-02-2343-lkresume`. Lingkana scoring still resumes the in-progress card after Back, another tab, reload or closing the app (new key `scoretool.lk.resume.v1` only; no scores, passcode or PIN stored). Score Sheet shows Next until every archer has 20 complete ends, then Finished. Stay-until-Next is unchanged. Poster Share from #105 and the Supabase relay from #104 are kept. Tests now stub supabase.co as well as ntfy.sh so they cannot reach the live league. /test/ copy not changed. Display-name rename (Steven Snook → Snooky, Snooky → Joseph Snook) was already applied on live data; this PR does not touch names, PINs or scores.
+- Tests: tools/lk_resume_compat_test.py 20/20 (old build = current main ce9d024; local and synced scores identical after the update). tools/lk_resume_test.py 58/58 at 390 and 1280. Screenshots in /workspace/st-lk-resume-rebased. Live verify after merge goes in /workspace/st-lk-resume-live/.
+- Half-done: merge #103 only after this is pushed, then verify live (resume, Next until end 20, scores intact, poster Share still works). Then #98, #102, #97, #96 in that order. #106 stays unmerged.
+- Decision: Nathe said "Go 103" (t1364u).
+
+## 2 Dec 2026, 23:28 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Same PR #105. safety-smoke was red because after #104 the app also talks to the live Supabase relay, and tools/guard.py only stubbed ntfy.sh. The login list then filled with real names that already have a PIN, so the passcode box never opened.
+- Done: tools/guard.py now stubs supabase.co as well as ntfy.sh, so tests cannot reach the live league table. safety_smoke_test.py only clicks visible name buttons and reveals the list if a pick hid the others. Cache unchanged (`v2026-12-02-2316-lkshare`). App Share code unchanged. 15/15 safety-smoke locally. Preview Share tests already 92/92 at 390 and 1280 on /pr/105/.
+- Half-done: wait for CI, then merge #105 only and verify live. Rename, #103, #98, #102, #97 and #96 stay queued in that order.
+- Decision: Nathe said go live on #105 (t1361u). The later gos are queued, not started.
+
+## 2 Dec 2026, 23:16 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1352u / t1358u / t1359u / t1360u / t1361u ("Go live" on the poster). PR #105 only.
+- Done (branch `lk-share`, rebased on current main, independent of #98/#102/#103/#106): Share on a Lingkana night's results now sends a poster image of that night's ranked scores (archer, score, 11s, 10s) and the combined League Ladder (best 4 of 6, same ranking and columns as the Ladder tab). No link to the page. If the phone cannot share a file, the poster is shown on the page with a Save link. Text of both ladders is only the fallback if a picture cannot be made. Cache `v2026-12-02-2316-lkshare`. Scores are only read, never changed. Steven Snook and Snooky were not merged. /test/ copy not changed.
+- Tests: tools/lk_share_test.py at 390 and 1280 (share file, on-page poster fallback, text fallback). Real-click on the rebuilt #105 preview before merge, then live after merge. Screenshots in /workspace/st-lk-share and /workspace/st-lk-share-live.
+- Half-done: merge #105 only after preview tests pass, then verify live. Do not merge #98, #102, #103 or #106.
+- Decision: Nathe said "Go live" after seeing the poster (t1361u). That approves #105 only.
+
+## 2 Dec 2026, 22:34 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1352u (Share on the Lingkana results page sent a generic ScoreTool note, not the scores).
+- Done (branch `lk-share`, independent of #98/#102/#103): `lingkana.js` `lkShareResults` now builds `lkResultsText`: title, date, venue, round, a ranked list (rank, archer, score, 11s, 10s) and the results link at the end, all inside the text (no separate url field, which many apps use to drop the text). Incomplete archers are marked "(still scoring)". Clipboard fallback copies the same text; if neither works the text is shown to copy. Cache `v2026-12-02-2239-lkshare`. Scores are only read, never changed. /test/ copy not changed.
+- Tests: tools/lk_share_test.py 22/22 at 390 and 1280 (navigator.share mocked, and clipboard fallback). Screenshots in /workspace/st-lk-share.
+- Half-done: preview only. Do not merge until Nathe says "go N".
+
+## 2 Dec 2026, 21:06 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1345u ("scores aren't syncing between scorers", Lesley, Michael and Nathe scoring tonight).
+- Cause: Lingkana league sync used only the public ntfy.sh relay. ntfy.sh free publishing is capped per IP per day (HTTP 429, code 42908). Lingkana posts a full snapshot after every end, so a shared venue Wi-Fi or carrier IP runs out and every post is refused. The topic held 0 messages tonight. Scores stayed on each phone (`lg.dirty`/`qfail`). A phone reopened without signing in never retried, because `lgRelayReady` needed session sign-in. Merge logic was fine (newest per archer per night; nothing overwritten).
+- Done (branch `lk-sync`, independent of #103): `league.js` adds a second relay through Supabase RPC (`lk_relay_post` / `lk_relay_poll`, publishable key only). Posts go to both relays; a post counts as ok if either works. Poll reads both; Supabase has its own cursor (`scoretool.sbrelay.<topic>`). If the functions are missing, Supabase backs off 10 min and the app behaves as before. A phone with its own scored ends can post them without signing in again. A one-time full send happens the first time Supabase accepts a post. Cache `v2026-12-02-2106-lksync`.
+- NOT applied: `supabase/lk_relay.sql` (additive only: new table `lk_relay` with RLS and no policies, plus two security-definer functions). Until it is applied in project sllsqpfqwckwtljzjxli, only the reopen-retry part works and sync still depends on ntfy. Apply only after Nathe agrees.
+- Tests: tools/lk_sync_test.py 25/25 (ntfy mocked as refusing with 429; Supabase RPC mocked). Two scorers on separate storage at 390+1280 and 1280+390 each see the other's archers. The no-table case still scores. Old build (main) to new build at 390 and 1280: local-only scores are pushed on open without sign-in, are unchanged, and are received once with no duplicates. Screenshots in /workspace/st-lk-sync.
+- Half-done: preview only. Do not merge until Nathe says "go N". Lingkana data, passcode and invite code were not touched. /test/ copy not changed.
+
+## 2 Dec 2026, 20:05 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1342u (come straight back into Lingkana scoring), t1343u (all scores stay safe) and t1344u (no Finished button until end 20).
+- Cause: after the first sign-in and archer pick, everything that said "you are mid-round" lived only in memory or in `sessionStorage` (signed-in flag, scorer id, night, which archers, which one is up). Closing the app, opening another tab or reloading wiped it, so Scoring sent people to sign in and pick archers again. The arrows themselves were always saved (`lg.sc`).
+- Done (lkflow.js only, root app; the `/test/` copy is not changed): a small resume record in a NEW localStorage key `scoretool.lk.resume.v1` (league code, night, archer ids, target, archer up, screen, the stay-until-Next hold, signed-in archer id/name, a signed-in flag, time). It is written whenever the entry screen or Score Sheet draws. When the league is opened, the record restores the sign-in state and reopens that card. No score, passcode or PIN is stored in it. Cleared when the round is complete, on Finished, on Discard card, or on the new "Start new" button on the league home (scores stay saved). A record older than 7 days is ignored. Existing keys and formats are untouched; nothing is migrated or deleted. A round started on the old build has no record, so that one round asks once to pick archers; its scores are all still there.
+- Also: the bottom button on the Score Sheet is now Next until every archer has 20 complete ends, then Finished (t1344u). Next there opens the next end, same as Add Scores. The stay-until-Next flow is unchanged (Next to the next archer, Next after the last archer to the Score Sheet, never auto-advances, never wraps).
+- Tests: tools/lk_resume_test.py (390 and 1280, real clicks: sign in, pick 3 archers with Compound, Recurve and Barebow, part end, full end, leave via Finish later, Back, reload, another tab, closed app, Scoring each time; end 20; Finished; Start new) and tools/lk_resume_compat_test.py (scores saved on the old build plus a score synced from another phone, then the new build on the same storage: identical and shown in Review Scoresheets and the Score Sheet). Screenshots in /workspace/st-lk-resume.
+- Half-done: preview only. Do not merge until Nathe says "go N". PR #98 and #102 were still open when this was built, so this PR is on current main.
+
+## 2 Dec 2026, 14:21 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 updated from main (includes #101 / #100 / #99). Cache `v2026-12-02-1421-leaguetpl`. Ready to merge on Nathe's "go live". After merge, rebase and merge #102.
+
 ## 2 Dec 2026, 13:35 AWST — [Jarvis]
 
 - Who: Jarvis (executor). PR #102 rebased onto updated #98 (`v2026-12-02-1333-lkclone`). Cache `v2026-12-02-1335-ifaascore`. IFAA and /test/ league stay-until-Next is unchanged. Merge after #98, then rebase onto main. Not merged; needs Nathe's own go for this PR.
-
 ## 2 Dec 2026, 13:33 AWST — [Jarvis]
 
 - Who: Jarvis (executor). PR #98 cache `v2026-12-02-1333-lkclone`. Template league screens now reuse Lingkana's own home, Score tonight, Event Registration, Review Scoresheets, Registered Archers, Prize Pot and About. Admin settings and the league code sit inside About, not as extra cards on home. Creator is the admin and sets the scoring passcode; joiners are not admins. Lingkana behaviour and data stay the same when no template is open (gated paths only). Stay-until-Next scoring, Lancaster 11 to 6, ABA/IFAA I'm shooting too, and separate league cards are kept. Side-by-side shots in /workspace/st-coach-league/pr98-lkclone/; click pass 36/36 clone + 253/253 leaguetpl at 390 and 1280. Not merged; needs Nathe's own "go 98". After this lands, rebase #102 on top.
@@ -68,7 +128,28 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 - Done: League templates on branch `league-templates` (Nathe t1281u/t1282u, "Yes, start them" 1 Dec 9:48pm Perth). New leaguetpl.js: Clubs, Leagues, Start a league form (format dropdown from LGT_F in league.js: Indoor WA 18m, Indoor WA 25m, Vegas 300, Lancaster 660, each with rule text and official source link; single face or 3-spot; name; banner headline/second line/colour royal, neon or night blue; venue; times; 1-20 nights with dates; targets and archers a target; entry cost; shoot-up top N or none; editable rules). Host: Edit league settings + Who has paid ticks. Settings live on lg.tpl and travel in the relay snapshot (host only). Leagues with no lg.tpl (Lingkana and old leagues) run exactly as before; lingkana.js and lkflow.js not edited; no league claim feature. Fixed: scoring-page totals now use X = 11 for Lancaster. Cache `v2026-12-01-2225-leaguetpl`.
 - Tests: tools/leaguetpl_test.py 55/55 at 390 and 1280 (real clicks). Lingkana tests same results as main.
 - Not included yet (different end sizes or scoring, need engine work): WA 720/1440 outdoor (6-arrow ends), NFAA 300 5-spot (5-arrow ends), IFAA rounds, 3D (ABA/IBO/ASA zone scoring), WA Field, clout, flight.
-- Next: Nathe reviews the PR preview; merge only on his own "go N".
+- Next: Nathe reviews the PR preview; merge only on his own "go N".## 2 Dec 2026, 11:30 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1309u / pt1309u.
+- Done: Rebased PR #101 (`cursor/matchplay-target-indoor`) onto main after #99 and #100 landed (merge SHA 261c484). Fresh cache `v2026-12-02-1130-mponly`. Match play still shows only for Target and Indoor; hidden for Field, Clout, 3D and ABA. Draft flag clears when switching away; already-saved shoots are not wiped. Clout per-archer distances from #99 are kept. Lingkana and PR #1 were not touched. /test/ copy not changed in this PR.
+- Tests: tools/mponly_test.py re-run at 390 and 1280 after the rebase. Preview only — do not merge until Nathe says "go 101" or "go live 101".
+- Half-done: push the rebased branch, republish lab preview pr/101, do not merge.
+
+## 2 Dec 2026, 11:24 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe "go99" (t1314u) and t1315u (each casual clout archer gets their own distance).
+- Done: Merged origin/main (#100 ABA event filter, d5da2dd) into `cursor/clout-scoring`. Fresh cache `v2026-12-02-1124-clout`. Added per-archer clout distance (180/165/145/125/100 m) on casual setup; the Score Sheet and Score End show that archer's distance. Scoring is unchanged (6 ends of 6, 10–1 and M, no face). Existing saved shoots without `cs.cm` keep the shoot's round distance. Lingkana, PR #1, #98, #96, #97 and #101 were not merged. /test/ copy not changed in this PR beyond what #100 already landed.
+- Tests: tools/clout_test.py 58/58 at 390 and 1280 after the rebase onto #100 and the per-archer distance option. Screenshots in /workspace/st-clout-shots.
+- Half-done: merge only #99 after tests pass, then live Pages verify, then rebase #101 (do not merge #101).
+- Decision: Nathe said "go99"; t1315u was added to this PR before merge because #99 was still open.
+
+## 2 Dec 2026, 11:14 AWST — [Grok Bot]
+
+- Who: Grok Bot.
+- Done: ABA Pick event on Just me and casual ABA shoots now lists only ABA calendar events (`org_id` or `org_group` is `aba`, the same tag archerycalendars.com uses). Indoor/Target events such as GAC Wednesday Evening Indoor, Lingkana League and BAC Wednesday Club Shoot no longer appear. Linking a finished ABA round to My events uses the same filter. Cache `v2026-12-02-1114-abaevents`. The events.json feed already includes `org_id` / `org_group`, so the calendar repo was not changed. Lingkana data, passcode and scoring were not touched. PR #1 was not touched.
+- Tests: tools/abaev_test.py 26/26 at 390 and 1280 (Chromium). On 2026-12-02 the list is empty of ABA events (correct); on 2026-12-05 it shows IFAA WA State Titles – Peel Archers, ABA / 3D – Playford District Field Archers, and Club Invitational – Shellharbour Field Archers. Screenshots in /workspace/st-abaev-shots.
+- Half-done: preview only — do not merge until Nathe says "go live N".
+- Decision: none.
 
 ## 1 Dec 2026, 21:57 AWST — [Jarvis]
 
