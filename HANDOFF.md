@@ -4,6 +4,10 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 11:09 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 cache retagged  so What's new matches the service worker (a notes-only commit had tripped the auto bump). Lancaster face labels (t1307u) and the stay-until-Next Score Sheet flow (t1300u–t1303u) are in this build. Lingkana.js and lkflow.js were not edited. Not merged; needs Nathe's own "go 98".
+
 ## 2 Dec 2026, 11:06 AWST — [Jarvis]
 
 - Who: Jarvis (executor). PR #98, Nathe t1307u: Lancaster 660 Target face labels now read 11 to 6 (triangular 3-spot) and 11 to 1 (single spot), matching X = 11 on both faces. Vegas and World Archery indoor stay 10 to 6 / 10 to 1. Cache `v2026-12-02-1106-leaguetpl`.
