@@ -4,6 +4,10 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 13:33 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 cache `v2026-12-02-1333-lkclone`. Template league screens now reuse Lingkana's own home, Score tonight, Event Registration, Review Scoresheets, Registered Archers, Prize Pot and About. Admin settings and the league code sit inside About, not as extra cards on home. Creator is the admin and sets the scoring passcode; joiners are not admins. Lingkana behaviour and data stay the same when no template is open (gated paths only). Stay-until-Next scoring, Lancaster 11 to 6, ABA/IFAA I'm shooting too, and separate league cards are kept. Side-by-side shots in /workspace/st-coach-league/pr98-lkclone/; click pass 36/36 clone + 253/253 leaguetpl at 390 and 1280. Not merged; needs Nathe's own "go 98". After this lands, rebase #102 on top.
+
 ## 2 Dec 2026, 11:41 AWST — [Jarvis]
 
 - Who: Jarvis (executor). PR #98 cache `v2026-12-02-1141-leaguetpl`. ABA and IFAA I'm shooting too now put the host on the card under their full name (the same name shown in the hint), not a short nickname. Lingkana.js and lkflow.js were not edited. Not merged; needs Nathe's own "go 98".

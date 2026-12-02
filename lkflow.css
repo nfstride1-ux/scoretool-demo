@@ -125,6 +125,9 @@ body.lk-flow #sbar{display:none!important}
 .lk-evbrand{text-align:center;margin:0 0 22px}
 .lk-evbrand img{display:block;margin:0 auto 10px;max-width:min(280px,86%);height:auto;object-fit:contain}
 .lk-evbrand.lingkana{background:#000;border-radius:14px;padding:18px 16px 16px;margin:0 0 22px}
+.lk-evbrand.tpl{background:#0b1a3a;border-radius:14px;padding:18px 16px 16px;margin:0 0 22px;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box}
+.lk-evbrand.tpl img{max-height:110px}
+.lk-evbrand.tpl .lk-evname{color:#fff;font-size:18px}
 .lk-evbrand.onion{background:#140f0a;border-radius:14px;padding:14px 10px 12px;margin:0 0 22px}
 .lk-evbrand .lk-evname{margin:0;font-size:15px;font-weight:700;color:#eee}
 .lk-potbanner{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border:2px solid #ffe49a;border-radius:14px;padding:12px 16px;margin:-10px 0 20px;background:linear-gradient(135deg,#fff3b0 0%,#ffcc33 35%,#e0a518 70%,#9c6a00 100%);color:#3a2300;font:800 15px var(--body,system-ui,sans-serif);cursor:pointer;box-shadow:0 4px 14px rgba(180,120,0,.45),inset 0 1px 0 rgba(255,255,255,.65);text-shadow:0 1px 0 rgba(255,255,255,.35)}
@@ -137,6 +140,7 @@ body.lk-flow #sbar{display:none!important}
 .lk-potbanner:active{filter:brightness(0.95)}
 @media (prefers-reduced-motion: reduce){.lk-potbanner-shine{animation:none;display:none}}
 .lk-home{display:flex;flex-direction:column;gap:14px;padding-top:8px}
+.lk-rules,#lkrulespage,#lkliteloginpage,#lkpotview,#lkresults{padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px))}
 .lk-rules{padding-top:8px}
 .lk-rules h1{margin-bottom:8px}
 .lk-rules ul{margin:0;padding-left:1.15em;line-height:1.45}
@@ -261,3 +265,7 @@ body.lk-flow #lktheme{position:fixed;top:calc(8px + env(safe-area-inset-top,0px)
 .lk-key-reg{background:#3b82f6;border:2px solid #1d4ed8}
 .lk-key-paid{background:#16a34a;border:2px solid #15803d}
 .lk-regdot{color:#2563eb}
+
+.lk-rules .lk-admin{margin:18px 0 0;padding:0;border:0}
+.lk-rules .lk-admin h2{font-size:18px;margin:16px 0 8px}
+.lk-rules .lk-admin input{width:100%;box-sizing:border-box}

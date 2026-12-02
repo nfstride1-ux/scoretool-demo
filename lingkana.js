@@ -54,6 +54,19 @@ const LK_RULES=[
   'Night 7: 150 warm-up is not scored, then a ladder shoot-up for the top 12 (#12 v #11, winner moves up).'
 ];
 function lkRulesHTML(){
+  const tlg=lkTpl();
+  if(tlg){
+    const rules=(tlg.tpl&&tlg.tpl.rules)||'';
+    const items=String(rules).split(/\n+/).map(x=>x.trim()).filter(Boolean);
+    const lis=items.length?items.map(x=>`<li>${h(x)}</li>`).join(''):'<li>The admin has not added rules yet.</li>';
+    const fee=+((tlg.tpl&&tlg.tpl.fee)||0)||0;
+    const venue=tlg.tpl&&tlg.tpl.venue||'';
+    const time=tlg.tpl&&tlg.tpl.time||'';
+    const nights=lkNights(tlg);
+    const fmt=(typeof lgF==='function'&&lgF(tlg)&&lgF(tlg).sh)||tlg.name||'';
+    return `<ul>${lis}</ul>
+      <p class="small muted">${h(fmt)}${nights?' · '+nights+' nights':''}${venue?' · '+h(venue):''}${time?' · '+h(time):''}${fee?` · Entry $${fee}`:''}</p>`;
+  }
   return`<ul>${LK_RULES.map(x=>`<li>${h(x)}</li>`).join('')}</ul>`;
 }
 
@@ -61,7 +74,14 @@ function lkRulesHTML(){
 
 const h=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const lkIs=lg=>!!(lg&&(lg.format==='lingkana'||lg.code===LK_CODE));
-const lkNights=lg=>lkIs(lg)?LK_NIGHTS:6;
+function lkTpl(){
+  const c=typeof window!=='undefined'?window._lkCtx:null;
+  if(!c||c===LK_CODE)return null;
+  const lg=typeof lgGet==='function'&&lgGet(c);
+  return (lg&&lg.tpl&&!lkIs(lg))?lg:null;
+}
+function lkIsTpl(lg){return !!(lg&&lg.tpl&&!lkIs(lg))}
+const lkNights=lg=>lkIsTpl(lg)?(+((lg.tpl&&lg.tpl.n)||((lg.weeks||[]).length))||6):lkIs(lg)?LK_NIGHTS:6;
 const lkRound=(lg,w)=>lkIs(lg)&&(+w||0)>=1&&(+w||0)<=6?LK_R:null;
 const lkNight7=w=>+w===7;
 const lkDate=(lg,w)=>(lg&&lg.weeks&&lg.weeks[w-1])||LK_DATES[w-1]||'';
@@ -76,6 +96,8 @@ function lkRecord(){
 }
 
 function lkEnsure(){
+  const tlg=lkTpl();
+  if(tlg){if(typeof window.lgTplNormReg==='function')window.lgTplNormReg(tlg);return tlg}
   if(typeof S==='undefined'||!S)return null;
   const L=S.leagues=S.leagues||[];
   let lg=L.find(lkIs);
@@ -345,7 +367,7 @@ function lkDecorateCard(){
   return;
 }
 
-function lkGet(){return (typeof lgGet==='function'&&lgGet(LK_CODE))||((typeof S!=='undefined'&&S.leagues)||[]).find(lkIs)||null}
+function lkGet(){const tlg=lkTpl();if(tlg)return tlg;return (typeof lgGet==='function'&&lgGet(LK_CODE))||((typeof S!=='undefined'&&S.leagues)||[]).find(lkIs)||null}
 
 
 function lkIsMember(lg,id){return!!(lg&&id&&((lg.order||[]).includes(id)||(lg.inv||[]).includes(id)))}
@@ -367,6 +389,7 @@ function lkMarkCoHost(on){
   try{if(on)sessionStorage.setItem(LK_COHOST_KEY,'nate');else sessionStorage.removeItem(LK_COHOST_KEY)}catch(e){}
 }
 function lkCanHost(lg){
+  if(lkIsTpl(lg)){const me=typeof h2hMe==='function'?h2hMe():'';return!!(me&&lg.host===me)}
   if(lg&&lkCoHostOn())return true;
   const me=typeof h2hMe==='function'?h2hMe():'';
   return!!(lg&&(lg.host===me||me==='nathe'||(typeof lgCanEd==='function'&&lgCanEd(lg))));
@@ -467,6 +490,12 @@ function lkEventHomeUrl(){
   return base+(window.LK_HOME_HASH||LK_HOME_HASH||'#lk-home');
 }
 function lkRegisterUrl(){
+  const tlg=lkTpl();
+  if(tlg){
+    const base=(location.origin||'')+(location.pathname||'')+(location.search||'');
+    const join=base.indexOf('?')>=0?'&':'?';
+    return base+join+'tpl='+encodeURIComponent(tlg.code);
+  }
   /* Direct registration link. Sharing this link, and the printed QR of it, is what limits who registers. */
   const base=String(window.LK_PUBLIC_BASE||LK_PUBLIC_BASE||'').replace(/\/?$/,'/');
   return base+'lk-register.html';
@@ -517,7 +546,7 @@ function lkAlreadyRegistered(opts){
   }
   return false;
 }
-function lkRegInbox(){try{const v=JSON.parse(localStorage.getItem(LK_REG_KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+function lkRegInbox(){if(lkTpl())return[];try{const v=JSON.parse(localStorage.getItem(LK_REG_KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
 function lkRegSame(a,b){const league=x=>String((x&&x.league)||LK_CODE);
  return !!a&&!!b&&lkCleanName(a.name).toLowerCase()===lkCleanName(b.name).toLowerCase()&&String(a.night||'')===String(b.night||'')&&league(a)===league(b)}
 /* Same name (trimmed, case-insensitive) + night + league updates the first match in place.
@@ -551,6 +580,7 @@ function lkNewGuestId(lg){
   return id;
 }
 function lkRegClosed(lg,name,id){
+  if(lkIsTpl(lg)||lkTpl())return '';
   const known=lkKnownRegistrants(lg);
   const key=lkCleanName(name).toLowerCase();
   const exists=known.some(a=>(id&&a.id===id)||lkCleanName(a.name).toLowerCase()===key);
@@ -558,6 +588,10 @@ function lkRegClosed(lg,name,id){
   return 'This league already has 52 archers. Registration is closed.';
 }
 function lkShootDates(lg){
+  if(lkIsTpl(lg)||lkTpl()){
+    const L=lkIsTpl(lg)?lg:lkTpl();
+    return (L&&L.weeks||[]).filter(Boolean);
+  }
   const src=(lg&&Array.isArray(lg.weeks)&&lg.weeks.filter(Boolean).length)?lg.weeks:LK_DATES;
   return src.filter(d=>LK_DATES.indexOf(d)>=0&&LK_DATES.indexOf(d)<6).slice(0,6);
 }
@@ -577,6 +611,7 @@ function lkRememberArcher(id){
   try{localStorage.setItem(LK_MINE_KEY,JSON.stringify(ids))}catch(e){}
 }
 function lkHostPhone(lg){
+  if(lkIsTpl(lg)||lkTpl()){const me=typeof h2hMe==='function'?h2hMe():'';const L=lg||lkTpl();return!!(me&&L&&L.host===me)}
   const me=typeof h2hMe==='function'?h2hMe():'';
   if(me&&(me==='nathe'||me===LK_HOST||(lg&&me===lg.host)))return true;
   if(typeof lkCoHostOn==='function'&&lkCoHostOn())return true;
@@ -879,6 +914,28 @@ function lkPullReg(lg){
 }
 function lkRegister(opts){
   opts=opts||{};
+  const tlg=lkTpl();
+  if(tlg){
+    const name=lkCleanName(opts.name);if(name.length<2)return'Type a name (at least 2 characters).';
+    if(typeof nmRude==='function'&&nmRude(name))return'Please use a different name.';
+    if(typeof window.lgTplNormReg==='function')window.lgTplNormReg(tlg);
+    const nights=Array.isArray(opts.nights)?opts.nights.map(String).filter(Boolean):[];
+    if(!nights.length)return 'Pick a night.';
+    const id=opts.id||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+    const row={id,name,bow:String(opts.bow||'').slice(0,24),email:String(opts.email||'').slice(0,80),phone:String(opts.phone||'').slice(0,24),at:Date.now()};
+    if(opts.pinHash){row.pinHash=String(opts.pinHash);row.pinSalt=String(opts.pinSalt||'');row.pinAt=+opts.pinAt||row.at}
+    tlg.reg=tlg.reg||{};
+    nights.forEach(d=>{
+      const list=Array.isArray(tlg.reg[d])?tlg.reg[d]:[];
+      const hit=list.findIndex(x=>lkCleanName(x&&x.name).toLowerCase()===name.toLowerCase()||(opts.id&&String(x.id)===String(opts.id)));
+      if(hit>=0)list[hit]=Object.assign({},list[hit],row);
+      else list.push(Object.assign({},row));
+      tlg.reg[d]=list;
+    });
+    tlg.dirty=1;if(typeof save==='function')save();if(typeof lgTick==='function')lgTick(true);
+    if(typeof lkRememberArcher==='function')lkRememberArcher(id);
+    return '';
+  }
   const name=lkCleanName(opts.name);if(name.length<2)return'Type a name (at least 2 characters).';
   if(typeof nmRude==='function'&&nmRude(name))return'Please use a different name.';
   const lgNow=typeof lkEnsure==='function'?lkEnsure():lkGet();
@@ -937,15 +994,18 @@ function lkPickerOrder(lg,w){
   for(const id of (lg&&lg.order)||[]){
     if(seen.has(id))continue;
     const n=((lg.gn||{})[id]&&(lg.gn||{})[id].n)||'';
-    if(paid[id]||grouped.has(String(id))||lkIsHostPerson(id,n)||lkIsHostAccount(id)){seen.add(id);out.push(id)}
+    const hostish=!lkIsTpl(lg)&&(lkIsHostPerson(id,n)||lkIsHostAccount(id));
+    if(paid[id]||grouped.has(String(id))||hostish){seen.add(id);out.push(id)}
   }
   return out;
 }
 function lkDefaultNight(){
   /* Prefer the current or next listed night; never close a night because of a deadline. */
   const today=(typeof window!=='undefined'&&window._lgToday)||(typeof lgToday==='function'&&lgToday())||new Date().toLocaleDateString('en-CA');
-  let pick=LK_DATES[0];
-  for(const d of LK_DATES){if(d>=today){pick=d;break}pick=d}
+  const tlg=lkTpl();
+  const dates=tlg?(tlg.weeks||[]).filter(Boolean):LK_DATES;
+  let pick=dates[0]||'';
+  for(const d of dates){if(d>=today){pick=d;break}pick=d}
   return pick;
 }
 function lkBootHome(){
@@ -1005,14 +1065,14 @@ function lkKnownRegistrants(lg){
     for(const night in reg){
       (reg[night]||[]).forEach(r=>{if(r)add(r.id,r.name,r)});
     }
-    (lg.order||[]).forEach(id=>{
+    if(!lkIsTpl(lg))(lg.order||[]).forEach(id=>{
       const n=((lg.gn||{})[id]&&(lg.gn||{})[id].n)||'';
       if(lkIsHostPerson(id,n))return;
       add(id,n);
     });
   }
   try{
-    (lkRegInbox()||[]).forEach(r=>{if(r&&!lkIsHostPerson(r.id,r.name))add(r.id,r.name,r)});
+    if(!lkIsTpl(lg)&&!lkTpl())(lkRegInbox()||[]).forEach(r=>{if(r&&!lkIsHostPerson(r.id,r.name))add(r.id,r.name,r)});
   }catch(e){}
   return [...by.values()].filter(a=>!lkIsHostPerson(a.id,a.name)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
 }
@@ -1068,13 +1128,17 @@ function lkRegisterView(){
   const qrUrl=lkRegisterUrl();
   const regCount=lkKnownRegistrants(lg).length;
   const leagueFull=regCount>=LK_REG_CAP;
-  appEl.innerHTML=`<div class="card" id="lkregpage"><span class="kicker">Lingkana League</span>
-    <h1>Register for the Lingkana League</h1>
+  const evName=lg&&lg.name||LK_NAME;
+  const evVenue=lkIsTpl(lg)?((lg.tpl&&lg.tpl.venue)||''):LK_VENUE;
+  const evHours=lkIsTpl(lg)?((lg.tpl&&lg.tpl.time)||''):LK_HOURS;
+  const capNote=lkIsTpl(lg)?'Anyone with this link can register. Already registered? Use your name and PIN. Print the QR for walk-ins at the venue.':'Anyone with this link can register, up to 52 archers. Already registered? Use your name and PIN. Print the QR for walk-ins at the venue.';
+  appEl.innerHTML=`<div class="card" id="lkregpage"><span class="kicker">${h(evName)}</span>
+    <h1>Register for the ${h(evName)}</h1>
     ${okMsg?`<p class="lk-ok" id="lkregok" role="status">${h(okMsg)}</p>`:''}
-    <p class="small">${h(LK_VENUE)}</p>
-    <p class="small muted">${h(LK_HOURS)}</p>
+    <p class="small">${h(evVenue)}</p>
+    <p class="small muted">${h(evHours)}</p>
     <p>Sign up for each night you are shooting. Already registered? Pick the night and use your name and PIN. New here? Fill in New archer once and set your PIN.</p>
-    ${leagueFull?'<p id="lkregfull">This league already has 52 archers. Registration is closed.</p>':'<p class="small muted">Anyone with this link can register, up to 52 archers. Already registered? Use your name and PIN. Print the QR for walk-ins at the venue.</p>'}
+    ${leagueFull&&!lkIsTpl(lg)?'<p id="lkregfull">This league already has 52 archers. Registration is closed.</p>':'<p class="small muted">'+capNote+'</p>'}
     <div id="lknights" role="group" aria-label="Nights">
       <h2>1. Pick your night</h2>
       ${lkShootDates(lg).map((d,i)=>{const past=d<today;return`<label class="lk-tick"><input type="checkbox" name="lkregn" value="${h(d)}" ${d===def&&!past?'checked':''} ${past?'disabled':''}> Night ${i+1} · ${h(typeof lkFmtD==='function'?lkFmtD(d):d)}${past?' (done)':''}</label>`}).join('')}
@@ -1212,7 +1276,7 @@ function lkRegisterView(){
     }).catch(()=>fail('Could not sign up on this phone.'));
   };
   const back=appEl.querySelector('#lkregback');
-  if(back)back.onclick=()=>{window._lkRetPick=null;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}if(typeof lkFlowHome==='function')lkFlowHome(LK_CODE);else if(typeof lkView==='function'&&lkGet())lkView(LK_CODE);else if(typeof nav==='function')nav('lab_leagues')};
+  if(back)back.onclick=()=>{window._lkRetPick=null;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}const code=(lkTpl()&&lkTpl().code)||LK_CODE;if(typeof lkFlowHome==='function')lkFlowHome(code);else if(typeof lkView==='function'&&lkGet())lkView(code);else if(typeof nav==='function')nav('lab_leagues')};
 }
 
 
@@ -1448,13 +1512,20 @@ function lkNightPaid(lg,w){
   return{w,date:k,paid:paid.length,due:expected.length,out:out.length,total:paid.length*LK_ENTRY_FEE,owed:out.length*LK_ENTRY_FEE,ids:paid,outstanding:out};
 }
 function lkPaidCount(lg){
-  let n=0;for(let w=1;w<=LK_NIGHTS;w++)n+=lkNightPaid(lg,w).paid;
+  const max=lkNights(lg)||LK_NIGHTS;
+  let n=0;for(let w=1;w<=max;w++)n+=lkNightPaid(lg,w).paid;
   return n;
 }
 function lkPot(lg){
-  const nights=[];for(let w=1;w<=LK_NIGHTS;w++)nights.push(lkNightPaid(lg,w));
-  const entries=nights.reduce((n,x)=>n+x.paid,0), pot=entries*LK_ENTRY_FEE, owed=nights.reduce((n,x)=>n+x.owed,0);
-  return {entries,pot,owed,nights,first:Math.round(pot*LK_SPLIT[0]),second:Math.round(pot*LK_SPLIT[1]),third:Math.round(pot*LK_SPLIT[2]),currency:'AUD',whole:true};
+  if(lkIsTpl(lg)&&typeof lgTplPot==='function'){
+    const p=lgTplPot(lg);
+    return {entries:p.entries,pot:p.pot,owed:p.owed||0,nights:p.nights||[],fee:p.fee||0,first:p.first,second:p.second,third:p.third,currency:'AUD',whole:true};
+  }
+  const max=lkNights(lg)||LK_NIGHTS;
+  const fee=lkIsTpl(lg)?((typeof lgTplFee==='function'&&lgTplFee(lg))||0):LK_ENTRY_FEE;
+  const nights=[];for(let w=1;w<=max;w++)nights.push(lkNightPaid(lg,w));
+  const entries=nights.reduce((n,x)=>n+x.paid,0), pot=entries*fee, owed=nights.reduce((n,x)=>n+x.owed,0);
+  return {entries,pot,owed,nights,fee,first:Math.round(pot*LK_SPLIT[0]),second:Math.round(pot*LK_SPLIT[1]),third:Math.round(pot*LK_SPLIT[2]),currency:'AUD',whole:true};
 }
 function lkPaidAuthority(){
   if(typeof lkCoHostOn==='function'&&lkCoHostOn())return 'nate';
@@ -1465,6 +1536,7 @@ function lkPaidAuthority(){
 }
 function lkPublishPaid(lg){
   lg=lg||(typeof lkEnsure==='function'?lkEnsure():null);
+  if(lkIsTpl(lg)||lkTpl()){if(typeof lgTick==='function')lgTick(true);return Promise.resolve(true)}
   const who=lkPaidAuthority();
   if(!lg||!who||typeof h2hPost!=='function'||typeof lgTopic!=='function')return Promise.resolve(false);
   return h2hPost(lgTopic(lg.code),{k:'ls',code:lg.code,by:who,cohost:who==='nate'?'nate':'',host:lg.host||LK_HOST,format:'lingkana',paid:lg.paid||{},paidt:lg.paidt||Date.now(),drop:lg.drop||{},fresh:lg.fresh||0,t:Date.now(),part:1,np:1});
@@ -1506,9 +1578,11 @@ async function lkSyncOnce(){
   return ch;
 }
 function lkSyncStart(){
+  if(lkTpl()){if(typeof lgTick==='function')lgTick(true);return}
   if(window._lkSyncTimer)return;
   window._lkSyncTimer=setInterval(()=>{
     if(document.hidden)return;
+    if(lkTpl()){if(typeof lgTick==='function')lgTick(true);return}
     const on=document.getElementById('lkregpage')||document.getElementById('lkloginpage')||document.getElementById('lkpaidlist')||document.getElementById('lkhome')||document.getElementById('lkassigned')||document.getElementById('lkresults')||document.body.classList.contains('lk-flow');
     if(on)lkSyncOnce();
   },10000);
@@ -1517,10 +1591,16 @@ function lkSetPaid(id,night,on){
   const lg=lkEnsure();if(!lg)return 'The league is not on this phone yet.';
   if(!lkCanHost(lg))return 'Only the host can tick who paid.';
   const who=String(id||'');if(!who)return 'Pick an archer.';
-  const k=LK_DATES.includes(night)?night:lkNightKey(lg,night);
-  if(!k||!LK_DATES.includes(k))return 'Pick a shoot night.';
+  const dates=lkIsTpl(lg)?(lg.weeks||[]).filter(Boolean):LK_DATES;
+  const k=dates.includes(night)?night:lkNightKey(lg,night);
+  if(!k||!dates.includes(k))return 'Pick a shoot night.';
   lg.paid=lg.paid||{};lg.paid[k]=lg.paid[k]||{};
   if(on)lg.paid[k][who]=1;else delete lg.paid[k][who];
+  if(lkIsTpl(lg)){
+    const w=(lg.weeks||[]).indexOf(k)+1||+night||1;
+    lg.pd=lg.pd||{};lg.pd[who]=lg.pd[who]||{};
+    if(on)lg.pd[who][w]=1;else delete lg.pd[who][w];
+  }
   lg.paidt=Date.now();lg.dirty=1;if(typeof save==='function')save();
   try{lkPublishPaid(lg)}catch(e){}
   return '';
@@ -1547,14 +1627,14 @@ function lkPotHTML(lg){
   const nightRows=p.nights.map(n=>`<tr data-lkpn="${n.w}"${n.w===w?' class="on"':''}><td>N${n.w}</td><td>${h(lkFmtD(n.date))}</td><td>${n.paid}</td><td>$${n.total}</td><td>${n.out?('$'+n.owed):'—'}</td></tr>`).join('');
   return`<div class="card" id="lkpot"><span class="kicker">Club pot · display only</span>
     <h3>$${p.pot} in the pot</h3>
-    <p class="small">${p.entries} paid ${p.entries==1?'entry':'entries'} × $${LK_ENTRY_FEE}. ScoreTool does not take this payment.</p>
+    <p class="small">${p.entries} paid ${p.entries==1?'entry':'entries'} × $${p.fee||LK_ENTRY_FEE}. ScoreTool does not take this payment.</p>
     <p>Live split 60 / 30 / 10: <b>$${p.first}</b> / <b>$${p.second}</b> / <b>$${p.third}</b> (whole Australian dollars — these pots always divide evenly).</p>
     ${p.owed?`<p class="small">Outstanding: <b>$${p.owed}</b> still unticked across the season.</p>`:''}
-    <p class="small muted">The $${LK_RANGE_FEE} range fee is paid to the venue and is not in this pot. Night 7 also puts $${LK_ENTRY_FEE} into the pot.</p>
+    ${lkIsTpl(lg)?'':`<p class="small muted">The $${LK_RANGE_FEE} range fee is paid to the venue and is not in this pot. Night 7 also puts $${LK_ENTRY_FEE} into the pot.</p>`}
     <div class="lg-wrap"><table class="ad-tab" id="lkpotnights"><thead><tr><th></th><th>Night</th><th>Paid</th><th>Total</th><th>Outstanding</th></tr></thead><tbody>${nightRows}</tbody></table></div>
     <label for="lkpotnight" style="margin-top:8px">Tick who paid on</label>
-    <select id="lkpotnight">${LK_DATES.slice(0,6).map((d,i)=>`<option value="${i+1}" ${i+1===Math.min(w,6)?'selected':''}>${h(lkFmtD(d).replace(/,?\s*\d{4}/,''))}</option>`).join('')}</select>
-    <p class="small muted">$${LK_ENTRY_FEE} each. A no-show is not charged until you tick them.${host?' <span class="lk-key lk-key-reg"></span> Blue = registered for this night, not paid yet.':''}</p>
+    <select id="lkpotnight">${(lkIsTpl(lg)?(lg.weeks||[]).filter(Boolean):LK_DATES.slice(0,6)).map((d,i)=>`<option value="${i+1}" ${i+1===(lkIsTpl(lg)?w:Math.min(w,6))?'selected':''}>${h(lkFmtD(d).replace(/,?\s*\d{4}/,''))}</option>`).join('')}</select>
+    <p class="small muted">$${p.fee||LK_ENTRY_FEE} each. A no-show is not charged until you tick them.${host?' <span class="lk-key lk-key-reg"></span> Blue = registered for this night, not paid yet.':''}</p>
     <div id="lkpaidlist">${rows}</div>
     </div>`;
 }
@@ -1787,7 +1867,19 @@ function lkMarkAuth(lg){
   window._lkAuthed=lg.code;
   try{sessionStorage.setItem(LK_PW_SESSION,lg.code)}catch(e){}
 }
-async function lkSetPassword(){
+async function lkSetPassword(pw){
+  const tlg=lkTpl();
+  if(tlg){
+    const me=typeof h2hMe==='function'?h2hMe():'';
+    if(!me||tlg.host!==me)return 'Only the admin can set the scoring passcode.';
+    pw=String(pw==null?'':pw);
+    if(pw.length<4)return 'Use at least 4 characters.';
+    if(typeof lkHashPw!=='function'||typeof lkPinSalt!=='function')return 'Could not save.';
+    const salt=lkPinSalt();
+    tlg.pwSalt=salt;tlg.pwHash=await lkHashPw(pw,salt);tlg.dirty=1;
+    if(typeof save==='function')save();if(typeof lgTick==='function')lgTick(true);
+    return '';
+  }
   return 'The scoring passcode is fixed for this league.';
 }
 async function lkPassOk(pw){
@@ -1803,6 +1895,15 @@ async function lkPassOk(pw){
 }
 async function lkUnlock(pw){
   const lg=lkEnsure();if(!lg)return 'The league is not on this phone yet.';
+  if(lkIsTpl(lg)){
+    const me=typeof h2hMe==='function'?h2hMe():'';
+    if(me&&lg.host===me){lkMarkAuth(lg);return ''}
+    if(!lg.pwHash)return 'The admin has not set a scoring passcode yet.';
+    if(typeof lkHashPw!=='function')return 'Could not check the passcode.';
+    const hsh=await lkHashPw(String(pw||''),lg.pwSalt||'');
+    if(hsh!==lg.pwHash)return 'That passcode is not right.';
+    lkMarkAuth(lg);return '';
+  }
   if(!(await lkPassOk(pw)))return 'That passcode is not right.';
   lkMarkAuth(lg);return '';
 }
@@ -1887,8 +1988,9 @@ function lkResultsView(w){
      paints immediately from whatever is already on this phone. */
   if(typeof lkSyncStart==='function')lkSyncStart();
   if(typeof lkSyncOnce==='function')lkSyncOnce();
-  const n=+w||lkResNightFromHash()||Math.min(6,typeof lgWeek==='function'?lgWeek(lg):1);
-  const night=n>=1&&n<=6?n:1;
+  const maxN=lkNights(lg)||6;
+  const n=+w||(!lkIsTpl(lg)&&lkResNightFromHash())||Math.min(maxN,typeof lgWeek==='function'?lgWeek(lg):1);
+  const night=n>=1&&n<=maxN?n:1;
   window._lkResNight=night;
   const mtab=window._lkResTab==='ladder'?'ladder':'scores';
   const scores=lkNightScores(lg,night);
@@ -1901,7 +2003,7 @@ function lkResultsView(w){
     return main+detail;
   }).join('')||'<tr><td colspan="5">No scores this night.</td></tr>';
   const standRows=stand.map(r=>`<tr><td>${r.tie?'=':''}${r.rk}</td><td>${h(r.nm)}</td>${r.W.map(c=>`<td>${c?c.s:'—'}</td>`).join('')}<td>${r.t}</td><td>${r.x}</td><td>${r.tens||0}</td></tr>`).join('')||'<tr><td colspan="11">No standings yet.</td></tr>';
-  const nightTabs=[1,2,3,4,5,6].map(k=>`<button type="button" class="lk-known-btn${k===night?' on':''}" data-lknight="${k}" aria-pressed="${k===night}">N${k}</button>`).join('');
+  const nightTabs=Array.from({length:maxN},(_,i)=>i+1).map(k=>`<button type="button" class="lk-known-btn${k===night?' on':''}" data-lknight="${k}" aria-pressed="${k===night}">N${k}</button>`).join('');
   /* A results link gets shared well beyond the invited group (it's meant to), so only send someone
      back into the league home - which offers Login/Register - if this device already belongs here
      (registered, logged in before, or host/co-host). Anyone else looking from a forwarded link stays
@@ -1916,8 +2018,8 @@ function lkResultsView(w){
     </div>
     <span class="kicker">Results · Night ${night}</span>
     <h1>${h(lg.name)}</h1>
-    <p class="small">${h(d)} · ${h(LK_VENUE)}</p>
-    <p class="small muted">Lancaster 660 · triangular 40 cm 3-spot · values only. The app does not post these results itself.</p>
+    <p class="small">${h(d)}${lkIsTpl(lg)?(((lg.tpl&&lg.tpl.venue)&&(' · '+h(lg.tpl.venue)))||''):(' · '+h(LK_VENUE))}</p>
+    <p class="small muted">${lkIsTpl(lg)?h(((typeof lgF==='function'&&lgF(lg)&&lgF(lg).sh)||lg.name||'')+' · values only. The app does not post these results itself.'):'Lancaster 660 · triangular 40 cm 3-spot · values only. The app does not post these results itself.'}</p>
     <div class="lk-maintabs" role="tablist" aria-label="Review Scoresheets">
       <button type="button" class="lk-known-btn${mtab==='scores'?' on':''}" data-lkmtab="scores" aria-pressed="${mtab==='scores'}">Latest scores</button>
       <button type="button" class="lk-known-btn${mtab==='ladder'?' on':''}" data-lkmtab="ladder" aria-pressed="${mtab==='ladder'}">League Ladder</button>
@@ -1985,7 +2087,7 @@ function lkPotView(){
     <span class="kicker">Prize Pot</span>
     <h1>🏆 $${p.pot} in the pot</h1>
     <p>Live split 60 / 30 / 10: <b>$${p.first}</b> / <b>$${p.second}</b> / <b>$${p.third}</b>.</p>
-    <p class="small muted">The $${LK_RANGE_FEE} range fee is not in this pot. Night 7 also puts $${LK_ENTRY_FEE} into the pot.</p>
+    ${lkIsTpl(lg)?'':`<p class="small muted">The $${LK_RANGE_FEE} range fee is not in this pot. Night 7 also puts $${LK_ENTRY_FEE} into the pot.</p>`}
     <table id="lkpotviewtab"><thead><tr><th>Night</th><th>Paid</th><th>Total</th><th>Outstanding</th></tr></thead><tbody>${potRows}</tbody></table>
   </div>`;
   if($('#lkpotback'))$('#lkpotback').onclick=()=>lkPotBack(lg.code);

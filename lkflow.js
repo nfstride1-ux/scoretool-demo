@@ -197,7 +197,8 @@
     return Object.keys(m).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(t=>({t,rows:m[t]}));
   }
   function nightOf(lg){
-    const max=isOnion()?6:((typeof LK_NIGHTS==='number'&&LK_NIGHTS)||7);
+    const tlg=tplLg();
+    const max=tlg?(typeof lgWN0==='function'?lgWN0(tlg):(tlg.tpl&&tlg.tpl.n)||6):isOnion()?6:((typeof LK_NIGHTS==='number'&&LK_NIGHTS)||7);
     const w=+(window._lkFlowNight||0);
     if(w>=1&&w<=max)return w;
     const cur=(typeof lgWeek==='function'?lgWeek(lg):1)||1;
@@ -207,16 +208,43 @@
 
 
   function evCode(code){
+    if(isTplFlow())return window._lkCtx;
     return (typeof LK_CODE==='string'&&LK_CODE)||'LINGKN26';
   }
   /* 25 Nov 2026: the old second league is removed; every event here is Lingkana. */
   function isOnion(){return false}
-  function setEv(code){window._lkEvent=evCode(code);return window._lkEvent}
+  /* A user-made template league opened from ScoreTool. Not Lingkana: Lingkana code, data and
+     passcode are never used as the current event while this is set. */
+  function isTplFlow(){
+    const c=window._lkCtx;
+    if(!c)return false;
+    if(c===(typeof LK_CODE==='string'&&LK_CODE)||c==='LINGKN26')return false;
+    const lg=typeof lgGet==='function'&&lgGet(c);
+    return !!(lg&&lg.tpl&&(typeof lkIs!='function'||!lkIs(lg)));
+  }
+  function tplLg(){return isTplFlow()?lgGet(window._lkCtx):null}
+  function setEv(code){
+    if(code&&typeof lgGet==='function'){
+      const lg=lgGet(code);
+      if(lg&&lg.tpl&&(typeof lkIs!='function'||!lkIs(lg))){window._lkCtx=lg.code;window._lkEvent=lg.code;return lg.code}
+    }
+    window._lkCtx=null;
+    window._lkEvent=(typeof LK_CODE==='string'&&LK_CODE)||'LINGKN26';
+    return window._lkEvent;
+  }
   function evName(code){
+    const t=tplLg();if(t)return t.name||'League';
     return (typeof LK_NAME==='string'&&LK_NAME)||'Lingkana League';
   }
   function backToList(){
-    window._lkEvent=null;
+    const tpl=isTplFlow();
+    window._lkEvent=null;window._lkCtx=null;
+    if(tpl){
+      hideChrome(false);window._lkFlow=false;window._lgv=null;
+      if(typeof nav==='function')nav((typeof view!=='undefined'&&view==='lab_leagues')?'lab_leagues':'score');
+      else if(typeof score==='function')score();
+      return;
+    }
     if(shouldBoot()){list();return}
     hideChrome(false);
     window._lkFlow=false;
@@ -236,12 +264,13 @@
     }catch(e){}
     hideChrome(false);
     window._lkFlow=false;
+    window._lkCtx=null;
     if(typeof nav==='function')nav('home');
     else if(typeof render==='function')render();
   }
   function activeSession(){
     if(isOnion())return null;
-    const lg=typeof lkEnsure==='function'?lkEnsure():null;
+    const lg=eventLg();
     if(!lg||(typeof lkAuthed==='function'&&!lkAuthed(lg)))return null;
     const id=myId();
     if(!id)return null;
@@ -308,21 +337,30 @@
     window._lkLeftHome=0;
     window._lkNamesOpen=0;
     setEv(code);
-    if(isOnion()){if(typeof lgSeed==='function')lgSeed()}
-    else if(typeof lkEnsure==='function')lkEnsure();
+    const tpl=isTplFlow();
+    if(!tpl){
+      if(isOnion()){if(typeof lgSeed==='function')lgSeed()}
+      else if(typeof lkEnsure==='function')lkEnsure();
+    }
     hideChrome(true);
-    if(!isOnion()&&typeof lkSyncStart==='function')lkSyncStart();
+    if(!tpl&&!isOnion()&&typeof lkSyncStart==='function')lkSyncStart();
     const el=appEl();if(!el)return;
     const onion=isOnion();
     const sess=!onion&&activeSession();
-    const logo='img/lingkana-logo.png';
-    const alt='Lingkana Indoor Archery';
-    const lgp=!onion&&typeof lkGet==='function'?lkGet():null;
+    const tlg=tpl?tplLg():null;
+    const tb=tlg&&tlg.tpl&&tlg.tpl.bn||{};
+    const logo=tpl?(tb.img||''):'img/lingkana-logo.png';
+    const alt=tpl?(tlg&&tlg.name)||evName():'Lingkana Indoor Archery';
+    const brandClass=tpl?'tpl':(onion?'onion':'lingkana');
+    const cmap={royal:'#1d4ed8',neon:'#0b5fff',night:'#0b1a3a'};
+    const bg=tb.c?(cmap[tb.c]||(/^#[0-9a-fA-F]{6}$/.test(tb.c)?tb.c:'#0b1a3a')):'#0b1a3a';
+    const brandStyle=tpl&&!logo?` style="background:${bg}"`:'';
+    const lgp=tpl?tlg:(!onion&&typeof lkGet==='function'?lkGet():null);
     const pot=lgp&&typeof lkPot==='function'?lkPot(lgp):null;
     el.innerHTML=`<div class="lkf" id="lkhome" data-ev="${esc(evCode())}">
       <div class="lk-evhome">
-        <div class="lk-evbrand ${onion?'onion':'lingkana'}">
-          <img src="${logo}" alt="${esc(alt)}">
+        <div class="lk-evbrand ${brandClass}"${brandStyle}>
+          ${logo?`<img src="${esc(logo)}" alt="${esc(alt)}">`:''}
           <p class="lk-evname">${esc(evName())}</p>
         </div>
         ${pot?`<button type="button" class="lk-potbanner" id="lkpotbanner"><span class="lk-potbanner-shine"></span><span class="lk-potbanner-icon">🏆</span><span class="lk-potbanner-text"><span class="lk-potbanner-label">Prize Pot</span><span class="lk-potbanner-amt">$${pot.pot}</span></span></button>`:''}
@@ -360,11 +398,11 @@
   async function lkFullLogin(){
     if(typeof lkSyncStart==='function')lkSyncStart();
     if(typeof lkSyncOnce==='function'){try{await lkSyncOnce()}catch(e){}}
-    const lg=typeof lkEnsure==='function'?lkEnsure():null;
+    const lg=eventLg();
     hideChrome(true);
     const el=appEl();if(!el)return;
     let w=nightOf(lg||{});
-    if(w>6)w=1;
+    if(!isTplFlow()&&w>6)w=1;
     const ev=lg?lg.name:(typeof LK_NAME==='string'?LK_NAME:'Lingkana League');
     const rows=(nightSignups(lg,w)||[]).filter(r=>r&&r.id);
     const seen=new Set();
@@ -375,7 +413,7 @@
       seen.add(id);
       names.push({id,name:r.name||((typeof lgName==='function'&&lgName(r.id))||id)});
     });
-    if(typeof lkIsCoHostName!=='function'||!names.some(n=>lkIsCoHostName(n.name))){
+    if(!isTplFlow()&&(typeof lkIsCoHostName!=='function'||!names.some(n=>lkIsCoHostName(n.name)))){
       names.push({id:(typeof LK_COHOST_ID==='string'&&LK_COHOST_ID)||'lkhost:nate', name:(typeof LK_COHOST_NAME==='string'&&LK_COHOST_NAME)||'Nate Evans'});
     }
     const suggested=window._lkSuggestPick||null;
@@ -425,7 +463,7 @@
     el.innerHTML=`<div class="lkf" id="lkloginpage">
       <h1>Login</h1>
       <label for="lkevent">Select Event</label>
-      <select id="lkevent"><option value="${esc(typeof LK_CODE==='string'?LK_CODE:'LINGKN26')}" selected>${esc(ev)}</option></select>
+      <select id="lkevent"><option value="${esc(evCode())}" selected>${esc(ev)}</option></select>
       <label for="lknight">Shoot night</label>
       <select id="lknight">${nightChoices(lg,w)}</select>
       <div id="lkcred">
@@ -653,16 +691,16 @@
   async function login(){
     if(typeof lkSyncStart==='function')lkSyncStart();
     if(typeof lkSyncOnce==='function'){try{await lkSyncOnce()}catch(e){}}
-    const lg=typeof lkEnsure==='function'?lkEnsure():null;
+    const lg=eventLg();
     hideChrome(true);
     const el=appEl();if(!el)return;
     let w=nightOf(lg||{});
-    if(w>6)w=1;
+    if(!isTplFlow()&&w>6)w=1;
     const ev=lg?lg.name:(typeof LK_NAME==='string'?LK_NAME:'Lingkana League');
     el.innerHTML=`<div class="lkf" id="lkliteloginpage">
       <h1>Score tonight</h1>
       <label for="lkevent">Select Event</label>
-      <select id="lkevent"><option value="${esc(typeof LK_CODE==='string'?LK_CODE:'LINGKN26')}" selected>${esc(ev)}</option></select>
+      <select id="lkevent"><option value="${esc(evCode())}" selected>${esc(ev)}</option></select>
       <label for="lknight">Shoot night</label>
       <select id="lknight">${nightChoices(lg,w)}</select>
       <label for="lkscorer">Your name (optional, shown to the group)</label>
@@ -712,8 +750,10 @@
         people.push({id:id||null,name:n});
       };
       if(typeof lkKnownRegistrants==='function')(lkKnownRegistrants(lg)||[]).forEach(a=>add(a.id,a.name));
-      add((typeof LK_HOST_REG_ID==='string'&&LK_HOST_REG_ID)||'lkhost:nathe',(typeof LK_HOST_REG_NAME==='string'&&LK_HOST_REG_NAME)||'Nathaniel Stride');
-      add((typeof LK_COHOST_ID==='string'&&LK_COHOST_ID)||'lkhost:nate',(typeof LK_COHOST_NAME==='string'&&LK_COHOST_NAME)||'Nate Evans');
+      if(!isTplFlow()){
+        add((typeof LK_HOST_REG_ID==='string'&&LK_HOST_REG_ID)||'lkhost:nathe',(typeof LK_HOST_REG_NAME==='string'&&LK_HOST_REG_NAME)||'Nathaniel Stride');
+        add((typeof LK_COHOST_ID==='string'&&LK_COHOST_ID)||'lkhost:nate',(typeof LK_COHOST_NAME==='string'&&LK_COHOST_NAME)||'Nate Evans');
+      }
       (nightSignups(lg,w)||[]).forEach(r=>{if(r)add(r.id,r.name||((typeof lgName==='function'&&lgName(r.id))||''))});
       const draw=()=>{
         const names=people.map(a=>a.name);
@@ -742,7 +782,7 @@
   }
 
   function hostPw(){
-    const lg=typeof lkEnsure==='function'?lkEnsure():null;
+    const lg=eventLg();
     if(!lg||typeof lkCanHost!=='function'||!lkCanHost(lg)){login();return}
     hideChrome(true);
     const el=appEl();if(!el)return;
@@ -767,7 +807,15 @@
 
 
   const LK_TARGETS=13; /* Lingkana: 13 shooting lanes. */
+  function laneCount(lg){
+    if(isTplFlow()||(lg&&lg.tpl&&(typeof lkIs!='function'||!lkIs(lg)))){
+      const n=+((lg&&lg.tpl&&lg.tpl.lanes)||8)||8;
+      return Math.max(1,Math.min(60,n));
+    }
+    return LK_TARGETS;
+  }
   function eventLg(){
+    const t=tplLg();if(t)return t;
     if(isOnion()){
       if(typeof lgSeed==='function')lgSeed();
       return (typeof lgGet==='function'&&lgGet(evCode()))||null;
@@ -775,7 +823,10 @@
     return (typeof lkEnsure==='function'&&lkEnsure())||null;
   }
   function nightKey(lg,w){
-    if(isOnion())return String(w);
+    if(isTplFlow()||isOnion()){
+      if(typeof lkNightKey==='function'){const k=lkNightKey(lg,w);if(k)return k}
+      return ((lg&&lg.weeks)||[])[(w||1)-1]||String(w);
+    }
     return (typeof lkNightKey==='function'&&lkNightKey(lg,w))||((typeof LK_DATES!=='undefined'&&LK_DATES[(w||1)-1])||'');
   }
   function nightSignups(lg,w){
@@ -784,6 +835,14 @@
     return signups(lg,w);
   }
   function nightChoices(lg,w){
+    if(isTplFlow()){
+      const n=(typeof lgWN0==='function'?lgWN0(lg):(lg&&lg.tpl&&lg.tpl.n)||((lg&&lg.weeks)||[]).length)||6;
+      return Array.from({length:n},(_,i)=>{
+        const d=(lg&&lg.weeks&&lg.weeks[i])||'';
+        const when=d&&typeof lkFmtD==='function'?lkFmtD(d).replace(/,?\s*\d{4}/,''):(d||('Night '+(i+1)));
+        return`<option value="${i+1}" ${i+1===w?'selected':''}>${esc(when)}</option>`;
+      }).join('');
+    }
     if(isOnion()){
       return [1,2,3,4,5,6].map(n=>{
         const d=(lg&&lg.weeks&&lg.weeks[n-1])||'';
@@ -799,14 +858,15 @@
   function archerTarget(lg,w,id){
     const rec=(nightSignups(lg,w)||[]).find(r=>r&&r.id===id);
     const t=rec&&rec.target!=null?+rec.target:0;
-    if(t>=1&&t<=LK_TARGETS)return t;
+    const lanes=laneCount(lg);
+    if(t>=1&&t<=lanes)return t;
     if(!isOnion()){
       const G=((((lg||{}).grp)||{})[w]||{}).g||[];
       for(let i=0;i<G.length;i++){
         if((G[i]||[]).includes(id)){
           /* Prefer an explicit target stored on the group when present; otherwise this is only a scoring group, not a lane. */
           const gt=G[i]&&G[i]._target;
-          if(gt>=1&&gt<=LK_TARGETS)return +gt;
+          if(gt>=1&&gt<=lanes)return +gt;
         }
       }
     }
@@ -838,9 +898,10 @@
     window._lgAct=ids[0];
     window._lgHold=null;
     window._lkFlowNight=+w;
-    if(isOnion()){
-      /* lgView scores the current week (lgWeek). With no week dates set, cw is what that uses. Do not change 300 scoring. */
+    if(isOnion()||isTplFlow()||(lg&&lg.tpl&&(typeof lkIs!='function'||!lkIs(lg)))){
+      /* Template leagues keep the saved stay-until-Next Score Sheet rule in league.js. */
       if(!((lg.weeks||[]).filter(Boolean).length))lg.cw=+w;
+      window._lgScoreMode='entry';window._lgtInner=1;
       hideChrome(false);
       window._lkFlow=false;
       if(typeof lgView==='function')lgView(lg.code);
@@ -907,7 +968,7 @@
       wireBack();return;
     }
     const already=typeof archerTarget==='function'?archerTarget(lg,w,id):0;
-    if(!(already>=1&&already<=LK_TARGETS)){
+    if(!(already>=1&&already<=laneCount(lg))){
       /* Not on a target yet tonight: pick a lane and who you are scoring with on it. */
       window._lkTarget=0;window._lkPicked=[];
       selectArchersOnion();
@@ -965,10 +1026,10 @@
     const nightSel=`<label for="lknight">Night</label><select id="lknight">${nightChoices(lg,w)}</select>`;
     const hostPwBtn=(!isOnion()&&typeof lkCanHost==='function'&&lkCanHost(lg))?`<button type="button" class="lk-host" id="lkhostpw">Host: change scoring password</button>`:'';
 
-    if(!(target>=1&&target<=LK_TARGETS)){
+    if(!(target>=1&&target<=laneCount(lg))){
       const counts={};
       rows.forEach(r=>{if(r.target)counts[r.target]=(counts[r.target]||0)+1});
-      const grid=Array.from({length:LK_TARGETS},(_,i)=>{
+      const grid=Array.from({length:laneCount(lg)},(_,i)=>{
         const n=i+1, c=counts[n]||0;
         return `<button type="button" class="lk-tbtn" data-lktgt="${n}" id="lktgt${n}">${n}${c?`<span class="lk-tcount">${c}</span>`:''}</button>`;
       }).join('');
@@ -1109,7 +1170,7 @@
 
 
   function regSearch(){
-    const lg=typeof lkEnsure==='function'?lkEnsure():null;
+    const lg=eventLg();
     hideChrome(true);
     const el=appEl();if(!el)return;
     const all=[];
@@ -1152,7 +1213,7 @@
   }
 
   function regDetail(){
-    const lg=typeof lkEnsure==='function'?lkEnsure():null;
+    const lg=eventLg();
     const pick=window._lkRegPick||{};
     hideChrome(true);
     const el=appEl();if(!el)return;
@@ -1210,7 +1271,7 @@
   }
 
   function regList(){
-    const lg=typeof lkEnsure==='function'?lkEnsure():null;
+    const lg=eventLg();
     hideChrome(true);
     const el=appEl();if(!el)return;
     const w=nightOf(lg||{});
@@ -1318,7 +1379,7 @@
     home();
   }
   function groupSheet(){
-    const lg=typeof lkEnsure==='function'?lkEnsure():null;
+    const lg=eventLg();
     if(!lg){home();return}
     if(needScoreLogin(lg))return;
     const w=nightOf(lg);
@@ -1382,7 +1443,7 @@
     });
   }
   function entryScreen(){
-    const lg=typeof lkEnsure==='function'?lkEnsure():null;
+    const lg=eventLg();
     if(!lg){home();return}
     if(needScoreLogin(lg))return;
     const w=nightOf(lg);
@@ -1502,7 +1563,7 @@
     groupSheet();
   }
   function scoreScreen(){
-    const lg=typeof lkEnsure==='function'?lkEnsure():null;
+    const lg=eventLg();
     if(!lg){home();return}
     if(needScoreLogin(lg))return;
     const w=nightOf(lg);
@@ -1516,14 +1577,14 @@
   async function review(){
     if(typeof lkSyncStart==='function')lkSyncStart();
     if(typeof lkSyncOnce==='function'){try{await lkSyncOnce()}catch(e){}}
-    const lg=typeof lkEnsure==='function'?lkEnsure():null;
+    const lg=eventLg();
     hideChrome(true);
     const w=nightOf(lg||{});
     if(typeof lkResultsView==='function'){
-      try{history.replaceState(null,'',location.pathname+location.search+'#lk-results&n='+w)}catch(e){}
+      if(!isTplFlow()){try{history.replaceState(null,'',location.pathname+location.search+'#lk-results&n='+w)}catch(e){}}
       lkResultsView(w);
       const back=$id('lkresback');
-      if(back)back.onclick=()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}home(evCode())};
+      if(back)back.onclick=()=>{if(!isTplFlow()){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}home(evCode())};
       return;
     }
     const el=appEl();if(!el)return;
@@ -1539,17 +1600,20 @@
 
   function regEntry(){
     hideChrome(true);
-    if(typeof lkSyncStart==='function')lkSyncStart();
-    if(typeof lkSyncOnce==='function')lkSyncOnce();
-    try{history.replaceState(null,'',location.pathname+location.search+(window.LK_REGISTER_HASH||(typeof LK_REGISTER_HASH==='string'&&LK_REGISTER_HASH)||'#lk-register'))}catch(e){}
+    const tpl=isTplFlow();
+    if(!tpl){
+      if(typeof lkSyncStart==='function')lkSyncStart();
+      if(typeof lkSyncOnce==='function')lkSyncOnce();
+      try{history.replaceState(null,'',location.pathname+location.search+(window.LK_REGISTER_HASH||(typeof LK_REGISTER_HASH==='string'&&LK_REGISTER_HASH)||'#lk-register'))}catch(e){}
+    }
     if(typeof lkRegisterView==='function')lkRegisterView();
     const back=document.getElementById('lkregback');
-    if(back)back.onclick=()=>{try{history.replaceState(null,'',location.pathname+location.search+(window.LK_HOME_HASH||'#lk-home'))}catch(e){}home(evCode())};
+    if(back)back.onclick=()=>{if(!tpl){try{history.replaceState(null,'',location.pathname+location.search+(window.LK_HOME_HASH||'#lk-home'))}catch(e){}}home(evCode())};
   }
 
   async function roster(){
     hideChrome(true);
-    const lg=typeof lkEnsure==='function'?lkEnsure():null;
+    const lg=eventLg();
     if(typeof lkSyncStart==='function')lkSyncStart();
     if(typeof lkSyncOnce==='function'){try{await lkSyncOnce()}catch(e){}}
     const el=appEl();if(!el)return;
@@ -1596,18 +1660,22 @@
     const el=appEl();if(!el)return;
     const title='About';
     const body=typeof lkRulesHTML==='function'?lkRulesHTML():'';
+    const extra=(isTplFlow()&&typeof window.lgTplAboutExtra==='function')?window.lgTplAboutExtra(tplLg()):'';
     el.innerHTML=`<div class="lkf lk-rules" id="lkrulespage">
       <h1>${esc(title)}</h1>
       ${body}
+      ${extra}
       ${bar(btn('lkruleback','Back','grey'),'')}
     </div>`;
     $id('lkruleback').onclick=()=>home(evCode());
+    if(typeof window.lgTplAboutBind==='function'&&isTplFlow())window.lgTplAboutBind(tplLg());
   }
 
   function enter(code){
-    if(typeof lkEnsure==='function')lkEnsure();
+    if(code)setEv(code);
+    if(!isTplFlow()&&typeof lkEnsure==='function')lkEnsure();
     hideChrome(true);
-    const lg=typeof lkGet==='function'?lkGet():null;
+    const lg=eventLg();
     if(scoringOk(lg))selectArchers();
     else login();
   }
@@ -1672,7 +1740,8 @@
   const origView=window.lkView;
   window.lkView=function(code){
     hideChrome(true);
-    if(typeof lkEnsure==='function'&&!isOnion(code))lkEnsure();
+    setEv(code);
+    if(!isTplFlow()&&typeof lkEnsure==='function'&&!isOnion(code))lkEnsure();
     enterFromApp(code);
   };
   if(typeof origView==='function')window._lkViewOld=origView;
@@ -1706,3 +1775,4 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,0));
   else setTimeout(boot,0);
 })();
+if(typeof window.lgTplInstallLkHooks==="function")window.lgTplInstallLkHooks();

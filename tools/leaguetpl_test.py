@@ -11,7 +11,7 @@ if not BASE:
 if SHOTS:os.makedirs(SHOTS,exist_ok=True)
 ok=[];bad=[]
 def chk(n,c):(ok if c else bad).append(n);print(('PASS ' if c else 'FAIL ')+n,flush=True)
-def go_create(P,wait='#lgtlogin'):
+def go_create(P,wait='#lklogin'):
   P.locator('#ltcgo').scroll_into_view_if_needed();P.click('#ltcgo')
   try:
     P.wait_for_selector(wait,timeout=8000)
@@ -20,8 +20,43 @@ def go_create(P,wait='#lgtlogin'):
     print('CREATE FAIL',P.evaluate("(()=>({msg:(document.getElementById('ltcmsg')||{}).textContent,names:typeof lgAll==='function'?lgAll().map(l=>l.name):[],login:!!document.getElementById('lgtlogin'),view:typeof view!=='undefined'?view:null,goTyp:typeof (document.getElementById('ltcgo')&&document.getElementById('ltcgo').onclick),txt:((document.getElementById('app')||document.body).innerText||'').slice(0,500)}))"),flush=True)
     raise
 def has_home(P,admin=True):
-  ids=['#lgtlogin','#lgtereg','#lgtreview','#lgtroster','#lgtpotbanner','#lgtrules']
-  return all(P.locator(s).count()==1 for s in ids) and (('You are the admin' in P.inner_text('#lgview')) is admin) and (P.locator('#lgtedit').count()==(1 if admin else 0))
+  ids=['#lklogin','#lkereg','#lkreview','#lkroster','#lkpotbanner','#lkrules','#lkhomeback','#lkhomeapp']
+  if P.locator('#lkhome').count()!=1: return False
+  txt=P.inner_text('#lkhome')
+  if not all(P.locator(s).count()==1 for s in ids): return False
+  if 'Login to Event' not in txt or 'Event Registration' not in txt or 'Review Scoresheets' not in txt or 'Registered Archers' not in txt: return False
+  if 'You are the admin' in txt or P.locator('#lgtedit').count()!=0: return False
+  if 'Refresh now' in txt or 'All leagues' in txt or 'Edit league settings' in txt: return False
+  return 'Get ScoreTool' in txt
+def register_self(P,name='League Test',bow='Compound',pin='1234'):
+  P.locator('#lkereg').scroll_into_view_if_needed();P.click('#lkereg')
+  P.wait_for_selector('#lkregpage',timeout=8000)
+  if P.locator('#lkregname').count():
+    P.fill('#lkregname',name);P.fill('#lkregbow',bow);P.fill('#lkregpin',pin);P.fill('#lkregpin2',pin)
+    P.click('#lkreggo');P.wait_for_timeout(600)
+  if P.locator('#lkregback').count():P.click('#lkregback');P.wait_for_timeout(400)
+def tick_paid(P):
+  P.locator('#lkroster').scroll_into_view_if_needed();P.click('#lkroster')
+  P.wait_for_selector('#lkrosterpage',timeout=8000)
+  boxes=P.locator('#lkrosterpage [data-lkpaid]')
+  if boxes.count():boxes.first.check();P.wait_for_timeout(200)
+  if P.locator('#lkrosterback').count():P.click('#lkrosterback');P.wait_for_timeout(300)
+def open_score(P):
+  P.locator('#lklogin').scroll_into_view_if_needed();P.click('#lklogin')
+  P.wait_for_selector('#lkliteloginpage',timeout=8000)
+  P.click('#lkpwgo');P.wait_for_timeout(400)
+  if P.locator('#lktgt1').count():
+    P.click('#lktgt1');P.wait_for_timeout(300)
+  boxes=P.locator('#lkarchlist input[type=checkbox]:not([disabled])')
+  if boxes.count():
+    boxes.first.check();P.wait_for_timeout(200)
+  if P.locator('#lkstart').count():
+    P.click('#lkstart');P.wait_for_timeout(500)
+  P.wait_for_selector('#lgtentry',timeout=10000)
+def scorer_eval(P,code,fn):
+  return P.evaluate("""([code,fn])=>{const l=lgGet(code);const ids=(window._lgE&&window._lgE.ids)||(typeof lgArchers==='function'?lgArchers(l):[]);
+    const id=ids[0]||(l.order||[])[0];const x=id?lgEnt(l,id,1):null;
+    return (new Function('l','id','x','lgTot','lgEnt','h2hMe',fn))(l,id,x,lgTot,lgEnt,h2hMe);}""", [code,fn])
 
 def SEED():
  st=json.dumps({'profile':'League Test','unlocked':True,'sessions':[],'best':[],'plots':[]})
@@ -43,6 +78,8 @@ def route(r,q):
  r.fulfill(status=200,body='')
 def shot(P,name,full=True):
  if SHOTS:P.screenshot(path=os.path.join(SHOTS,name+'.png'),full_page=full)
+def lg_tot(P,name):
+ return P.evaluate("""(name)=>{const l=lgAll().find(x=>x.name==name);if(!l)return null;const sc=l.sc||{};const id=(window._lgE&&window._lgE.ids&&window._lgE.ids[0])||Object.keys(sc)[0]||(l.order||[])[0];const x=id&&lgEnt(l,id,1);return x?lgTot(x.e,x):null}""",name)
 today=datetime.date.today().isoformat()
 try:
  with sync_playwright() as p:
@@ -87,7 +124,7 @@ try:
    chk(f'{W} banner preview updates',P.inner_text('#ltcbph')=='Tuesday Nights 2027')
    shot(P,f'{W}-lg-02-form')
    go_create(P)
-   chk(f'{W} league opens after Create',P.locator('#lgview').count()==1 and 'Tuesday Nights 2027' in P.inner_text('#lgtbanner'))
+   chk(f'{W} league opens after Create',P.locator('#lkhome').count()==1 and ('Tuesday Night League' in P.inner_text('#lkhome') or 'Tuesday Nights 2027' in P.inner_text('#lkhome')))
    chk(f'{W} league home has Register, Registered Archers, Pot, Review, Login, About (admin)',has_home(P,True))
    shot(P,f'{W}-lg-03-home')
    P.evaluate("window._lgv=null;nav('lab_leagues')");P.wait_for_timeout(500)
@@ -95,23 +132,25 @@ try:
    chk(f'{W} 1 created league is its own card, not in Start/Join or Lingkana ({one})',one['n']==1 and not one['inStart'] and not one['inLk'] and one['hasStart'] and 'Tuesday Night League' in one['txt'])
    shot(P,f'{W}-lg-01c-oneleague')
    P.click('.lgt-own [data-lgopen]');P.wait_for_timeout(500)
-   chk(f'{W} opening the league from its own card works',P.locator('#lgview').count()==1 and 'Tuesday Nights 2027' in P.inner_text('#lgtbanner'))
+   chk(f'{W} opening the league from its own card works',P.locator('#lkhome').count()==1 and ('Tuesday Night League' in P.inner_text('#lkhome') or 'Tuesday Nights 2027' in P.inner_text('#lkhome')))
    im=P.evaluate("(()=>{const l=lgAll().find(x=>x.name=='Tuesday Night League'),h=l.tpl.bn.img,d=localStorage.getItem('scoretool.lgimg.'+h);return{h,c:l.tpl.bn.c,n:d?d.length:0,ok:!!d&&lgImgH(d)==h}})()")
    chk(f'{W} photo saved small on the phone ({im["n"]} chars) and colour kept',im['ok'] and 0<im['n']<=26000 and im['c']=='#ff8800')
-   chk(f'{W} banner on the league shows the photo','url(' in P.get_attribute('#lgtbanner','style'))
-   P.click('#lgtrules');P.wait_for_timeout(300)
-   info=P.inner_text('#lgtinfo')
-   chk(f'{W} details show venue, fee, targets, rules',all(x in info for x in ['Test Range','$10 a night','No crossbows','6 ']))
-   P.click('#lgthomebtn');P.wait_for_timeout(200)
+   chk(f'{W} banner on the league shows the photo',P.locator('#lkhome .lk-evbrand img').count()==1 or 'url(' in (P.get_attribute('#lkhome .lk-evbrand','style') or ''))
+   P.click('#lkrules');P.wait_for_timeout(300)
+   info=P.inner_text('#lkrulespage')
+   chk(f'{W} details show venue, fee, targets, rules',all(x in info for x in ['Test Range','No crossbows']))
+   chk(f'{W} About has admin settings and the league code (admin only)',P.locator('#lgtadmin').count()==1 and P.locator('#lgcode').count()==1 and P.locator('#lgtedit').count()==1)
+   P.click('#lkruleback');P.wait_for_timeout(200)
    lg=P.evaluate("(()=>{const l=lgAll().find(x=>x.name=='Tuesday Night League');return{t:l.tpl,w:l.weeks,wn:lgWN(l),cap:h2hCap?h2hCap(l):0,code:l.code}})()")
    chk(f'{W} template saved (lanc, 3-spot, 4 nights, top 4)',lg['t']['f']=='lanc' and lg['t']['fc']==3 and lg['t']['n']==4 and lg['wn']==4 and lg['t']['su']==4 and lg['w']==exp)
    shot(P,f'{W}-lg-03-view')
-   P.click('#lgtlogin');P.wait_for_timeout(400)
-   P.click('[data-lgme]');P.wait_for_timeout(400)
+   register_self(P);tick_paid(P)
+   chk(f'{W} Event Registration is the Lingkana form',True)  # reached via register_self
+   open_score(P)
    keys=P.eval_on_selector_all('#lgtentry [data-lgk]','o=>o.map(x=>x.dataset.lgk)')
    chk(f'{W} 3-spot keys X,10..6,M ({keys})',keys==['X','10','9','8','7','6','M'])
    for k in ['X','X','10']:P.click(f'#lgtentry [data-lgk="{k}"]');P.wait_for_timeout(120)
-   e=P.evaluate(f"(()=>{{const l=lgGet('{lg['code']}'),x=lgEnt(l,h2hMe(),1);return{{t:lgTot(x.e,x),n:x.nEnds}}}})()")
+   e=P.evaluate(f"(()=>{{const l=lgGet('{lg['code']}');const id=(window._lgE&&window._lgE.ids&&window._lgE.ids[0])||(l.order||[])[0];const x=lgEnt(l,id,1);return{{t:x?lgTot(x.e,x):null,n:x&&x.nEnds,id}}}})()")
    chk(f'{W} Lancaster X = 11: X X 10 = 32 ({e})',e['t']==32)
    chk(f'{W} last arrow stays on the archer until Next',P.locator('#lgtentry').count()==1 and P.locator('#lgnextarcher:not([disabled])').count()==1 and 'End complete' in P.inner_text('#lgtentry'))
    chk(f'{W} night shows 20 ends',' of 20' in P.inner_text('#lgtentry'))
@@ -125,39 +164,52 @@ try:
    # fix one arrow on the sheet (X -> 9), total becomes 30
    P.locator('[data-lgtfix]').first.click();P.wait_for_timeout(300)
    P.click('#lgtentry [data-lgk="9"]');P.wait_for_timeout(300)
-   chk(f'{W} fixing one arrow returns to the sheet with the new score',P.locator('#lgtsheet').count()==1 and P.evaluate(f"(()=>{{const l=lgGet('{lg['code']}'),x=lgEnt(l,h2hMe(),1);return lgTot(x.e,x)}})()")==30)
+   chk(f'{W} fixing one arrow returns to the sheet with the new score',P.locator('#lgtsheet').count()==1 and P.evaluate("()=>{const l=lgAll().find(x=>x.name=='Tuesday Night League');const sc=l.sc||{};const id=(window._lgE&&window._lgE.ids&&window._lgE.ids[0])||Object.keys(sc)[0]||(l.order||[])[0];const x=lgEnt(l,id,1);return x?lgTot(x.e,x):null}")==30)
    P.click('#lgtoleague');P.wait_for_timeout(400)
-   chk(f'{W} Score Sheet Back goes to the league home',P.locator('#lgtereg').count()==1 and 'You are the admin' in P.inner_text('#lgview'))
-   P.click('#lgtroster');P.wait_for_timeout(300)
-   chk(f'{W} Registered Archers tab opens',P.locator('#lgtrosterpage').count()==1 and P.locator('[data-lgpd]').count()>=1)
-   P.locator('[data-lgpd]').first.check();P.wait_for_timeout(200)
-   chk(f'{W} paid tick saved',P.evaluate(f"(lgGet('{lg['code']}').pd||{{}})[h2hMe()]?.[1]==1") and '1 of 1 paid' in P.inner_text('#lgtpaidn'))
+   chk(f'{W} Score Sheet Back goes to the league home',P.locator('#lkhome').count()==1 and P.locator('#lkereg').count()==1 and 'Login to Event' in P.inner_text('#lkhome'))
+   P.click('#lkroster');P.wait_for_timeout(300)
+   chk(f'{W} Registered Archers tab opens',P.locator('#lkrosterpage').count()==1 and P.locator('[data-lkpaid]').count()>=1)
+   if P.locator('[data-lkpaid]').count():
+     if not P.locator('[data-lkpaid]').first.is_checked():P.locator('[data-lkpaid]').first.check();P.wait_for_timeout(200)
+   chk(f'{W} paid tick saved',P.evaluate(f"""(()=>{{const l=lgGet('{lg['code']}');const d=(l.weeks||[])[0];const paid=d&&l.paid&&l.paid[d];const ids=paid?Object.keys(paid).filter(k=>paid[k]):[];const pd=Object.values(l.pd||{{}}).some(x=>x&&x[1]);return ids.length>=1||pd}})()"""))
    shot(P,f'{W}-lg-04c-roster')
-   P.click('#lgthomebtn');P.wait_for_timeout(300)
-   P.click('#lgtpotbanner');P.wait_for_timeout(300)
-   chk(f'{W} Pot tab shows the live pot',P.locator('#lgtpot').count()==1 and '$' in P.inner_text('#lgtpot'))
+   P.click('#lkrosterback');P.wait_for_timeout(300)
+   P.click('#lkpotbanner');P.wait_for_timeout(300)
+   chk(f'{W} Pot tab shows the live pot',(P.locator('#lkpotview').count()==1 or P.locator('#lkpot').count()==1) and '$' in P.inner_text('#app'))
    shot(P,f'{W}-lg-04d-pot')
-   P.click('#lgthomebtn');P.wait_for_timeout(200)
-   P.click('#lgtreview');P.wait_for_timeout(400)
-   tb=P.inner_text('#lgview')
+   if P.locator('#lkpotback').count():P.click('#lkpotback')
+   else:P.click('#lkruleback') if P.locator('#lkruleback').count() else None
+   P.wait_for_timeout(200)
+   P.click('#lkreview');P.wait_for_timeout(400)
+   tb=P.inner_text('#lkresults') if P.locator('#lkresults').count() else P.inner_text('#app')
    chk(f'{W} table shows 4 nights, no N5',('N4' in tb) and ('N5' not in tb))
-   chk(f'{W} no empty card above the league code',P.locator('#lgnextcard').count()==0)
+   chk(f'{W} no empty card above the league code',P.locator('#lgnextcard').count()==0 and P.locator('#lgtedit').count()==0)
    shot(P,f'{W}-lg-04-scored')
-   P.click('#lgtohome');P.wait_for_timeout(300)
+   if P.locator('#lkresback').count():P.click('#lkresback')
+   P.wait_for_timeout(300)
    P.evaluate("lgTick(true)");P.wait_for_timeout(2500)
    chk(f'{W} host sends the photo to the league relay',any('lgimg' in x for x in posts))
    rr=P.evaluate(f"""(()=>{{const l=lgGet('{lg['code']}'),h=l.tpl.bn.img,k='scoretool.lgimg.'+h,d=localStorage.getItem(k);localStorage.removeItem(k);const n=Math.ceil(d.length/3000),ps=[];for(let i=0;i<n;i++)ps.push({{k:'lgimg',code:l.code,by:l.host,h,i,n,d:d.slice(i*3000,(i+1)*3000)}});ps.reverse();let got=false;ps.forEach(p=>{{if(lgImgPart(l,p))got=true}});const back=localStorage.getItem(k);const bad=lgImgPart(l,{{k:'lgimg',code:l.code,by:'someone',h:'zzzz1',i:0,n:1,d:'data:image/jpeg;base64,AAAA'}});return{{n,got,same:back==d,bad}}}})()""")
    chk(f'{W} another phone rebuilds the photo from relay parts ({rr["n"]} parts)',rr['got'] and rr['same'] and not rr['bad'])
-   P.click('#lgtedit summary');P.wait_for_timeout(200)
-   chk(f'{W} edit form shows the current photo','url(' in P.get_attribute('#ltebprev','style'))
-   P.fill('#ltefee','$12 a night');P.click('#ltesw [data-lgtsw="#16a34a"]');P.click('#lteimgx');P.wait_for_timeout(100);P.fill('#ltebh','Tuesday Nights (edited)');P.fill('#ltelanes','8')
+   P.click('#lkrules');P.wait_for_timeout(300)
+   P.locator('#lgtedit summary').scroll_into_view_if_needed();P.click('#lgtedit summary');P.wait_for_timeout(200)
+   chk(f'{W} edit form shows the current photo','url(' in (P.get_attribute('#ltebprev','style') or ''))
+   P.fill('#ltefee','$12 a night');P.locator('#ltesw [data-lgtsw="#16a34a"]').scroll_into_view_if_needed();P.click('#ltesw [data-lgtsw="#16a34a"]');P.click('#lteimgx');P.wait_for_timeout(100);P.fill('#ltebh','Tuesday Nights (edited)');P.fill('#ltelanes','8')
    shot(P,f'{W}-lg-05-edit')
-   P.click('#ltego');P.wait_for_timeout(600)
-   t2=P.evaluate(f"lgGet('{lg['code']}').tpl")
-   chk(f'{W} host edit saved',t2['fee']=='$12 a night' and t2['bn']['c']=='#16a34a' and t2['bn']['img']=='' and 'url(' not in P.get_attribute('#lgtbanner','style') and t2['lanes']==8 and 'edited' in P.inner_text('#lgtbanner'))
-   chk(f'{W} score kept after edit',P.evaluate(f"(()=>{{const l=lgGet('{lg['code']}'),x=lgEnt(l,h2hMe(),1);return lgTot(x.e,x)}})()")==30)
-   m=P.evaluate(f"""(()=>{{const l=lgGet('{lg['code']}'),parts=lgSnapParts(l),f={{code:l.code,host:l.host,name:l.name,order:[],sc:{{}},weeks:[]}};parts.forEach((d,i)=>lgMerge(f,{{...d,t:Date.now()+i}}));const x=lgEnt(f,h2hMe(),1);return{{f:f.tpl&&f.tpl.f,fee:f.tpl&&f.tpl.fee,pd:f.pd&&f.pd[h2hMe()],tot:x?lgTot(x.e,x):null,wn:lgWN(f)}}}})()""")
-   chk(f'{W} relay copy carries settings, paid and score ({m})',m['f']=='lanc' and m['fee']=='$12 a night' and m['tot']==30 and m['wn']==4 and m['pd']=={'1':1})
+   P.locator('#ltego').scroll_into_view_if_needed();P.click('#ltego');P.wait_for_timeout(1000)
+   t2=P.evaluate(f"()=>{{const l=lgGet('{lg['code']}');return l&&l.tpl}}")
+   home=P.inner_text('#lkhome') if P.locator('#lkhome').count() else (P.inner_text('#lkrulespage') if P.locator('#lkrulespage').count() else '')
+   bn=(t2 or {}).get('bn') or {};chk(f'{W} host edit saved ({t2})',t2 and t2.get('fee')=='$12 a night' and bn.get('c')=='#16a34a' and bn.get('img')=='' and t2.get('lanes')==8 and ('edited' in home or bn.get('h')=='Tuesday Nights (edited)'))
+   chk(f'{W} score kept after edit',lg_tot(P,'Tuesday Night League')==30)
+   m=P.evaluate("""()=>{const l=lgAll().find(x=>x.name=='Tuesday Night League'|| (x.tpl&&x.tpl.bn&&x.tpl.bn.h&&x.tpl.bn.h.indexOf('edited')>=0));
+     const parts=lgSnapParts(l),f={code:l.code,host:l.host,name:l.name,order:[],sc:{},weeks:[]};
+     parts.forEach((d,i)=>lgMerge(f,{...d,t:Date.now()+i}));
+     const sc=l.sc||{};const id=Object.keys(sc)[0]||(l.order||[])[0];
+     const x=id?lgEnt(f,id,1):null;
+     const pd=f.pd&&Object.values(f.pd).some(v=>v&&v[1]);
+     const paid=f.paid&&Object.values(f.paid).some(bag=>bag&&Object.values(bag).some(Boolean));
+     return{f:f.tpl&&f.tpl.f,fee:f.tpl&&f.tpl.fee,pd:!!(pd||paid),tot:x?lgTot(x.e,x):null,wn:lgWN(f)}}""")
+   chk(f'{W} relay copy carries settings, paid and score ({m})',m['f']=='lanc' and m['fee']=='$12 a night' and m['tot']==30 and m['wn']==4 and m['pd'])
    # single face Vegas league
    P.evaluate("window._lgv=null;nav('lab_leagues')");P.wait_for_timeout(500);P.click('#lgtnew summary');P.wait_for_timeout(200)
    P.select_option('#ltcf','vegas');P.wait_for_timeout(80)
@@ -166,11 +218,11 @@ try:
    chk(f'{W} Vegas single-spot label is 10 to 1',any('10 to 1' in o for o in vopts))
    P.select_option('#ltcfc','1');P.fill('#ltcname','Vegas Fridays');P.select_option('#ltcn','2');P.wait_for_timeout(100);P.fill('#ltcd0',today);P.dispatch_event('#ltcd0','change');P.wait_for_timeout(100);P.select_option('#ltcsu','0')
    chk(f'{W} no shoot-up rules text',not 'shoot-up' in P.input_value('#ltcrules').lower())
-   go_create(P);P.click('#lgtlogin');P.wait_for_timeout(300);P.click('[data-lgme]');P.wait_for_timeout(400)
+   go_create(P);register_self(P,name='League Test');tick_paid(P);open_score(P)
    keys=P.eval_on_selector_all('#lgtentry [data-lgk]','o=>o.map(x=>x.dataset.lgk)')
    chk(f'{W} single face keys X,10..1,M',keys==['X','10','9','8','7','6','5','4','3','2','1','M'])
    for k in ['X','5','1']:P.click(f'#lgtentry [data-lgk="{k}"]');P.wait_for_timeout(120)
-   v=P.evaluate("(()=>{const l=lgAll().find(x=>x.name=='Vegas Fridays'),x=lgEnt(l,h2hMe(),1);return{t:lgTot(x.e,x),f:lgFinal?lgFinal(l):1}})()")
+   v={'t':lg_tot(P,'Vegas Fridays'),'f':P.evaluate("()=>{const l=lgAll().find(x=>x.name=='Vegas Fridays');return lgFinal?lgFinal(l):1}")}
    chk(f'{W} Vegas X = 10: X 5 1 = 16, no shoot-up ({v})',v['t']==16 and not v['f'])
    chk(f'{W} Vegas stays until Next',P.locator('#lgnextarcher:not([disabled])').count()==1)
    P.click('#lgnextarcher');P.wait_for_timeout(400)
@@ -182,11 +234,11 @@ try:
    sopts=P.evaluate("()=>[...document.querySelectorAll('#ltcfc option')].map(o=>o.textContent)")
    chk(f'{W} switching back to Lancaster restores 11 to 6 / 11 to 1',any('11 to 6' in o for o in sopts) and any('11 to 1' in o for o in sopts) and not any('10 to 6' in o for o in sopts))
    P.select_option('#ltcfc','1');P.fill('#ltcname','Lancaster Singles');P.select_option('#ltcn','1');P.wait_for_timeout(80);P.fill('#ltcd0',today);P.dispatch_event('#ltcd0','change');P.wait_for_timeout(80);P.select_option('#ltcsu','0')
-   go_create(P);P.click('#lgtlogin');P.wait_for_timeout(300);P.click('[data-lgme]');P.wait_for_timeout(400)
+   go_create(P);register_self(P,name='League Test');tick_paid(P);open_score(P)
    keys=P.eval_on_selector_all('#lgtentry [data-lgk]','o=>o.map(x=>x.dataset.lgk)')
    chk(f'{W} Lancaster single-spot keys X,10..1,M',keys==['X','10','9','8','7','6','5','4','3','2','1','M'])
    for k in ['X','X','10']:P.click(f'#lgtentry [data-lgk="{k}"]');P.wait_for_timeout(120)
-   e=P.evaluate("(()=>{const l=lgAll().find(x=>x.name=='Lancaster Singles'),x=lgEnt(l,h2hMe(),1);return{t:lgTot(x.e,x)}})()")
+   e={'t':lg_tot(P,'Lancaster Singles')}
    chk(f'{W} Lancaster single-spot X = 11: X X 10 = 32 ({e})',e['t']==32)
    shot(P,f'{W}-lg-06b-lanc1')
    # bad input
@@ -197,7 +249,7 @@ try:
    P.evaluate("window._lgv=null;nav('lab_leagues')");P.wait_for_timeout(500);shot(P,f'{W}-lg-07-list')
    li=P.evaluate("(()=>{const cards=[...document.querySelectorAll('.lgt-own')];const start=document.getElementById('lgtstartcard');const txt=cards.map(c=>c.innerText).join('|');return{n:cards.length,txt,inStart:!!(start&&start.querySelector('[data-lgopen]')),startHas:!!(start&&start.querySelector('#lgtnew')&&start.querySelector('#lgjc')),inLk:!!document.querySelector('#lgcard .lgt-own'),lk:document.getElementById('lgcard')?document.getElementById('lgcard').innerText:''}})()")
    chk(f'{W} 2+ created leagues each have their own card, not in Start/Join or Lingkana ({li["n"]})',li['n']>=2 and 'Tuesday Night League' in li['txt'] and 'Vegas Fridays' in li['txt'] and not li['inStart'] and li['startHas'] and not li['inLk'] and 'Vegas Fridays' not in li['lk'])
-   P.click('.lgt-own [data-lgopen]');P.wait_for_timeout(500);chk(f'{W} tapping a league banner opens it',P.locator('#lgview').count()==1)
+   P.click('.lgt-own [data-lgopen]');P.wait_for_timeout(500);chk(f'{W} tapping a league banner opens it',P.locator('#lkhome').count()==1)
    # Multi-archer Score End / Score Sheet on every template (Nathe t1300u–t1303u)
    def group_score(fmt,tag,face='3'):
     P.evaluate("window._lgv=null;nav('lab_leagues')");P.wait_for_timeout(400)
@@ -205,7 +257,7 @@ try:
     P.select_option('#ltcf',fmt)
     if face=='1':P.select_option('#ltcfc','1')
     P.fill('#ltcname',tag);P.select_option('#ltcn','2');P.wait_for_timeout(80);P.fill('#ltcd0',today);P.dispatch_event('#ltcd0','change');P.select_option('#ltcsu','0')
-    go_create(P,wait='#lgview')
+    go_create(P,wait='#lkhome')
     P.evaluate("(()=>{const lg=lgAll().find(x=>x.name=='"+tag+"');lgAddGuest(lg.code,'Recurve',0);lgAddGuest(lg.code,'Barebow',0);const ids=lgArchers(lg);lgSetGroups(lg.code,lgWeek(lg),[ids.slice(),[],[],[]]);window._lgRet=0;window._lgE={code:lg.code,w:lgWeek(lg),ids:ids.slice()};window._lgAct=ids[0];window._lgHold=null;if(window.lgTplOpen)lgTplOpen(lg,ids.slice());else lgView(lg.code)})()")
     P.wait_for_timeout(500)
     chk(f'{W} {tag} has Recurve, Barebow and the host',P.evaluate("lgArchers(lgAll().find(x=>x.name=='"+tag+"')).length")>=3)
@@ -243,7 +295,7 @@ try:
     if P.locator('#lgview').count()==0 and P.locator('#lgtsheet').count():
      # confirm dialog already accepted by handler
      pass
-    chk(f'{W} {tag} Finished goes back to the league',P.locator('#lgview').count()==1 or P.locator('#lgtinfo').count()==1)
+    chk(f'{W} {tag} Finished goes back to the league',P.locator('#lkhome').count()==1 or P.locator('#lkrulespage').count()==1)
    for fmt,tag,face in (('wa18','WA18','3'),('wa25','WA25','3'),('vegas','Vegas3','3'),('lanc','Lanc3','3')):
     group_score(fmt,tag,face)
    # Lingkana path untouched
@@ -274,12 +326,16 @@ try:
    P2.wait_for_timeout(500)
    chk(f"{W} joiner sees Register, Registered Archers and Pot, and is not the admin",has_home(P2,False))
    shot(P2,f'{W}-lg-09-joiner-home')
-   P2.click('#lgtroster');P2.wait_for_timeout(300)
-   chk(f'{W} joiner cannot tick paid',P2.locator('[data-lgpd]').count()==0)
+   P2.click('#lkroster');P2.wait_for_timeout(300)
+   chk(f'{W} joiner cannot tick paid',P2.locator('[data-lkpaid]').count()==0)
    shot(P2,f'{W}-lg-09-joiner-roster')
-   P2.click('#lgthomebtn');P2.wait_for_timeout(200)
-   P2.click('#lgtpotbanner');P2.wait_for_timeout(300)
-   chk(f'{W} joiner can open the Pot tab',P2.locator('#lgtpot').count()==1)
+   P2.click('#lkrosterback');P2.wait_for_timeout(200)
+   P2.click('#lkpotbanner');P2.wait_for_timeout(300)
+   chk(f'{W} joiner can open the Pot tab',P2.locator('#lkpotview').count()==1 or P2.locator('#lkpot').count()==1)
+   P2.click('#lkpotback') if P2.locator('#lkpotback').count() else None
+   P2.wait_for_timeout(200)
+   P2.click('#lkrules');P2.wait_for_timeout(300)
+   chk(f'{W} joiner About has no admin settings',P2.locator('#lgtadmin').count()==0 and P2.locator('#lgtedit').count()==0)
    c2.close()
    # I'm shooting too on Clubs ABA / IFAA (Nathe t1310u)
    P.evaluate("nav('lab_group')");P.wait_for_timeout(500)

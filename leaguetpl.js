@@ -218,44 +218,22 @@ const lgTplWk=d=>d?new Date(d+'T00:00').toLocaleDateString('en-AU',{weekday:'sho
 const lgTplBtn=(id,lab,kind)=>`<button type="button" class="lk-btn ${kind||'green'}" id="${id}">${lab}</button>`;
 function lgTplPot(lg){
   const n=lgWN0(lg),fee=lgTplFee(lg),nights=[];let entries=0;
-  for(let w=1;w<=n;w++){const ids=(lgArchers(lg)||[]).concat(Object.keys(lg.pd||{})).filter((id,i,a)=>a.indexOf(id)===i).filter(id=>(lg.pd&&lg.pd[id]||{})[w]);
-    entries+=ids.length;nights.push({w,paid:ids.length,total:ids.length*fee,ids})}
+  for(let w=1;w<=n;w++){
+    const fromPd=(lgArchers(lg)||[]).concat(Object.keys(lg.pd||{})).filter((id,i,a)=>a.indexOf(id)===i).filter(id=>(lg.pd&&lg.pd[id]||{})[w]);
+    const k=(lg.weeks||[])[w-1];
+    const bag=(k&&lg.paid&&lg.paid[k])||{};
+    const fromPaid=Object.keys(bag).filter(id=>bag[id]);
+    const ids=[...new Set(fromPd.concat(fromPaid))];
+    entries+=ids.length;nights.push({w,paid:ids.length,total:ids.length*fee,ids,date:k})}
   const pot=entries*fee;
   return{entries,pot,fee,nights,first:Math.round(pot*.6),second:Math.round(pot*.3),third:Math.round(pot*.1)}
 }
 function lgTplGoInner(lg){window._lgtInner=1;lgView(lg.code)}
 function lgTplHome(lg){
-  window._lgtInner=null;window._lgScoreMode=null;cur=null;if($('#tabs'))$('#tabs').hidden=false;
-  const w=lgWeek(lg),admin=lgTplAdmin(lg),p=lgTplPot(lg),F=lgF(lg);
-  const potBtn=p.fee||p.pot?`<button type="button" class="lk-potbanner" id="lgtpotbanner"><span class="lk-potbanner-shine"></span><span class="lk-potbanner-icon">🏆</span><span class="lk-potbanner-text"><span class="lk-potbanner-label">Prize Pot</span><span class="lk-potbanner-amt">$${p.pot}</span></span></button>`:`<button type="button" class="lk-btn grey" id="lgtpotbanner">Prize Pot</button>`;
-  app.innerHTML=`<div id="lgview" class="lkf lgthome"><div class="lk-evhome">
-    ${lgBanner(lg)}
-    <p class="small" style="margin:0 0 10px">${E((F&&F.sh)||lg.name)} · Night ${w} of ${lgWN0(lg)}${lg.weeks&&lg.weeks[w-1]?' · '+lgTplWk(lg.weeks[w-1]):''}${admin?' · You are the admin':''}</p>
-    ${potBtn}
-    <div class="lk-home">
-      ${lgTplBtn('lgtlogin','Login to Event','green')}
-      ${lgTplBtn('lgtereg','Event Registration','green')}
-      ${lgTplBtn('lgtreview','Review Scoresheets','grey')}
-      ${lgTplBtn('lgtroster','Registered Archers','grey')}
-      ${lgTplBtn('lgtrules','About','grey')}
-      ${lgTplBtn('lgthomeback','Back to leagues','grey')}
-    </div>
-    ${admin?lgTplEditHTML(lg):''}
-    <div class="card" style="margin-top:14px"><p class="small" style="margin:0">League code <b id="lgcode">${E(lg.code)}</b>. Share it so others can join.</p>
-    <div class="row" style="gap:6px;justify-content:flex-start;margin-top:6px"><button class="btn ghost" id="lgrf">Refresh now</button><button class="btn ghost" id="lgback2">All leagues</button></div></div>
-  </div></div>`;
-  const go=id=>document.getElementById(id);
-  go('lgtlogin').onclick=()=>lgTplGoInner(lg);
-  go('lgtereg').onclick=()=>lgTplReg(lg);
-  go('lgtreview').onclick=()=>lgTplReview(lg);
-  go('lgtroster').onclick=()=>lgTplRoster(lg);
-  go('lgtpotbanner').onclick=()=>lgTplPotView(lg);
-  go('lgtrules').onclick=()=>lgTplAbout(lg);
-  const back=()=>{window._lgv=null;nav(view=='lab_leagues'?'lab_leagues':'score')};
-  go('lgthomeback').onclick=back;if(go('lgback2'))go('lgback2').onclick=back;
-  if(go('lgrf'))go('lgrf').onclick=()=>lgTick(true);
-  if(window.lgTplBind&&go('ltego'))lgTplBind(lg,()=>{window._lgKeep=null;lgTplHome(lgGet(lg.code)||lg);scrollTo(0,0)});
-  scrollTo(0,0);
+  if(!lg)return;
+  window._lgtInner=null;window._lgScoreMode=null;window._lgE=null;
+  if(typeof window.lgTplNormReg==='function')window.lgTplNormReg(lg);
+  if(typeof lkFlowHome==='function'){lkFlowHome(lg.code);return}
 }
 function lgTplBar(lg,title){return `<div class="row" style="gap:8px;justify-content:flex-start;margin:0 0 10px"><button type="button" class="btn ghost" id="lgthomebtn">‹ Back</button></div>
   <span class="kicker">${E(lg.name)}</span><h1 style="margin:2px 0 8px">${E(title)}</h1>`}
@@ -360,5 +338,64 @@ function lgTplReview(lg){
   lgTplGoInner(lg);
 }
 window.lgTplHome=lgTplHome;window.lgTplAdmin=lgTplAdmin;window.lgTplPot=lgTplPot;
+window.lgTplAboutExtra=function(lg){
+  if(!lg||!lgTplAdmin(lg))return'';
+  const pwSet=!!(lg.pwHash);
+  return `<div class="lk-admin" id="lgtadmin">
+    <h2>League settings (admin)</h2>
+    <p class="small muted">Only you see this, on the phone that created the league. Joiners do not.</p>
+    <p>League code <b id="lgcode">${E(lg.code)}</b>. Share it so others can join.</p>
+    <label for="lgtpw">Scoring passcode</label>
+    <input id="lgtpw" type="password" autocomplete="new-password" placeholder="${pwSet?'A passcode is set. Type a new one to change it.':'Set a passcode for scorers'}">
+    <p class="lk-msg" id="lgtpwmsg" role="alert"></p>
+    <button type="button" class="lk-btn green" id="lgtpwsave" style="margin:8px 0 16px">Save passcode</button>
+    <p class="small muted" style="margin:0 0 10px">Change the format, nights, entry fee or banner below.</p>
+    ${lgTplEditHTML(lg)}
+    <p style="margin:16px 0 0"><button type="button" class="lk-btn grey" id="lgtrf2">Refresh now</button></p>
+  </div>`;
+};
+window.lgTplAboutBind=function(lg){
+  if(!lg||!lgTplAdmin(lg))return;
+  const save=document.getElementById('lgtpwsave');
+  if(save)save.onclick=()=>{
+    const pw=(document.getElementById('lgtpw')||{}).value||'';
+    const msg=document.getElementById('lgtpwmsg');
+    Promise.resolve(typeof lkSetPassword==='function'?lkSetPassword(pw):'Could not save.').then(m=>{
+      if(msg)msg.textContent=m||'Passcode saved.';
+      if(!m&&document.getElementById('lgtpw'))document.getElementById('lgtpw').value='';
+    });
+  };
+  if(window.lgTplBind&&document.getElementById('ltego'))lgTplBind(lg,()=>{if(typeof lkFlowHome==='function')lkFlowHome(lg.code)});
+  const rf=document.getElementById('lgtrf2');if(rf)rf.onclick=()=>lgTick(true);
+};
 
 })();
+
+/* Install after lingkana.js is on the page (this file loads first). Hooks only fire when
+   a user-made template league is open (window._lkCtx). Lingkana code, keys and data are never written. */
+window.lgTplInstallLkHooks=function(){
+  if(window._lgTplHooks)return;window._lgTplHooks=1;
+  if(typeof window.lgTplNormReg!=='function'){
+    window.lgTplNormReg=function(lg){
+      if(!lg||!lg.reg||typeof lg.reg!=='object')return;
+      const k=Object.keys(lg.reg);
+      if(!k.length)return;
+      const first=lg.reg[k[0]];
+      if(Array.isArray(first)||(first&&first.name))return;
+      const weeks=lg.weeks||[];
+      const out={};
+      k.forEach(id=>{
+        const r=lg.reg[id];if(!r||typeof r!=='object')return;
+        const nights=r.n||{};
+        const dates=weeks.length?weeks.filter((_,i)=>nights[i+1]):[id];
+        (dates.length?dates:[weeks[0]||id]).forEach(d=>{
+          if(!d)return;
+          (out[d]=out[d]||[]).push({id:r.id||id,name:r.nm||r.name||'',bow:r.bow||'',email:r.email||'',phone:r.phone||'',at:r.at||Date.now()});
+        });
+      });
+      if(Object.keys(out).length){lg.reg=out;if(typeof save==='function')save()}
+    };
+  }
+};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',window.lgTplInstallLkHooks);
+else window.lgTplInstallLkHooks();
