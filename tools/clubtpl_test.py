@@ -35,12 +35,14 @@ def aba_new(P,rd,nd,names,W,tag):
  if P.locator('#pgnewev').count():P.click('#pgnewev');P.wait_for_timeout(300)
  else:P.click('#pgopen');P.wait_for_timeout(300)
  P.select_option('#pgrd',rd);P.select_option('#pgnd',str(nd))
+ if P.locator('#pgself').count():P.uncheck('#pgself')
  for i,n in enumerate(names):P.fill(f'#pgn{i}',n)
  shot(P,f'{W}-aba-{tag}-setup');P.click('#pggo');P.wait_for_timeout(400)
 def ifaa_new(P,rd,nd,names,W,tag,ev=False):
  clubs(P)
  P.click('#ifaastart');P.wait_for_timeout(300)
  P.select_option('#ifaard',rd);P.select_option('#ifaand',str(nd))
+ if P.locator('#ifaaself').count():P.uncheck('#ifaaself')
  for i,n in enumerate(names):P.fill(f'#ifaan{i}',n)
  shot(P,f'{W}-ifaa-{tag}-setup');P.click('#ifaago');P.wait_for_timeout(400)
 try:
@@ -51,6 +53,42 @@ try:
    clubs(P);shot(P,f'{W}-00-clubs')
    t=P.inner_text('#app')
    chk(f'{W} Clubs page: ABA Scorecard and IFAA Scorecard, template line, no Peel/State Titles',('ABA Scorecard' in t or 'ABA SCORECARD' in t) and ('IFAA Scorecard' in t or 'IFAA SCORECARD' in t) and t.count('Template only, not an official scorecard')==2 and 'Peel' not in t and 'State Titles' not in t.title() and 'STATE TITLES' not in t)
+   # ---------- I'm shooting too (Nathe t1310u), same checkbox as Casual ----------
+   clubs(P);P.click('#pgopen');P.wait_for_timeout(300)
+   chk(f"{W} ABA setup has I'm shooting too, on by default",P.locator('#pgself').count()==1 and P.is_checked('#pgself') and "I'm shooting too" in P.inner_text('#pgview'))
+   chk(f"{W} ABA shows the host name (Clubs Test)",'Clubs Test' in P.inner_text('#pgselfn') and P.locator('#pgselfn').is_visible())
+   shot(P,f'{W}-aba-self-setup')
+   P.click('#pggo');P.wait_for_timeout(400)
+   names=P.evaluate("(()=>{const d=pgEv().days.find(x=>x.id==pgEv().open);return d.a.map(x=>x.nm)})()")
+   chk(f'{W} ABA Start with only the tick puts the host on the card ({names})',names==['Clubs Test'])
+   shot(P,f'{W}-aba-self-card')
+   # uncheck: empty names blocked
+   clubs(P);
+   if P.locator('#pgnewev').count():P.click('#pgnewev');P.wait_for_timeout(300)
+   else:P.click('#pgopen');P.wait_for_timeout(300)
+   P.uncheck('#pgself');P.click('#pggo');P.wait_for_timeout(200)
+   chk(f"{W} ABA with the box off and no names stays on setup",P.locator('#pggo').count()==1 and P.locator('#pgerr').is_visible())
+   # tick + a typed name: host first, then the typed name
+   P.check('#pgself');P.fill('#pgn0','Kim');P.click('#pggo');P.wait_for_timeout(400)
+   names=P.evaluate("(()=>{const d=pgEv().days.find(x=>x.id==pgEv().open);return d.a.map(x=>x.nm)})()")
+   chk(f'{W} ABA host + Kim ({names})',names==['Clubs Test','Kim'])
+
+   clubs(P);P.click('#ifaastart');P.wait_for_timeout(300)
+   chk(f"{W} IFAA setup has I'm shooting too, on by default",P.locator('#ifaaself').count()==1 and P.is_checked('#ifaaself') and "I'm shooting too" in P.inner_text('#ifaaview'))
+   chk(f"{W} IFAA shows the host name (Clubs Test)",'Clubs Test' in P.inner_text('#ifaaselfn') and P.locator('#ifaaselfn').is_visible())
+   shot(P,f'{W}-ifaa-self-setup')
+   P.click('#ifaago');P.wait_for_timeout(400)
+   names=P.evaluate("(()=>{const d=ifaaEv().days.find(x=>x.id==ifaaEv().open);return d.a.map(x=>x.nm)})()")
+   chk(f'{W} IFAA Start with only the tick puts the host on the card ({names})',names==['Clubs Test'])
+   shot(P,f'{W}-ifaa-self-card')
+   P.evaluate("nav('lab_group')");P.wait_for_timeout(400)
+   P.click('#ifaastart');P.wait_for_timeout(300)
+   P.uncheck('#ifaaself');P.click('#ifaago');P.wait_for_timeout(200)
+   chk(f"{W} IFAA with the box off and no names stays on setup",P.locator('#ifaago').count()==1)
+   P.check('#ifaaself');P.fill('#ifaan0','Kim');P.click('#ifaago');P.wait_for_timeout(400)
+   names=P.evaluate("(()=>{const d=ifaaEv().days.find(x=>x.id==ifaaEv().open);return d.a.map(x=>x.nm)})()")
+   chk(f'{W} IFAA host + Kim ({names})',names==['Clubs Test','Kim'])
+
    # ---------- ABA ----------
    clubs(P);P.click('#pgopen');P.wait_for_timeout(300)
    opts=P.evaluate("[...document.querySelectorAll('#pgrd option')].map(o=>o.textContent)")

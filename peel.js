@@ -131,6 +131,8 @@ function pgSetup(prev){cur=null;window._pgv='setup';const E=pgEv(),n=E.days.leng
  <div class="card"><label for="pgrd">Round</label>${pgRoundSel(rd0)}
  ${n==1?`<label for="pgnd">Event</label><select id="pgnd"><option value="1"${nd0==1?' selected':''}>1-day event</option><option value="2"${nd0==2?' selected':''}>2-day event</option></select>`:`<p class="small muted" id="pgndtxt" style="margin:6px 0 0">${pgND()>1?'2-day event':'1-day event'} · Day ${n}</p>`}
  <p class="small" id="pgrdinfo" style="margin:6px 0 0"></p><p class="small muted" id="pgrdnote" style="margin:4px 0 0">Points: arrow 1 A/B/C 20/18/16, arrow 2 14/12/10, arrow 3 8/6/4. First arrow to hit scores. From the ABA Rules for National Archery Games (1 Jan 2026 v2).</p>
+ <label class="h2htk" id="pgselfl" style="display:flex;align-items:center;gap:8px;margin:8px 0 4px"><input type="checkbox" id="pgself" ${window._pgSelf!==false?'checked':''}> I'm shooting too</label>
+ <p class="small muted" id="pgselfn" style="margin:0 0 8px"${window._pgSelf===false?' hidden':''}>You'll be on the card as ${pgEsc(typeof myName==='function'?myName():'You')}.</p>
  <label for="pgdate">Date</label><input id="pgdate" type="date" value="${dflt}">
  ${[...Array(slots)].map((_,i)=>`<label for="pgn${i}">Archer ${i+1}</label><input id="pgn${i}" data-pgn="${i}" maxlength="40" autocomplete="off" autocapitalize="words" value="${P&&P.a[i]?pgEsc(P.a[i].nm):''}" placeholder="Name">`).join('')}
  <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start;margin:8px 0">${slots<PG_MAX?'<button class="btn ghost" id="pgadd">Add archer</button>':''}${slots>1?'<button class="btn ghost" id="pgrem">Remove last</button>':''}${E.days.length&&!P?`<button class="btn ghost" id="pgsame">Same group as Day ${E.days.length}</button>`:''}</div>
@@ -138,13 +140,15 @@ function pgSetup(prev){cur=null;window._pgv='setup';const E=pgEv(),n=E.days.leng
  <p class="small" id="pgerr" style="margin:6px 0 0" hidden></p>
  <button class="btn full" id="pggo" style="margin-top:8px">Start Day ${n}</button>${E.days.length?'<button class="btn ghost full" id="pgback" style="margin-top:6px">Back to the days</button>':''}</div></div>`;
  const keep=()=>[...document.querySelectorAll('[data-pgn]')].map(x=>x.value);
- const opt=()=>{window._pgRd=$('#pgrd').value;const q=$('#pgnd');if(q)window._pgNd=+q.value;window._pgClub=$('#pgclub').checked};
+ const opt=()=>{window._pgRd=$('#pgrd').value;const q=$('#pgnd');if(q)window._pgNd=+q.value;window._pgClub=$('#pgclub').checked;const sf=$('#pgself');if(sf)window._pgSelf=sf.checked};
  const clubVis=()=>{const id=$('#pgrd').value,ok=pgClubOk(id),l=$('#pgclubl');l.hidden=!ok;l.style.display=ok?'flex':'none';if(!ok)$('#pgclub').checked=false;$('#pgrdinfo').textContent=pgRtInfo(pgRT(id))};clubVis();$('#pgrd').onchange=clubVis;
  const re=(cnt,vals)=>{opt();window._pgSlots=cnt;pgSetup(prev);vals.forEach((v,i)=>{const x=$('#pgn'+i);if(x)x.value=v})};
+ const sf=$('#pgself'),sn=$('#pgselfn');if(sf)sf.onchange=()=>{window._pgSelf=sf.checked;if(sn)sn.hidden=!sf.checked};
  const a=$('#pgadd');if(a)a.onclick=()=>re(slots+1,keep());const r=$('#pgrem');if(r)r.onclick=()=>re(slots-1,keep().slice(0,slots-1));
- const clr=()=>{window._pgSlots=null;window._pgRd=null;window._pgNd=null;window._pgClub=null};
+ const clr=()=>{window._pgSlots=null;window._pgRd=null;window._pgNd=null;window._pgClub=null;window._pgSelf=null};
  const sm=$('#pgsame');if(sm)sm.onclick=()=>{opt();window._pgSlots=null;pgSetup(E.days[E.days.length-1].id)};
- $('#pggo').onclick=()=>{const q=$('#pgnd'),d=pgNewDay(keep(),$('#pgclub').checked,$('#pgdate').value||dflt,$('#pgrd').value,q?+q.value:pgND());if(!d){const e=$('#pgerr');e.hidden=false;e.textContent='Type at least one name.';return}clr();pgView(d.id)};
+ $('#pggo').onclick=()=>{const q=$('#pgnd');opt();let names=keep();if($('#pgself')&&$('#pgself').checked){const me=typeof myName==='function'?myName():'You';if(!names.some(n=>String(n||'').trim().toLowerCase()==me.toLowerCase())){if(names.filter(n=>String(n||'').trim()).length>=PG_MAX){const e=$('#pgerr');e.hidden=false;e.textContent='That is already '+PG_MAX+' names. Uncheck I\'m shooting too, or remove a name.';return}names=[me].concat(names)}}
+ const d=pgNewDay(names,$('#pgclub').checked,$('#pgdate').value||dflt,$('#pgrd').value,q?+q.value:pgND());if(!d){const e=$('#pgerr');e.hidden=false;e.textContent='Type at least one name, or tick I\'m shooting too.';return}clr();pgView(d.id)};
  const b=$('#pgback');if(b)b.onclick=()=>{clr();pgView(E.open)};
  $('#pgbk').onclick=()=>{clr();pgHome()};scrollTo(0,0)}
 /* ---------- a day's card ---------- */

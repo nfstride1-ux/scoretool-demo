@@ -4,6 +4,11 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 11:19 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 cache `v2026-12-02-1119-leaguetpl`. Nathe t1312u: template leagues now use a Lingkana-style home (Event Registration, Registered Archers / paid ticks, Prize Pot, Review Scoresheets, Login to Event, About). The creator is admin on their own phone with no passcode; joined members see the same pages without admin powers. Lingkana.js and lkflow.js were not edited; Lingkana data is untouched. Also: each created or joined league is its own card (t1311u); Start and Join stay in their own box. I'm shooting too on ABA and IFAA Clubs scorecards (t1310u). Lancaster face labels 11 to 6 and 11 to 1 (t1307u). Score End / Score Sheet flow (t1300u-t1303u). Empty card above the league code removed.
+- Not merged; needs Nathe's own "go 98". IFAA auto-advance and the /test/ league copy are a separate PR off main.
+
 ## 2 Dec 2026, 11:09 AWST — [Jarvis]
 
 - Who: Jarvis (executor). PR #98 cache retagged  so What's new matches the service worker (a notes-only commit had tripped the auto bump). Lancaster face labels (t1307u) and the stay-until-Next Score Sheet flow (t1300u–t1303u) are in this build. Lingkana.js and lkflow.js were not edited. Not merged; needs Nathe's own "go 98".

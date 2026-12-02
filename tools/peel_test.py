@@ -33,6 +33,7 @@ try:
   P.click('#pgadd');P.wait_for_timeout(100);P.fill('#pgn4','Keep');P.click('#pgadd');P.wait_for_timeout(100)
   chk('up to 6 slots, then no Add button',P.locator('[data-pgn]').count()==6 and P.locator('#pgadd').count()==0 and P.input_value('#pgn4')=='Keep')
   P.click('#pgrem');P.click('#pgrem');P.wait_for_timeout(100);chk('remove slots back to 4',P.locator('[data-pgn]').count()==4)
+  if P.locator('#pgself').count():P.uncheck('#pgself')
   P.click('#pggo');P.wait_for_timeout(200);chk('needs at least one name',P.locator('#pgerr').is_visible() and P.locator('#pgsetup').count()==0)
   for i,n in enumerate(['Kim','Raj','Lee']):P.fill(f'#pgn{i}',n)
   P.click('#pggo');P.wait_for_timeout(300)
@@ -80,6 +81,7 @@ try:
   # day 2: a different group, club rule ticked
   cx.set_offline(True)
   P.click('#pgnew');P.wait_for_timeout(200);chk('new day: blank names again',P.evaluate("[...document.querySelectorAll('[data-pgn]')].map(x=>x.value)")==['','','',''])
+  if P.locator('#pgself').count():P.uncheck('#pgself')
   P.fill('#pgn0','kim ');P.fill('#pgn1','Sam');P.check('#pgclub');P.click('#pggo');P.wait_for_timeout(250)
   chk('day 2 has its own group',P.locator('[data-pga]').count()==2 and 'Day 2' in P.text_content('#pgview h1') and P.locator('[data-pgday]').count()==2)
   P.click('[data-pgz="M"]');P.wait_for_timeout(150);nxt(P)

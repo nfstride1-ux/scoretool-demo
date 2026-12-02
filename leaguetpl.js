@@ -89,10 +89,10 @@ window.lgTplBind=function(lg,done){const P=lg?'lte':'ltc',q=id=>document.getElem
    const T=lgTplClean(Object.assign({},tpl,{t:Date.now()}));lg.tpl=T;lg.name=t.name.slice(0,40);lg.weeks=t.dates.slice(0,T.n);lg.wt=Date.now();lg.dirty=1;save();lgTick(true);if(done)done(lg);return}
   const L=lgCreate(t.name,[],t.dates,tpl);if(!L){m.textContent='Could not start the league on this phone.';return}if(done)done(L)}};
 /* Leagues page: start a league from a template, or join one with a code */
-window.lgTplCardHTML=function(){if(typeof TESTER=='undefined'||!TESTER)return'';return`<div class="card" id="lgtstartcard"><span class="kicker">Your own league</span><h3 class="st-evh">Start or join a league</h3>${window.lgMine?`<div id="lgtmine" style="margin-bottom:12px">${lgMine()}</div>`:''}<div id="lgtstart">
+window.lgTplCardHTML=function(){if(typeof TESTER=='undefined'||!TESTER)return'';return`<div class="card" id="lgtstartcard"><span class="kicker">Your own league</span><h3 class="st-evh">Start or join a league</h3><div id="lgtstart">
  <details id="lgtnew"><summary class="btn alt" style="display:inline-block">Start a league</summary><div style="margin-top:10px"><p class="small" style="margin-top:0">Works like the Lingkana League: nights, one round a night, a league table, groups on one phone, and a shoot-up for the top archers. You set the format, rules, targets, entry cost, nights and banner.</p>${lgTplForm(null)}</div></details>
  <div style="margin-top:12px"><label for="lgjc">Join a league</label><div class="row" style="gap:8px"><input id="lgjc" maxlength="9" placeholder="8-character code" style="flex:1;text-transform:uppercase"><button class="btn ghost" id="lgjgo">Join</button></div><p class="small" id="lgjmsg" role="alert" style="margin:4px 0 0"></p></div></div></div>`};
-window.lgTplCardBind=function(){document.querySelectorAll('#lgtstartcard [data-lgopen]').forEach(b=>b.onclick=()=>lgView(b.dataset.lgopen));lgTplBind(null,L=>lgView(L.code));const j=document.getElementById('lgjgo');if(j)j.onclick=async()=>{const msg=await lgJoin(document.getElementById('lgjc').value);const e=document.getElementById('lgjmsg');if(e)e.textContent=msg?msg:''}};
+window.lgTplCardBind=function(){document.querySelectorAll('.lgt-own [data-lgopen]').forEach(b=>b.onclick=()=>lgView(b.dataset.lgopen));lgTplBind(null,L=>lgView(L.code));const j=document.getElementById('lgjgo');if(j)j.onclick=async()=>{const msg=await lgJoin(document.getElementById('lgjc').value);const e=document.getElementById('lgjmsg');if(e)e.textContent=msg?msg:''}};
 /* host: edit the settings from the league screen */
 window.lgTplEditHTML=function(lg){if(!lg||!lg.tpl||lg.host!=h2hMe()||lg.fin)return'';return`<div class="card" id="lgtedit"><details><summary class="btn ghost" style="display:inline-block">Edit league settings</summary><div style="margin-top:8px">${lgTplForm(lg)}</div></details></div>`};
 
@@ -208,4 +208,157 @@ function lgTplEntry(lg,w,ids,keepY){
   if(u)u.onclick=()=>{window._lgAct=id;window._lgLast=null;window._lgHold=null;window._csFx=null;window._lgKeep=1;lgUndo(lg.code,w,id);window._lgKeep=null;lgView(lg.code)};
   const d=document.getElementById('lgtfixdone');if(d)d.onclick=toSheet;
 }
+
+/* Template-league event home: same options as Lingkana (Register, Registered/Paid, Pot, Review,
+   Score, About). Lingkana itself is unchanged. The creator is admin on this device, no passcode
+   (Nathe t1312u). */
+const lgTplAdmin=lg=>!!(lg&&typeof h2hMe==='function'&&lg.host==h2hMe());
+const lgTplFee=lg=>{const t=(lgT(lg)||{}).fee||'';const m=String(t).replace(/,/g,'').match(/(\d+(?:\.\d+)?)/);return m?Math.round(+m[1]*100)/100:0};
+const lgTplWk=d=>d?new Date(d+'T00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'}):'';
+const lgTplBtn=(id,lab,kind)=>`<button type="button" class="lk-btn ${kind||'green'}" id="${id}">${lab}</button>`;
+function lgTplPot(lg){
+  const n=lgWN0(lg),fee=lgTplFee(lg),nights=[];let entries=0;
+  for(let w=1;w<=n;w++){const ids=(lgArchers(lg)||[]).concat(Object.keys(lg.pd||{})).filter((id,i,a)=>a.indexOf(id)===i).filter(id=>(lg.pd&&lg.pd[id]||{})[w]);
+    entries+=ids.length;nights.push({w,paid:ids.length,total:ids.length*fee,ids})}
+  const pot=entries*fee;
+  return{entries,pot,fee,nights,first:Math.round(pot*.6),second:Math.round(pot*.3),third:Math.round(pot*.1)}
+}
+function lgTplGoInner(lg){window._lgtInner=1;lgView(lg.code)}
+function lgTplHome(lg){
+  window._lgtInner=null;window._lgScoreMode=null;cur=null;if($('#tabs'))$('#tabs').hidden=false;
+  const w=lgWeek(lg),admin=lgTplAdmin(lg),p=lgTplPot(lg),F=lgF(lg);
+  const potBtn=p.fee||p.pot?`<button type="button" class="lk-potbanner" id="lgtpotbanner"><span class="lk-potbanner-shine"></span><span class="lk-potbanner-icon">🏆</span><span class="lk-potbanner-text"><span class="lk-potbanner-label">Prize Pot</span><span class="lk-potbanner-amt">$${p.pot}</span></span></button>`:`<button type="button" class="lk-btn grey" id="lgtpotbanner">Prize Pot</button>`;
+  app.innerHTML=`<div id="lgview" class="lkf lgthome"><div class="lk-evhome">
+    ${lgBanner(lg)}
+    <p class="small" style="margin:0 0 10px">${E((F&&F.sh)||lg.name)} · Night ${w} of ${lgWN0(lg)}${lg.weeks&&lg.weeks[w-1]?' · '+lgTplWk(lg.weeks[w-1]):''}${admin?' · You are the admin':''}</p>
+    ${potBtn}
+    <div class="lk-home">
+      ${lgTplBtn('lgtlogin','Login to Event','green')}
+      ${lgTplBtn('lgtereg','Event Registration','green')}
+      ${lgTplBtn('lgtreview','Review Scoresheets','grey')}
+      ${lgTplBtn('lgtroster','Registered Archers','grey')}
+      ${lgTplBtn('lgtrules','About','grey')}
+      ${lgTplBtn('lgthomeback','Back to leagues','grey')}
+    </div>
+    ${admin?lgTplEditHTML(lg):''}
+    <div class="card" style="margin-top:14px"><p class="small" style="margin:0">League code <b id="lgcode">${E(lg.code)}</b>. Share it so others can join.</p>
+    <div class="row" style="gap:6px;justify-content:flex-start;margin-top:6px"><button class="btn ghost" id="lgrf">Refresh now</button><button class="btn ghost" id="lgback2">All leagues</button></div></div>
+  </div></div>`;
+  const go=id=>document.getElementById(id);
+  go('lgtlogin').onclick=()=>lgTplGoInner(lg);
+  go('lgtereg').onclick=()=>lgTplReg(lg);
+  go('lgtreview').onclick=()=>lgTplReview(lg);
+  go('lgtroster').onclick=()=>lgTplRoster(lg);
+  go('lgtpotbanner').onclick=()=>lgTplPotView(lg);
+  go('lgtrules').onclick=()=>lgTplAbout(lg);
+  const back=()=>{window._lgv=null;nav(view=='lab_leagues'?'lab_leagues':'score')};
+  go('lgthomeback').onclick=back;if(go('lgback2'))go('lgback2').onclick=back;
+  if(go('lgrf'))go('lgrf').onclick=()=>lgTick(true);
+  if(window.lgTplBind&&go('ltego'))lgTplBind(lg,()=>{window._lgKeep=null;lgTplHome(lgGet(lg.code)||lg);scrollTo(0,0)});
+  scrollTo(0,0);
+}
+function lgTplBar(lg,title){return `<div class="row" style="gap:8px;justify-content:flex-start;margin:0 0 10px"><button type="button" class="btn ghost" id="lgthomebtn">‹ Back</button></div>
+  <span class="kicker">${E(lg.name)}</span><h1 style="margin:2px 0 8px">${E(title)}</h1>`}
+function lgTplBindBack(lg){const b=document.getElementById('lgthomebtn');if(b)b.onclick=()=>lgTplHome(lgGet(lg.code)||lg)}
+function lgTplReg(lg){
+  const admin=lgTplAdmin(lg),w=lgWeek(lg),n=lgWN0(lg),me=h2hMe();
+  const nights=(lg.weeks||[]).map((d,i)=>i+1<=n?{w:i+1,d}:null).filter(Boolean);
+  const mine=(lg.reg&&lg.reg[me])||{};
+  const checked=w=>mine.n&&mine.n[w]||(!mine.n&&w==lgWeek(lg));
+  app.innerHTML=`<div id="lgview" class="lkf"><div class="card" id="lgtreg">
+    ${lgTplBar(lg,'Register')}
+    <p class="small muted">Sign up for the nights you will shoot. ${admin?'As admin you can also register someone else.':'The league admin ticks who has paid on the Registered Archers page.'} This page does not take payments.</p>
+    <label for="lgtrname">Name</label><input id="lgtrname" maxlength="40" value="${E(mine.nm||(typeof myName==='function'?myName():''))}" autocomplete="off" autocapitalize="words">
+    <label for="lgtrbow">Bow (optional)</label><select id="lgtrbow"><option value=""></option>${['Recurve','Compound','Barebow','Longbow','Other'].map(b=>`<option${(mine.bow||'')==b?' selected':''}>${b}</option>`).join('')}</select>
+    <p class="small" style="margin:10px 0 4px">Nights</p>
+    ${nights.map(x=>`<label class="h2htk" style="display:flex;align-items:center;gap:8px;margin:4px 0"><input type="checkbox" data-lgtrn="${x.w}" ${checked(x.w)?'checked':''}> Night ${x.w}${x.d?' · '+lgTplWk(x.d):''}</label>`).join('')}
+    <p class="small" id="lgtrmsg" role="alert" style="margin:8px 0 0"></p>
+    <button type="button" class="btn full" id="lgtrgo" style="margin-top:10px">Register</button>
+  </div></div>`;
+  lgTplBindBack(lg);
+  document.getElementById('lgtrgo').onclick=()=>{
+    const name=document.getElementById('lgtrname').value,bow=document.getElementById('lgtrbow').value;
+    const nights=[...document.querySelectorAll('[data-lgtrn]:checked')].map(x=>+x.dataset.lgtrn);
+    const msg=lgTplDoReg(lg,{name,bow,nights});
+    const el=document.getElementById('lgtrmsg');el.textContent=msg||'Registered.';if(!msg)setTimeout(()=>lgTplHome(lgGet(lg.code)||lg),400);
+  };
+}
+function lgTplDoReg(lg,o){
+  const nm=(typeof nmClean==='function'?nmClean(o.name||''):String(o.name||'').trim()).slice(0,40);
+  if(!nm)return 'Type a name.';
+  const nights=(o.nights||[]).map(Number).filter(w=>w>=1&&w<=lgWN0(lg));
+  if(!nights.length)return 'Pick at least one night.';
+  const me=h2hMe();
+  let id=me;
+  const self=nm.toLowerCase()===(typeof myName==='function'?myName():'').toLowerCase();
+  if(lgTplAdmin(lg)&&!self){
+    const found=(lg.order||[]).find(x=>(lgName(x)||'').toLowerCase()==nm.toLowerCase());
+    if(found)id=found;else{id='g'+Date.now().toString(36);lg.order=lg.order||[];lg.order.push(id);lg.gn=lg.gn||{};lg.gn[id]=nm}
+  }else{
+    if(!(lg.order||[]).includes(me)){lg.order=lg.order||[];lg.order.push(me)}
+    lg.gn=lg.gn||{};lg.gn[me]=nm;id=me;
+  }
+  lg.reg=lg.reg||{};
+  const rec=lg.reg[id]||{nm,n:{}};
+  rec.nm=nm;rec.bow=o.bow||rec.bow||'';rec.n=rec.n||{};
+  nights.forEach(w=>rec.n[w]=1);
+  lg.reg[id]=rec;lg.dirty=1;if(typeof save==='function')save();if(typeof lgTick==='function')lgTick(true);
+  return '';
+}
+function lgTplRoster(lg){
+  const admin=lgTplAdmin(lg),n=lgWN0(lg),w=lgWeek(lg),P=lg.pd||{};
+  const ids=[];(lg.order||[]).forEach(id=>{if(!ids.includes(id))ids.push(id)});
+  Object.keys(lg.reg||{}).forEach(id=>{if(!ids.includes(id))ids.push(id)});
+  const paidN=ids.filter(id=>(P[id]||{})[w]).length;
+  const row=id=>{
+    const rec=(lg.reg||{})[id]||{},nm=rec.nm||lgName(id);
+    const cells=[...Array(n)].map((_,i)=>{
+      const ww=i+1,on=!!(P[id]&&P[id][ww]),reg=!!(rec.n&&rec.n[ww]);
+      if(admin)return`<td><input type="checkbox" data-lgpd="${E(id)}" data-lgw="${ww}" ${on?'checked':''} aria-label="${E(nm)} night ${ww} paid"></td>`;
+      return`<td>${on?'●':(reg?'<span class="lk-regdot" title="Registered">●</span>':'')}</td>`;
+    }).join('');
+    return`<tr><td>${E(nm)}${id==h2hMe()?' (you)':''}</td><td>${E(rec.bow||'')}</td>${cells}</tr>`;
+  };
+  app.innerHTML=`<div id="lgview" class="lkf"><div class="card" id="lgtrosterpage">
+    ${lgTplBar(lg,'Registered Archers')}
+    <p class="small muted" id="lgtpaidn">${paidN} of ${ids.length} paid for night ${w}.</p>
+    <p class="small muted">${admin?'Tick a night to mark that archer paid.':'● = paid for that night. The admin ticks who has paid.'}</p>
+    <div style="overflow-x:auto"><table class="lk-tab"><thead><tr><th>Name</th><th>Bow</th>${[...Array(n)].map((_,i)=>`<th>N${i+1}</th>`).join('')}</tr></thead>
+    <tbody>${ids.map(row).join('')||'<tr><td colspan="'+(2+n)+'">No archers registered yet.</td></tr>'}</tbody></table></div>
+  </div></div>`;
+  lgTplBindBack(lg);
+  if(admin)document.querySelectorAll('[data-lgpd]').forEach(b=>b.onchange=()=>{
+    const id=b.dataset.lgpd,ww=+b.dataset.lgw||lgWeek(lg);
+    lg.pd=lg.pd||{};lg.pd[id]=lg.pd[id]||{};if(b.checked)lg.pd[id][ww]=1;else delete lg.pd[id][ww];lg.dirty=1;save();if(typeof lgTick==='function')lgTick(true);
+    const nEl=document.getElementById('lgtpaidn'),A=ids;if(nEl)nEl.textContent=A.filter(x=>(lg.pd[x]||{})[w]).length+' of '+A.length+' paid for night '+w+'.';
+  });
+}
+function lgTplPotView(lg){
+  const p=lgTplPot(lg);
+  const rows=(p.nights||[]).map(x=>`<tr><td>N${x.w}</td><td>${x.paid}</td><td>$${x.total}</td></tr>`).join('');
+  app.innerHTML=`<div id="lgview" class="lkf"><div class="card lk-potview" id="lgtpot">
+    ${lgTplBar(lg,'Prize Pot')}
+    <h2 style="margin:2px 0 8px">🏆 $${p.pot} in the pot</h2>
+    <p>Live split 60 / 30 / 10: <b>$${p.first}</b> / <b>$${p.second}</b> / <b>$${p.third}</b>.</p>
+    <p class="small muted">${p.fee?`Each paid night puts $${p.fee} into the pot (from the league entry fee).`:'No entry fee is set, so the pot stays at $0 until the admin adds a fee in Edit league settings.'}</p>
+    <table id="lkpotviewtab"><thead><tr><th>Night</th><th>Paid</th><th>In the pot</th></tr></thead><tbody>${rows||'<tr><td colspan="3">No nights yet.</td></tr>'}</tbody></table>
+  </div></div>`;
+  lgTplBindBack(lg);
+}
+function lgTplAbout(lg){
+  const admin=lgTplAdmin(lg);
+  app.innerHTML=`<div id="lgview" class="lkf"><div class="card" id="lgtabout">
+    ${lgTplBar(lg,'About')}
+    ${lgRulesCard(lg)}
+    ${admin?lgTplEditHTML(lg):''}
+  </div></div>`;
+  lgTplBindBack(lg);
+  if(admin&&window.lgTplBind&&document.getElementById('ltego'))lgTplBind(lg,()=>{window._lgKeep=null;lgTplHome(lgGet(lg.code)||lg);scrollTo(0,0)});
+}
+function lgTplReview(lg){
+  /* Reuse the existing scoring + table view (one phone / own phones, league table). */
+  lgTplGoInner(lg);
+}
+window.lgTplHome=lgTplHome;window.lgTplAdmin=lgTplAdmin;window.lgTplPot=lgTplPot;
+
 })();

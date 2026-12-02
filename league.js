@@ -162,7 +162,7 @@ function lgSnapParts(lg){
  const me=h2hMe(),LIM=3400,size=o=>JSON.stringify(o).length;
  const order=typeof lgArchers==='function'?lgArchers(lg):(lg.order||[]).slice();
  const meta={k:'ls',code:lg.code,by:me,name:lg.name,host:lg.host,weeks:lg.weeks||[],wt:lg.wt||0,cw:lg.cw||1,cwt:lg.cwt||0,fin:lg.fin||null,fint:lg.fint||0,...h2hNm()};
- if(lgT(lg)){meta.tpl=lg.tpl;if(lg.pd)meta.pd=lg.pd}
+ if(lgT(lg)){meta.tpl=lg.tpl;if(lg.pd)meta.pd=lg.pd;if(lg.reg)meta.reg=lg.reg}
  if(typeof lkIs==='function'&&lkIs(lg)){
   meta.format='lingkana';meta.inviteOnly=!!lg.inviteOnly;
   if(lg.pwHash){meta.pwHash=lg.pwHash;meta.pwSalt=lg.pwSalt||'';meta.pwt=lg.pwt||0}
@@ -221,6 +221,7 @@ function lgSnapParts(lg){
 function lgMerge(lg,d){if(!d||d.k!='ls'||d.code!=lg.code||(d.t||0)<H2H_RESET)return false;if(LG_SINCE[lg.code]&&(d.t||0)<LG_SINCE[lg.code])return false;let ch=false;const fromHost=!lg.host||d.by==lg.host;
  if(fromHost&&d.tpl){const t=lgTplClean(d.tpl);if(t&&(t.t||0)>=((lg.tpl&&lg.tpl.t)||0)&&JSON.stringify(t)!=JSON.stringify(lg.tpl||null)){lg.tpl=t;ch=true}}
  if(fromHost&&d.pd&&typeof d.pd=='object'&&lgT(lg)){const P={};for(const id in d.pd){if(typeof id!='string'||id.length>16||!d.pd[id]||typeof d.pd[id]!='object')continue;P[id]={};for(const w in d.pd[id])if(+w>=1&&+w<=20)P[id][w]=1}if(JSON.stringify(P)!=JSON.stringify(lg.pd||{})){lg.pd=P;ch=true}}
+ if(fromHost&&d.reg&&typeof d.reg=='object'&&lgT(lg)){const R={};for(const id in d.reg){if(typeof id!='string'||id.length>20||!d.reg[id]||typeof d.reg[id]!='object')continue;const src=d.reg[id],n={};if(src.n&&typeof src.n=='object')for(const w in src.n)if(+w>=1&&+w<=20&&src.n[w])n[+w]=1;R[id]={nm:String(src.nm||'').slice(0,40),bow:String(src.bow||'').slice(0,24),n}}if(JSON.stringify(R)!=JSON.stringify(lg.reg||{})){lg.reg=R;ch=true}}
  const lkFreshCut=(typeof lkIs==='function'&&(lkIs(lg)||lkIs(d)))||d.format==='lingkana'||lg.format==='lingkana'||d.code==='LINGKN26'||lg.code==='LINGKN26';
  const freshCut=lkFreshCut?+((typeof LK_FRESH!=='undefined'&&LK_FRESH)||(typeof window!=='undefined'&&window.LK_FRESH)||0):0;
  if(freshCut&&+(d.fresh||0)<freshCut)return false;
@@ -417,9 +418,9 @@ function lgCard(){if(!TESTER)return'';lgSeed();const me=h2hMe(),L=lgAll().filter
  ${lgEventCardsHTML()}
  ${extras.map(lg=>lg.status=='invite'?`<div class="list-item"><b>${esc(lgName(lg.host))} invited you to ${esc(lg.name)}</b><div class="row" style="gap:6px;justify-content:flex-start;margin-top:6px"><button class="btn alt" data-lgacc="${lg.code}">Join league</button><button class="btn ghost" data-lgno="${lg.code}">Not now</button></div></div>`
     :`<div class="list-item row"><span><b>${esc(lg.name)}</b><div class="small muted">${lg.fin?'Final shoot-up':lgU(lg)+' '+lgWeek(lg)+' of '+lgWN0(lg)} · ${lgArchers(lg).length} archers</div></span><button class="btn ghost" data-lgopen="${lg.code}">Open</button></div>`).join('')}
- </div>${window.lgTplCardHTML?lgTplCardHTML():''}`}
-/* own (template) leagues are listed in their own card, apart from Lingkana (Nathe t1298u) */
-function lgMine(){if(!TESTER)return'';return lgAll().filter(l=>lgT(l)&&l.status!='invite'&&!lgPresetHidden(l)).reverse().map(lg=>`<button class="lgt-mini" data-lgopen="${lg.code}" style="display:block;width:100%;text-align:left;border:0;cursor:pointer;${lgBnCss(lgT(lg),110)}border-radius:14px;padding:14px 16px;margin:10px 0 0"><b style="font-size:18px">${esc(lgT(lg).bn.h||lg.name)}</b><div class="small" style="color:inherit;opacity:.95">${esc(lg.name)} · ${lg.fin?'Final shoot-up':'Night '+lgWeek(lg)+' of '+lgWN0(lg)} · ${lgArchers(lg).length} archer${lgArchers(lg).length==1?'':'s'} · Open</div></button>`).join('')}
+ </div>${window.lgMine?lgMine():''}${window.lgTplCardHTML?lgTplCardHTML():''}`}
+/* each own (template) league is its own card, like Lingkana; Start/Join stays in #lgtstartcard (Nathe t1298u / t1311u) */
+function lgMine(){if(!TESTER)return'';return lgAll().filter(l=>lgT(l)&&l.status!='invite'&&!lgPresetHidden(l)).reverse().map(lg=>`<div class="card lgt-own" id="lgtlg-${esc(lg.code)}"><button class="lgt-mini" data-lgopen="${lg.code}" style="display:block;width:100%;text-align:left;border:0;cursor:pointer;${lgBnCss(lgT(lg),110)}border-radius:14px;padding:14px 16px;margin:0"><b style="font-size:18px">${esc(lgT(lg).bn.h||lg.name)}</b><div class="small" style="color:inherit;opacity:.95">${esc(lg.name)} · ${lg.fin?'Final shoot-up':'Night '+lgWeek(lg)+' of '+lgWN0(lg)} · ${lgArchers(lg).length} archer${lgArchers(lg).length==1?'':'s'} · Open</div></button></div>`).join('')}
 window.lgMine=lgMine;
 function lgBindCard(){const c=$('#lgcard');if(!c)return;
  c.querySelectorAll('[data-evopen]').forEach(b=>b.onclick=()=>{const code=b.getAttribute('data-evopen');if(typeof lkFlowEnter==='function')lkFlowEnter(code);else if(typeof lkFlowHome==='function')lkFlowHome(code);else lgView(code)});
@@ -459,6 +460,7 @@ function lgAnCard(lg,w){try{const me=h2hMe();if(!lgDoneE(lgEnt(lg,me,w))||!windo
 function lgView(code){const lg=lgGet(code);if(!lg)return;const _lkScore=window._lgE&&window._lgE.code==code;if(typeof lkView==='function'&&typeof lkIs==='function'&&lkIs(lg)&&!_lkScore)return lkView(code);const keepY=window._lgKeep?scrollY:null;window._lgKeep=null;window._lgv=code;cur=null;$('#tabs').hidden=false;const me=h2hMe(),host=lg.host==me,w=lgWeek(lg),rows=lgTable(lg),G=lgGroups(lg,w),gk=lgGroupOf(lg,w,me),fm=lg.fin&&h2hGet(lgFinCode(lg));
  const wk=d=>d?new Date(d+'T00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'}):'';
  const E=window._lgE&&window._lgE.code==code&&window._lgE.w==w?window._lgE:null;
+ if(lgT(lg)&&!E&&!window._lgtInner&&!window._lgScoreMode&&window.lgTplHome){lgTplHome(lg);return}
  const mine=gk==null?`<p class="small" style="margin:0 0 6px">You score on your own phone this ${lgU(lg).toLowerCase()}.</p><button class="btn alt" data-lgme="1">${lgDoneE(lgEnt(lg,me,w))?'View my '+lgU(lg).toLowerCase()+' '+w:'Score my '+lgU(lg).toLowerCase()+' '+w}</button>`
   :`<p class="small" style="margin:0 0 6px">Shared phone, group ${gk+1}: ${G[gk].map(id=>esc(lgName(id))).join(', ')}. Any member's phone can score the group.</p><button class="btn alt" data-lgsg="${gk}">Score group ${gk+1} on this phone</button>`;
  const GS=lgArchers(lg).filter(lgIsG),ced=lgCanEd(lg)&&!lg.fin,full=lgArchers(lg).length>=h2hCap(lg);
@@ -488,13 +490,13 @@ ${lgEntryCard(lg,w,SI)}
 <details id="lgsends"><summary class="small">Ends for each archer</summary>${rw.map(r=>`<div class="small" style="margin:6px 0"><b>${esc(lgName(r.id))}</b>: ${r.EE.length?r.EE.map((e,i)=>`E${i+1} ${esc(e.join(' '))} (${lgTot([e],r.en)})`).join(' · '):'no ends yet'}</div>`).join('')}</details></div>
 ${lgAnCard(lg,w)}
 <div class="card">${lg.qfail?'<p class="small" id="lgoff">Offline: results waiting to send.</p>':''}<div class="row" style="gap:6px;justify-content:flex-start"><button class="btn ghost" id="lgrf">Refresh now</button><button class="btn alt" id="lgtoleague2" data-lgtl="1">Back to league</button></div></div></div>`}
-else app.innerHTML=`<div id="lgview">${lgBanner(lg)}<div class="card dark"><span class="kicker">League · ${lgT(lg)?esc(lgF(lg).sh.split(' (')[0])+' · '+esc(lgInfo(lg,w).face):esc(window.rdPick?rdPick(LG_R):LG_RL)+' · '+LG_FACE}</span><h1>${esc(lg.name)}</h1>
+else app.innerHTML=`<div id="lgview">${lgT(lg)&&window._lgtInner?`<div class="row" style="margin:0 0 8px"><button class="btn ghost" id="lgtohome">‹ League home</button></div>`:''}${lgBanner(lg)}<div class="card dark"><span class="kicker">League · ${lgT(lg)?esc(lgF(lg).sh.split(' (')[0])+' · '+esc(lgInfo(lg,w).face):esc(window.rdPick?rdPick(LG_R):LG_RL)+' · '+LG_FACE}</span><h1>${esc(lg.name)}</h1>
  <p class="small" style="margin:0">${lgT(lg)?lgTHead(lg,w,wk):lg.fin?'All six 300s are in. Final shoot-up.':w<6?`Week ${w} of 6 is current${lg.weeks&&lg.weeks[w-1]?' · '+wk(lg.weeks[w-1]):''}. One 300 each, at home or together.`:`Day 6${lg.weeks&&lg.weeks[5]?' · '+wk(lg.weeks[5]):''}: everyone shoots the 6th 300 together. Then the shoot-up final.`}</p></div>
  ${lgRulesCard(lg)}
  ${fm?`<div class="card"><button class="btn alt" id="lgfin">${lgFinDone(lg)?'Final result':'Open the final shoot-up'}</button></div>`:`<div class="card" id="lgmine">${mine}</div>`}
  ${addC}${grpEd}${lgAnCard(lg,w)}
  <div class="card"><h3>League table</h3>${tab}</div>
- ${host&&!lg.fin?`<div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start">${!(lg.weeks||[]).some(Boolean)&&w<lgWN0(lg)?`<button class="btn ghost" id="lgnext">Move to ${lgU(lg).toLowerCase()} ${w+1}</button>`:''}${w==lgWN0(lg)&&done6>=2&&!(lgT(lg)&&lgT(lg).su<2)?`<button class="btn ghost" id="lgforce">Start shoot-up now</button>`:''}</div>${w==lgWN0(lg)&&!(lgT(lg)&&lgT(lg).su<2)?`<p class="small muted">The ${lgT(lg)?'shoot-up':'final'} starts by itself when every archer's ${lgT(lg)?'last-night score':'day-6 300'} is in (${done6} of ${lgArchers(lg).length}).</p>`:''}</div>`:''}
+ ${host&&!lg.fin&&((!(lg.weeks||[]).some(Boolean)&&w<lgWN0(lg))||(w==lgWN0(lg)&&!(lgT(lg)&&lgT(lg).su<2)))?`<div class="card" id="lgnextcard"><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start">${!(lg.weeks||[]).some(Boolean)&&w<lgWN0(lg)?`<button class="btn ghost" id="lgnext">Move to ${lgU(lg).toLowerCase()} ${w+1}</button>`:''}${w==lgWN0(lg)&&done6>=2&&!(lgT(lg)&&lgT(lg).su<2)?`<button class="btn ghost" id="lgforce">Start shoot-up now</button>`:''}</div>${w==lgWN0(lg)&&!(lgT(lg)&&lgT(lg).su<2)?`<p class="small muted">The ${lgT(lg)?'shoot-up':'final'} starts by itself when every archer's ${lgT(lg)?'last-night score':'day-6 300'} is in (${done6} of ${lgArchers(lg).length}).</p>`:''}</div>`:''}
  <div class="card"><p class="small" style="margin:0">League code <b id="lgcode">${esc(code)}</b>. Share it so others can join.</p>${lg.qfail?'<p class="small" id="lgoff">Offline: results waiting to send.</p>':''}
  <div class="row" style="gap:6px;justify-content:flex-start;margin-top:6px"><button class="btn ghost" id="lgrf">Refresh now</button><button class="btn ghost" id="lgback">All leagues</button>${lgFinDone(lg)?`<button class="btn ghost" id="lgdel">Remove</button>`:''}</div></div></div>`;
  const q=s=>app.querySelector(s);
@@ -520,7 +522,8 @@ else app.innerHTML=`<div id="lgview">${lgBanner(lg)}<div class="card dark"><span
  if(q('#lgforce'))q('#lgforce').onclick=()=>{if(done6<lgArchers(lg).length&&!confirm('Start the shoot-up now? Archers without a '+(lgT(lg)?'last-night score':'day-6 300')+' are left out.'))return;if(lgForce(code))suLadderView(lgFinCode(lg))};
  if(q('#lgfin'))q('#lgfin').onclick=()=>suLadderView(lgFinCode(lg));
  app.querySelectorAll('[data-lgtl]').forEach(b=>b.onclick=()=>{const y=window._lgRet||0;window._lgE=null;window._lgRet=null;window._lgAct=null;window._lgHold=null;window._lgScoreMode=null;lgView(code);scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
- lgBindPaid(lg);q('#lgrf').onclick=()=>lgTick(true);if(q('#lgback'))q('#lgback').onclick=()=>{window._lgv=null;window._lgE=null;nav(view=='lab_leagues'?'lab_leagues':'score')};
+ lgBindPaid(lg);q('#lgrf').onclick=()=>lgTick(true);if(q('#lgtohome'))q('#lgtohome').onclick=()=>{window._lgtInner=null;window._lgE=null;window._lgScoreMode=null;if(window.lgTplHome)lgTplHome(lg)};
+ if(q('#lgback'))q('#lgback').onclick=()=>{window._lgv=null;window._lgE=null;window._lgtInner=null;nav(view=='lab_leagues'?'lab_leagues':'score')};
  if(q('#lgdel'))q('#lgdel').onclick=()=>{if(!confirm('Remove this league from this phone? Other phones keep it.'))return;S.leagues=lgAll().filter(l=>l.code!=code);S.matches=h2hAll().filter(m=>m.code!=lgFinCode(lg));save();window._lgv=null;nav('score')};
  if(!(window.csAdFit&&q('#csad .ad-pad')&&!(keepY!=null&&S.hideFace)&&csAdFit())){if(keepY!=null){const fit=()=>{scrollTo(0,keepY);/* the line above the keys can wrap for a longer name: if that pushed the keys under the bottom bar (or above the top bar), nudge just enough to bring them back */const pd=q('#lgentry .lc-pad'),sc=window.__scroller,nv=document.querySelector('nav'),hd=document.querySelector('header.top,header');if(!pd||!sc)return;const r=pd.getBoundingClientRect(),lo=Math.min(sc.getBoundingClientRect().bottom,nv&&nv.getBoundingClientRect().top>0?nv.getBoundingClientRect().top:1e9)-6,hi=(hd?hd.getBoundingClientRect().bottom:0)+4;if(r.bottom>lo)scrollTo(0,keepY+(r.bottom-lo));else if(r.top<hi)scrollTo(0,Math.max(0,keepY-(hi-r.top)))};fit();requestAnimationFrame(fit)}else scrollTo(0,0)}if(window.plotAfterApply)plotAfterApply();}
 window.lgView=lgView;window.lgEntryCard=lgEntryCard;

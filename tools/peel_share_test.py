@@ -27,6 +27,7 @@ try:
   me=pg.evaluate("myName()");print('phone owner shows as',me)
   pg.click('#pgopen');pg.wait_for_timeout(300)
   for i,n in enumerate(NAMES):pg.fill(f'#pgn{i}',n)
+  if pg.locator('#pgself').count():pg.uncheck('#pgself')
   pg.click('#pggo');pg.wait_for_timeout(300)
   # score some targets for everyone, finish archer 1's card completely (so the old gold button would have appeared)
   for k in range(8):

@@ -39,6 +39,7 @@ try:
   chk('offline: the update check stays quiet (no banner, no error)',P.locator('#updBanner').count()==0)
   P.evaluate("cur=null;sv='sheet';nav('score')");P.wait_for_timeout(400);P.click('#pgopen');P.wait_for_timeout(300)
   for i,n in enumerate(['Kim','Raj','Lee']):P.fill(f'#pgn{i}',n)
+  if P.locator('#pgself').count():P.uncheck('#pgself')
   P.click('#pggo');P.wait_for_timeout(300)
   for z in ['A','M','B','C','M','M','M','A']:
    if P.locator('#pgnext').count():P.click('#pgnext');P.wait_for_timeout(100)  # the card holds on the archer just scored until Next is tapped
