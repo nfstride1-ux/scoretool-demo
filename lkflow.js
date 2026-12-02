@@ -268,18 +268,63 @@
     if(typeof nav==='function')nav('home');
     else if(typeof render==='function')render();
   }
+  /* Resume record (1 Dec 2026, Nathe t1342u): remembers an in-progress scorecard on this phone so tapping Scoring again
+     reopens it after Back, another tab, closing or reloading the app. It holds only who/where (league code, night, archer ids,
+     target, which archer and screen, the stay-until-Next hold, the signed-in archer id and name, and a signed-in flag).
+     Scores themselves are NOT stored here: every arrow already lives in the league data (lg.sc). No passcode or PIN is stored.
+     New key, nothing existing is read differently or deleted. Cleared when the round is finished, discarded or Start new. */
+  const RKEY='scoretool.lk.resume.v1',R_MAXAGE=7*864e5;
+  function rGet(){
+    try{
+      const r=JSON.parse(localStorage.getItem(RKEY)||'null');
+      if(r&&r.code&&r.w>=1&&Array.isArray(r.ids)&&r.ids.length&&(Date.now()-(+r.t||0))<R_MAXAGE)return r;
+    }catch(e){}
+    return null;
+  }
+  function rClear(){try{localStorage.removeItem(RKEY)}catch(e){}}
+  function rSave(lg,w,ids){
+    if(isOnion()||!lg||!ids||!ids.length)return;
+    if(typeof allDone==='function'&&allDone(lg,w,ids)){rClear();return}
+    try{
+      let hold=null;const hd=window._lgHold;
+      if(hd&&ids.map(String).includes(String(hd.id)))hold={id:String(hd.id),n:+hd.n||0};
+      localStorage.setItem(RKEY,JSON.stringify({v:1,code:lg.code,w:+w,ids:ids.map(String),target:+(window._lkTarget||0),
+        act:window._lgAct?String(window._lgAct):'',mode:window._lkScoreMode||'',hold,sid:myId(),name:myName(),
+        auth:scoringOk(lg)?1:0,t:Date.now()}));
+    }catch(e){}
+  }
+  function rWipeMemory(){
+    window._lkScoreIds=null;window._lkPicked=[];window._lkTarget=0;window._lgE=null;window._lgHold=null;window._csFx=null;
+    window._lkScoreMode=null;window._lkFixRet=null;
+  }
   function activeSession(){
     if(isOnion())return null;
     const lg=eventLg();
-    if(!lg||(typeof lkAuthed==='function'&&!lkAuthed(lg)))return null;
+    if(!lg)return null;
+    const rec=rGet();
+    if(rec&&rec.code===lg.code){
+      /* bring back the signed-in state that only lived in this tab */
+      if(rec.sid&&!myId())setMyId(rec.sid);
+      if(rec.name&&!myName())setMyName(rec.name);
+      if(rec.auth&&!scoringOk(lg)&&typeof lkMarkAuth==='function')lkMarkAuth(lg);
+      if(!scoringOk(lg))return null;
+      const cap=(typeof lkNights==='function'?lkNights(lg):6)||6;
+      const w=+rec.w,ids=rec.ids.map(String);
+      if(w<1||w>cap||!ids.length)return null;
+      if(allDone(lg,w,ids)){rClear();return null}
+      return {lg,w,ids,target:+rec.target||0,id:rec.sid||ids[0],name:myName(),rec};
+    }
+    /* No saved resume record: if this phone is already signed in and mid-round, pick up the live group. */
+    if(!scoringOk(lg))return null;
     const id=myId();
     if(!id)return null;
     let w=0;
     try{w=+sessionStorage.getItem('scoretool.lk.night')||0}catch(e){}
-    if(!(w>=1&&w<=6))w=+(window._lkFlowNight||0);
-    const cur=Math.min(6,(typeof lgWeek==='function'?lgWeek(lg):1)||1);
-    if(!(w>=1&&w<=6))w=cur;
-    if(w<1||w>6)return null;
+    if(!(w>=1))w=+(window._lkFlowNight||0);
+    const cap=(typeof lkNights==='function'?lkNights(lg):6)||6;
+    const cur=Math.min(cap,(typeof lgWeek==='function'?lgWeek(lg):1)||1);
+    if(!(w>=1&&w<=cap))w=cur;
+    if(w<1||w>cap)return null;
     let ids=null,target=0;
     const G=((((lg.grp||{})[w]||{}).g)||[]);
     for(let i=0;i<G.length;i++){
@@ -290,14 +335,8 @@
       target=+(window._lkTarget||0);
     }
     if(!ids||!ids.length)return null;
-    const need=(typeof lgInfo==='function'&&lgInfo(lg,w).ends)||20;
-    const done=ids.every(aid=>{
-      const e=(typeof lgEnt==='function'&&lgEnt(lg,aid,w))||{e:[]};
-      const n=((e.e)||[]).filter(z=>z&&z.length===3).length;
-      return n>=(e.nEnds||need);
-    });
-    if(done)return null;
-    return {lg,w,ids,target,id,name:myName()};
+    if(allDone(lg,w,ids))return null;
+    return {lg,w,ids,target,id,name:myName(),rec:null};
   }
   function resumeScoring(){
     const s=activeSession();
@@ -308,7 +347,7 @@
     window._lkScoreIds=s.ids.slice();
     window._lkPicked=s.ids.slice();
     window._lgE={code:s.lg.code,w:+s.w,ids:s.ids.slice()};
-    if(!window._lgAct||s.ids.indexOf(window._lgAct)<0)window._lgAct=s.id;
+    window._lkResumeRec=s.rec;
     startScoring(s.lg,s.w,s.ids.slice());
   }
   function enterFromApp(code){
@@ -366,6 +405,7 @@
         ${pot?`<button type="button" class="lk-potbanner" id="lkpotbanner"><span class="lk-potbanner-shine"></span><span class="lk-potbanner-icon">🏆</span><span class="lk-potbanner-text"><span class="lk-potbanner-label">Prize Pot</span><span class="lk-potbanner-amt">$${pot.pot}</span></span></button>`:''}
         <div class="lk-home">
           ${sess?btn('lkresume','Resume scoring','green'):''}
+          ${sess?btn('lkstartnew','Start new','grey'):''}
           ${btn('lklogin','Login to Event','green')}
           ${btn('lkereg','Event Registration','green')}
           ${btn('lkreview','Review Scoresheets','grey')}
@@ -381,6 +421,10 @@
       </div>
     </div>`;
     if($id('lkresume'))$id('lkresume').onclick=()=>resumeScoring();
+    if($id('lkstartnew'))$id('lkstartnew').onclick=()=>{
+      if(!confirm('Start a new scoring session? Every score already entered stays saved. You will pick archers again.'))return;
+      rClear();rWipeMemory();home(evCode());
+    };
     $id('lklogin').onclick=()=>{if(activeSession()){resumeScoring();return}login()};
     $id('lkereg').onclick=()=>regEntry();
     $id('lkreview').onclick=()=>review();
@@ -898,6 +942,12 @@
     window._lgAct=ids[0];
     window._lgHold=null;
     window._lkFlowNight=+w;
+    {const rr=window._lkResumeRec;window._lkResumeRec=null;
+      if(rr&&rr.code===lg.code&&+rr.w===+w){
+        if(rr.act&&ids.map(String).includes(String(rr.act)))window._lgAct=rr.act;
+        if(rr.mode==='sheet'||rr.mode==='entry')window._lkScoreMode=rr.mode;
+        if(rr.hold&&ids.map(String).includes(String(rr.hold.id)))window._lgHold={id:rr.hold.id,n:+rr.hold.n||0};
+      }else if(!isOnion())rSave(lg,w,ids)}
     if(isOnion()||isTplFlow()||(lg&&lg.tpl&&(typeof lkIs!='function'||!lkIs(lg)))){
       /* Template leagues keep the saved stay-until-Next Score Sheet rule in league.js. */
       if(!((lg.weeks||[]).filter(Boolean).length))lg.cw=+w;
@@ -1388,6 +1438,7 @@
     hideChrome(true);
     window._lkScoreMode='sheet';
     window._csFx=null;
+    rSave(lg,w,ids);
     const info=typeof lgInfo==='function'?lgInfo(lg,w):{ends:20,title:'Lancaster 660',face:'triangular 40 cm 3-spot',dist:'18 m'};
     const done=allDone(lg,w,ids);
     const arrows=ids.some(id=>{const e=(typeof lgEnt==='function'&&lgEnt(lg,id,w))||{e:[]};return ((e.e||[]).flat().length)>0});
@@ -1397,25 +1448,28 @@
       <div class="ad-title"><button type="button" class="labfl" id="labfl" title="Every arrow is already saved. Carry on later from Select Archers.">Finish later</button>Score Sheet</div>
       ${done?'':'<button type="button" class="ad-go" id="addsc" style="position:sticky;top:0;z-index:5;width:100%">Add Scores</button>'}
       ${ids.map(id=>oneSheet(id,lg,w,info)).join('')}
-      <div class="ad-foot"><button class="ad-back" id="sback">‹ Back</button>${arrows?`<button class="ad-fin" id="finnow">Finished</button>`:''}</div>
+      <div class="ad-foot"><button class="ad-back" id="sback">‹ Back</button>${arrows?(done?`<button class="ad-fin" id="finnow">Finished</button>`:`<button class="ad-go" id="sheetnext">Next ›</button>`):''}</div>
       ${!done&&canHost?'<button type="button" class="ad-discard" id="labdiscard">Discard card</button>':''}
     </div>`;
     $id('labfl').onclick=()=>finishLater();
     $id('sback').onclick=()=>{window._lkScoreMode=null;selectArchers()};
-    if($id('addsc'))$id('addsc').onclick=()=>{
+    const openEntry=()=>{
       window._csFx=null;window._lgHold=null;
       const next=pickEntryId(lg,w,ids);
       window._lgAct=next;window._lkScoreI=Math.max(0,ids.indexOf(next));
       window._lkScoreMode='entry';
       entryScreen();
     };
+    if($id('addsc'))$id('addsc').onclick=openEntry;
+    /* Next stands in for Finished until the last end (20) is complete for everyone: it opens the next end to score. */
+    if($id('sheetnext'))$id('sheetnext').onclick=openEntry;
     if($id('finnow'))$id('finnow').onclick=()=>{
       if(!done){
         const shotN=ids.reduce((t,id)=>t+(((typeof lgEnt==='function'&&lgEnt(lg,id,w))||{e:[]}).e||[]).flat().length,0);
         const totN=ids.reduce((t,id)=>{const e=(typeof lgEnt==='function'&&lgEnt(lg,id,w))||{e:[]};return t+(typeof lgTot==='function'?lgTot(endsOf(e),e):0)},0);
         if(!confirm(`Finish round now? ${shotN} arrows, ${totN} points across the group.`))return;
       }
-      window._lkScoreMode=null;review();
+      rClear();window._lkScoreMode=null;review();
     };
     if($id('labdiscard'))$id('labdiscard').onclick=()=>{
       if(!confirm("Discard this card? These archers' scores for this night are deleted for everyone."))return;
@@ -1425,7 +1479,7 @@
       /* A local-only delete would just come back on the next sync -- the relay and every other
          phone still have the old scores, and merging only ever adds newer entries, never removes. */
       if(typeof lgTick==='function')lgTick(true);
-      window._lkScoreMode=null;window._csFx=null;window._lgHold=null;
+      rClear();window._lkScoreMode=null;window._csFx=null;window._lgHold=null;
       selectArchers();
     };
     el.querySelectorAll('[data-lkfix]').forEach(b=>{
@@ -1477,6 +1531,7 @@
     const lock=typeof lgLockedBy==='function'&&lgLockedBy(lg,w,id);
     const endDone=cur.length===3||done;
     const el=appEl();if(!el)return;
+    rSave(lg,w,ids);
     const ape=3;
     const chips=Array.from({length:ape},(_,j)=>cur[j]!=null?`<span class="adb ${typeof col==='function'?col(cur[j]):''}" role="button" tabindex="0" data-lkfix="${esc(id)},${ei},${j}" aria-label="fix arrow ${esc(cur[j])}"${fx&&fx.i===ei&&fx.j===j?' style="outline:3px solid #3b82f6;outline-offset:2px"':''}>${esc(cur[j])}</span>`:'<span class="adb adb-empty"></span>').join('');
     const hint=lock?`Being scored on ${esc((typeof lgName==='function'&&lgName(lock))||lock)}'s phone.`
