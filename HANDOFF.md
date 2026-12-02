@@ -4,6 +4,13 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 23:28 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Same PR #105. safety-smoke was red because after #104 the app also talks to the live Supabase relay, and tools/guard.py only stubbed ntfy.sh. The login list then filled with real names that already have a PIN, so the passcode box never opened.
+- Done: tools/guard.py now stubs supabase.co as well as ntfy.sh, so tests cannot reach the live league table. safety_smoke_test.py only clicks visible name buttons and reveals the list if a pick hid the others. Cache unchanged (`v2026-12-02-2316-lkshare`). App Share code unchanged. 15/15 safety-smoke locally. Preview Share tests already 92/92 at 390 and 1280 on /pr/105/.
+- Half-done: wait for CI, then merge #105 only and verify live. Rename, #103, #98, #102, #97 and #96 stay queued in that order.
+- Decision: Nathe said go live on #105 (t1361u). The later gos are queued, not started.
+
 ## 2 Dec 2026, 23:16 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1352u / t1358u / t1359u / t1360u / t1361u ("Go live" on the poster). PR #105 only.

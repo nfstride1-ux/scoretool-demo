@@ -181,9 +181,18 @@ def main():
                 page.click('#lkshowall')
             page.wait_for_selector('.lk-namebtn')
             opened = False
+            # A selected name hides the other buttons (lkflow.js). Skip hidden ones and
+            # reveal the list again if a click did not open the passcode box.
             count = page.locator('.lk-namebtn').count()
             for i in range(count):
-                page.locator('.lk-namebtn').nth(i).click()
+                btn = page.locator('.lk-namebtn').nth(i)
+                if not btn.is_visible():
+                    show = page.locator('#lkshowall')
+                    if show.count() and show.is_visible():
+                        show.click()
+                    if not btn.is_visible():
+                        continue
+                btn.click()
                 if page.locator('#lkpassbox').is_visible():
                     opened = True
                     break
