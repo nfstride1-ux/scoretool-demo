@@ -4,6 +4,14 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 11:24 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe "go99" (t1314u) and t1315u (each casual clout archer gets their own distance).
+- Done: Merged origin/main (#100 ABA event filter, d5da2dd) into `cursor/clout-scoring`. Fresh cache `v2026-12-02-1124-clout`. Added per-archer clout distance (180/165/145/125/100 m) on casual setup; the Score Sheet and Score End show that archer's distance. Scoring is unchanged (6 ends of 6, 10–1 and M, no face). Existing saved shoots without `cs.cm` keep the shoot's round distance. Lingkana, PR #1, #98, #96, #97 and #101 were not merged. /test/ copy not changed in this PR beyond what #100 already landed.
+- Tests: tools/clout_test.py 58/58 at 390 and 1280 after the rebase onto #100 and the per-archer distance option. Screenshots in /workspace/st-clout-shots.
+- Half-done: merge only #99 after tests pass, then live Pages verify, then rebase #101 (do not merge #101).
+- Decision: Nathe said "go99"; t1315u was added to this PR before merge because #99 was still open.
+
 ## 2 Dec 2026, 11:14 AWST — [Grok Bot]
 
 - Who: Grok Bot.
