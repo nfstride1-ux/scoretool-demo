@@ -13,6 +13,7 @@ const HELP_GUIDES=[
   'Open the link Nathe sent you. It has your name in it.',
   'The tabs along the bottom are <b>Home</b>, <b>Score</b>, <b>My archery</b>, <b>Clubs</b> and <b>Tools</b>.',
   'Your name at the top opens <b>Me</b>: profile, coaches and parents, settings and help.',
+  '<b>Send my coach a link</b> (Me, Coaches &amp; parents, or the Diary): pick a date range and what goes in (notes, diary, setup changes), then send the link. Your coach sees your scores, averages and trends by round, your notes and diary, view only, without ScoreTool or an account. The link holds a copy as it was when you made it; make a new one to update it.',
   'Every inner screen has a <b>Back</b> button at the top left.',
   'Your scores are saved on this phone. The app works offline.']},
  {id:'score',i:'target',t:'Score a round',shot:'score',steps:[
@@ -83,7 +84,7 @@ const HELP_GUIDES=[
   '<b>Heavy point and FOC warnings</b> (Arrow chooser): if your point weight pushes Easton\'s chart reading past its top row, the Easton box says so and gives the heaviest point that still reads on the chart; Gold Tip says when your front weight is over its 150 gr column. Under FOC, a note shows when FOC is over Easton\'s 16% tuning limit, or over 15% for indoor. A lighter point or insert brings FOC down.',
   '<b>Fletching suggestion</b> (Arrow chooser, under the result): vane length and profile for what the arrow is for (indoor or outdoor), launcher rest clearance for a compound, and how to check clearance. Each line shows its source: Easton\'s Tuning Guide or Bow International\'s vane guides. Not from Dr Park.',
   '<b>What it\'s for</b>: Indoor lists fat shafts only (like SuperDrive 23 and X23), Target and Field list thin outdoor shafts, and Hunting uses Easton\'s hunting chart.',
-  '<b>Calculators</b>: arrow speed, kinetic energy, momentum, FOC. Pick an arrow from My arrows in the speed or FOC card and tap <b>Save to this arrow</b> to keep the FOC, total weight, speed, bow and date on it (shown in My arrows). Your shaft, spine, length and points only change if you changed them in the calculator and confirm.',
+  '<b>Calculators</b> (Tools): arrow speed, kinetic energy, momentum, FOC, a unit converter (metres/yards, grains/grams, lb/kg, fps/m/s) and a score average (what you need an arrow to reach a score). Pick an arrow from My arrows in the speed or FOC card and tap <b>Save to this arrow</b> to keep the FOC, total weight, speed, bow and date on it (shown in My arrows). Your shaft, spine, length and points only change if you changed them in the calculator and confirm.',
   '<b>Is this arrow right?</b> (under the calculators): says if the FOC is too low, good or high for what the arrow is for, from Easton\'s published FOC ranges, and if the spine is too stiff, about right or too weak, from the maker\'s chart (the same chart and adjustments as the Arrow chooser). It shows the range it used. A guide only: confirm by bare-shaft or paper tuning.',
   '<b>My arrows</b> dropdown (Calculators, Arrow chooser and Arrow optimizer): pick a saved arrow set to fill in its length, weights and balance point. You can still change any box.',
   '<b>Rules</b>: World Archery, Archery Australia, ABA, IBO, ASA and IFAA.']},

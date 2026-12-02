@@ -3,6 +3,9 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
+  {v:'v2026-12-03-0339-coachcalc',d:'2026-12-03',items:[
+   ['clip',"Send my coach a link","Me, Coaches & parents (or the Diary) now has Send my coach a link. Pick a date range and what goes in: notes, diary, setup changes. Your coach opens a view-only page with your scores, averages and trends by round, your notes and your diary, without ScoreTool or an account. The link holds a copy as it was when you made it."],
+   ['clip',"Calculators are back in Tools","Tools, Calculators: arrow speed, kinetic energy, momentum and FOC, plus a unit converter and a score average that shows what you need an arrow to reach a score."]]},
   {v:'v2026-12-03-0015-ifaascore',d:'2026-12-03',items:[['target','IFAA and the test league stay until Next','After the last arrow of an end the card stays on that archer until you tap Next. Next goes to the next archer, and after the last archer Next goes back to the Score Sheet. It never jumps ahead or wraps around.']]},
   {v:'v2026-12-03-0004-leaguetpl',d:'2026-12-03',items:[['trophy','Start your own league','Under Clubs, Leagues, you can start a league from a format list, set the rules, targets, entry cost, nights and a banner, and score it like Lingkana. A league you start has the same home, login, registration, scoresheets, prize pot and About. Lingkana is unchanged.']]},
   {v:'v2026-12-02-2327-lkshare',d:'2026-12-02',items:[
@@ -41,6 +44,9 @@ window.WHATSNEW=[
    ['people',"Match play is Target and Indoor only","On a casual shoot, Match play after the shoot and Head-to-head or match night only show for Target and Indoor. Field, Clout, 3D and ABA no longer offer it. A match play already started on an older shoot is still there."]]},
   {v:'v2026-12-02-1124-clout',d:'2026-12-02',items:[
    ['target',"Clout scoring is ready","Casual shoot and Just me now have the official Archery Australia clout rounds (180, 165, 145, 125 and 100 m). Six ends of six arrows, scores 10 to 1 and M, with no X and no target face. In a casual clout, each person picks their own distance, and the Score Sheet and Score End show it. After the last arrow of an end it stays on that archer until you hit Next. Next goes to the next archer, and after the last archer it goes back to the Score Sheet."]]},
+  {v:'v2026-12-01-2234-coachcalc',d:'2026-12-01',items:[
+   ['clip',"Send my coach a link","Me, Coaches & parents (or the Diary) now has Send my coach a link. Pick a date range and what goes in: notes, diary, setup changes. Your coach opens a view-only page with your scores, averages and trends by round, your notes and your diary, without ScoreTool or an account. The link holds a copy as it was when you made it.",'5940169'],
+   ['clip',"Calculators are back in Tools","Tools, Calculators: arrow speed, kinetic energy, momentum and FOC, plus a new unit converter (metres/yards, grains/grams, lb/kg, fps/m/s) and a score average that shows what you need an arrow to reach a score.",'5940169']]},
   {v:'v2026-12-01-0955-clubtpl',d:'2026-12-01',items:[
    ['clip',"ABA Scorecard and IFAA Scorecard","The two group cards under Clubs, Event scoring are now called ABA Scorecard and IFAA Scorecard. They are templates, not official scorecards. ABA: pick any ABA round (3D or paper Field faces, 3-, 2- or 1-arrow) and a 1-day or 2-day event at the start. IFAA: the Round list has every IFAA round. Your earlier scores are kept.",'fe1cfeb']]},
   {v:'v2026-11-25-1515-practicefp',d:'2026-11-25',items:[
@@ -295,7 +301,7 @@ window.EXTRA_VIEWS=Object.assign(window.EXTRA_VIEWS||{},{whatsnew:wnView});
 let shownNow=false;
 function maybeCard(){try{
  if(typeof TESTER=='undefined'||!TESTER||typeof S=='undefined'||!S.unlocked||!S.profile)return;
- if(/^#(share|coach)=/.test(location.hash))return;const tabs=document.getElementById('tabs');if(tabs&&tabs.hidden)return;
+ if(/^#(share|coach|cv)=/.test(location.hash))return;const tabs=document.getElementById('tabs');if(tabs&&tabs.hidden)return;
  if(typeof cur!='undefined'&&cur)return;if(currentView()!='home')return;
  const top=L()[0];if(!top||(!shownNow&&seen()==top.v))return;if(document.getElementById('wncard'))return;
  if(!shownNow){shownNow=true;markSeen()}
