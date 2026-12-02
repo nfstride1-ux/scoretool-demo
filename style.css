@@ -406,3 +406,6 @@ label.lk-paidrow input[type=checkbox]{
 .planlist{margin:4px 0 10px;padding-left:20px}
 .planlist li{margin:2px 0}
 #planrest input{margin:6px 0}
+/* Cloud sync (sync.js) */
+.syncsw{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0;cursor:pointer}.syncsw input{width:22px;height:22px;accent-color:var(--blue);margin:0}
+#synccard .btn.full,#syncpick .btn.full,#syncask .btn.full,#syncmore .btn.full{margin:4px 0}.syncrow{border-top:1px solid var(--line);padding:8px 0}.syncrow:first-of-type{border-top:0}.syncrow p{margin:0 0 6px}
