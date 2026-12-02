@@ -4,7 +4,8 @@
      Target = every standard outdoor round (faces from faceR: 122 cm, 80 cm, 80 cm 6-ring per distance block; practice rounds any face)
      Indoor = rounds where indoor3() is true, plus Vegas 300; face is the vertical 3-spot or Vegas 3-spot only (face3R, keys X 10-6 M); Australian Indoor 18m can also be the single 40cm face (keys X 10-1 M)
      Field  = rounds where isFld() is true; keys 6 5 (gold) 4 3 2 1 (black) and M, the same as the main field scorer
-     Clout  = official Aus Clout 180/165/145/125/100 m (AA Chapter 12 / Schedule 12A): 6 ends of 6, keys 10-1 and M, no X, no target face
+     Clout  = official Aus Clout 180/165/145/125/100 m (AA Chapter 12 / Schedule 12A): 6 ends of 6, keys 10-1 and M, no X, no target face.
+     Each casual archer can pick their own distance; the Score Sheet and Score End show that archer's distance.
    (the league round 'Vegas 300 (18 m)', custom/3D practice rounds and legacy rounds are left out).
    People: 1 to 10. The host is in by default ('I'm shooting too'). Others are typed freely. When a typed name matches someone
    who has the app, a chip offers to link them; nothing links unless the host taps it. Under-16 testers show by nickname in the
@@ -28,6 +29,12 @@ const csStd=()=>Object.keys(ROUNDS).filter(r=>{const R=ROUNDS[r];return R&&!R.cu
 function csDisc(r){const R=ROUNDS[r];if(!R)return null;const c=(S.customRounds||[]).find(x=>x&&x.name===r);if(c){const d=c.kind==='3d'?'3d':(c.disc||'target');return CS_DISC[d]?d:'target'}if(R.retired&&R.disc&&CS_DISC[R.disc])return R.disc;if(R.d3||R.aba||R.kind==='3d')return'3d';if(R.clout||/clout/i.test(r))return'clout';const F=faceR(R,0);if(isFld(F))return'field';if(R.vegas||indoor3(R,F))return'indoor';return'target'}
 const CS_DISC={target:'Target',indoor:'Indoor',field:'Field',clout:'Clout','3d':'3D'};
 const csRounds=d=>csStd().filter(r=>csDisc(r)==d);
+const CS_CLOUT_M=[180,165,145,125,100];
+const csCloutM=r=>{const n=+(String(r||'').match(/(\d{3})m\s*$/)||[])[1]||0;return CS_CLOUT_M.includes(n)?n:0};
+const csCloutOk=m=>CS_CLOUT_M.includes(+m)?+m:0;
+function csCloutDist(cs,id){if(!cs||!(ROUNDS[cs.round]||{}).clout)return 0;const v=id!=null&&cs.cm&&cs.cm[id];return csCloutOk(v)||csCloutM(cs.round)||180}
+function csCloutName(cs,id){const m=csCloutDist(cs,id);return m?'Aus Clout '+m+'m':(cs&&cs.round)||''}
+window.csCloutDist=csCloutDist;window.csCloutName=csCloutName;window.CS_CLOUT_M=CS_CLOUT_M;
 /* ---------- 3D (23 Oct 2026, Nathe via Archery Coach). Points from the app's own Rules page (lab.js RULES):
    ABA National 3D: 1st arrow A/B/C 20/18/16, 2nd 14/12/10, 3rd 8/6/4; only the first arrow to score counts; 3-, 2- or 1-arrow round
    (the WA Interclub sheet is a 3-arrow half then a 1-arrow half). IBO: 11/10/8/5/0. ASA: 12/10/8/5/0 (the 14 ring is special events
@@ -48,6 +55,8 @@ const cs3dCol=(cs,k)=>{const T=cs3d(cs),i=T.k.indexOf(k),c=k=='M'||i<0?'m':T.c[i
 /* ABA scoring flow, as in the Just me ABA scorer: arrow 1 buttons first (20/18/16); only Miss brings up arrow 2 (14/12/10), then arrow 3 (8/6/4);
    a hit records that target's score. Display only: a target is still stored as the one score it earned, so totals, relay and saved data are unchanged. */
 const csAbaN=(cs,ei)=>{const R=ROUNDS[cs.round],T=R&&R.d3?CS3D[R.d3]:null;if(!T||T.o!='ABA')return 0;return T.half?(ei<R.d3n?3:1):cs3dPer(R.d3)};
+const csIsAba=cs=>csAbaN(cs,0)>0||!!(ROUNDS[cs&&cs.round]||{}).aba;
+const csEvSess=cs=>({id:'cs-'+cs.code,date:cs.date||(typeof today==='function'?today():'')});
 const csStgKey=(cs,id,ei)=>cs.code+'|'+id+'|'+ei,csStg=(cs,id,ei)=>window._csStg&&window._csStg.k==csStgKey(cs,id,ei)?window._csStg.s:0;
 const csAbaHalf=(cs,ei)=>{const R=ROUNDS[cs.round],T=CS3D[R.d3];return T.half?(ei<R.d3n?'First half':'Second half')+' \u00b7 target '+(ei<R.d3n?ei+1:ei-R.d3n+1)+' of '+R.d3n:'Target '+(ei+1)+' of '+R.ends};
 /* Same running totals as the Just me ABA scorer: per half, per 10-target block, and the most still possible (20 a target). Display only. */
@@ -69,7 +78,7 @@ const csBase=cs=>cs.face3=='single'&&cs.round==AUSI?'single':cs.face3=='vegas'?'
 /* one archer's face: 'single', 'vegas' or 'vert' (the three-spot layout comes from the shoot) */
 function csAF(cs,id){const b=csBase(cs);if(id==null||!csSplit(cs))return b;const v=((cs.sc||{})[id]||{}).f||(cs.fa||{})[id];return v=='single'?'single':v=='three'&&b=='single'?'vert':b}
 const csMixed=cs=>{try{return csSplit(cs)&&(cs.ppl||[]).length>1&&new Set(cs.ppl.map(p=>csAF(cs,p.id)=='single')).size>1}catch(e){return false}};
-function csFace(cs,ei,id){const R=ROUNDS[cs.round];if(!R)return{face:''};if(R.clout){const F0=typeof faceR==='function'?faceR(R,ei||0):{dist:''};return{face:'none',clout:true,type:'clout',dist:F0.dist||''}}const F0=faceR(R,ei);let F;if(isFld(F0))F=F0;else if(R.vegas)F=face3R(F0,{face3:'vegas'});else if(indoor3(R,F0)){const a=csAF(cs,id);F=a=='single'?F0:face3R(F0,{face3:a=='vegas'?'vegas':'vert'})}else F=F0;if(R.wa18||R.ausi){if(F===R)F={...F}}if(R.wa18){F.wa18=true;F.inner10=typeof sightedCompound==='function'&&sightedCompound()}if(R.ausi)F.ausi=true;return F}
+function csFace(cs,ei,id){const R=ROUNDS[cs.round];if(!R)return{face:''};if(R.clout){const m=csCloutDist(cs,id);return{face:'none',clout:true,type:'clout',dist:m?m+' m':''}}const F0=faceR(R,ei);let F;if(isFld(F0))F=F0;else if(R.vegas)F=face3R(F0,{face3:'vegas'});else if(indoor3(R,F0)){const a=csAF(cs,id);F=a=='single'?F0:face3R(F0,{face3:a=='vegas'?'vegas':'vert'})}else F=F0;if(R.wa18||R.ausi){if(F===R)F={...F}}if(R.wa18){F.wa18=true;F.inner10=typeof sightedCompound==='function'&&sightedCompound()}if(R.ausi)F.ausi=true;return F}
 /* score keys: the main scorer's rule (app.js faceKeys), highest first. Indoor WA 18 m is 10 to 6 and M, with no X. */
 function csKeys(cs,ei,id){const R=ROUNDS[cs.round]||{};if(R.clout)return['10','9','8','7','6','5','4','3','2','1','M'];if(R.d3)return cs3dK(cs,ei||0);const FR=csFace(cs,ei||0,id);if(typeof faceKeys==='function')return faceKeys(R,FR);if(R.wa18)return['10','9','8','7','6','M'];if(R.ausi)return['X','10','9','8','7','6','M'];if(isFld(FR))return['6','5','4','3','2','1','M'];const xk=R.xs===false?[]:['X'];
  return[...xk,...(isSpot(FR)?['10','9','8','7','6']:isSix(FR)?['10','9','8','7','6','5']:['10','9','8','7','6','5','4','3','2','1']),'M']}
@@ -115,17 +124,19 @@ function csNameCheck(raw){const n=nmClean(raw);if(n.length<2)return{ok:false,n,m
  return{ok:true,n,msg:''}}
 /* ---------- create, people, scoring ---------- */
 const csNid=()=>'n'+h2hCode().slice(0,6).toLowerCase();
-function csCreate(o){const me=csMe();if(!me)return null;const P=[],FA={},cap=CS_MAX-(o.self?1:0);
- for(const p of o.ppl||[]){if(P.length>=cap)break;if(p.tid){if(!P.some(x=>x.id==p.tid)){P.push({id:p.tid,tid:p.tid,n:''});FA[p.tid]=p.f}}else{const c=csNameCheck(p.n);if(c.ok&&!P.some(x=>!x.tid&&x.n.toLowerCase()==c.n.toLowerCase())){const nid=csNid();P.push({id:nid,n:c.n});FA[nid]=p.f}}}
+function csCreate(o){const me=csMe();if(!me)return null;const P=[],FA={},CM={},cap=CS_MAX-(o.self?1:0);
+ for(const p of o.ppl||[]){if(P.length>=cap)break;if(p.tid){if(!P.some(x=>x.id==p.tid)){P.push({id:p.tid,tid:p.tid,n:''});FA[p.tid]=p.f;CM[p.tid]=p.m}}else{const c=csNameCheck(p.n);if(c.ok&&!P.some(x=>!x.tid&&x.n.toLowerCase()==c.n.toLowerCase())){const nid=csNid();P.push({id:nid,n:c.n});FA[nid]=p.f;CM[nid]=p.m}}}
  /* self's position in the shooting order, as set in setup (default 0 = first, the old behaviour) */
- if(o.self){const pos=Math.max(0,Math.min(P.length,+o.selfPos||0));P.splice(pos,0,{id:me,tid:me});FA[me]=o.selfF}
+ if(o.self){const pos=Math.max(0,Math.min(P.length,+o.selfPos||0));P.splice(pos,0,{id:me,tid:me});FA[me]=o.selfF;CM[me]=o.selfM}
  if(P.length<1||!ROUNDS[o.round])return null;const t=Date.now(),code='C'+h2hCode(),disc=csDisc(o.round);
  const cs={code,name:nmClean(o.name||'').slice(0,40)||'Casual shoot',disc,round:o.round,face3:disc=='indoor'&&!ROUNDS[o.round].vegas?(o.face3=='vegas'?'vegas':o.face3=='single'&&o.round==AUSI?'single':'vert'):null,date:o.date||today(),host:me,ppl:P,pt:t,sc:{},fin:0,fint:0,
   mp:{on:!!o.mp&&P.length>=2,ask:0,seeds:null,t},status:'active',created:t,dirty:1,invq:P.filter(p=>p.tid&&p.tid!=me).map(p=>p.tid)};
- if(csSplit(cs)){const fa={};for(const id in FA)if(FA[id]=='single'||FA[id]=='three')fa[id]=FA[id];if(Object.keys(fa).length)cs.fa=fa}csAll().push(cs);save();csTick(true);return cs}
+ if(csSplit(cs)){const fa={};for(const id in FA)if(FA[id]=='single'||FA[id]=='three')fa[id]=FA[id];if(Object.keys(fa).length)cs.fa=fa}
+ if((ROUNDS[o.round]||{}).clout){const def=csCloutM(o.round)||180,cm={};for(const p of P)cm[p.id]=csCloutOk(CM[p.id])||def;cs.cm=cm}
+ csAll().push(cs);save();csTick(true);return cs}
 function csAdd(code,p){const cs=csGet(code);if(!cs||!csHost(cs)||cs.ppl.length>=CS_MAX||csFin(cs))return'This shoot already has 10 people.';
- if(p.tid){if(cs.ppl.some(x=>x.tid==p.tid))return'Already in this shoot.';cs.ppl.push({id:p.tid,tid:p.tid,n:''});cs.invq=[...(cs.invq||[]),p.tid]}
- else{const c=csNameCheck(p.n);if(!c.ok)return c.msg;if(cs.ppl.some(x=>!x.tid&&x.n.toLowerCase()==c.n.toLowerCase()))return'That name is already in this shoot.';cs.ppl.push({id:csNid(),n:c.n})}
+ if(p.tid){if(cs.ppl.some(x=>x.tid==p.tid))return'Already in this shoot.';cs.ppl.push({id:p.tid,tid:p.tid,n:''});cs.invq=[...(cs.invq||[]),p.tid];if((ROUNDS[cs.round]||{}).clout){(cs.cm=cs.cm||{})[p.tid]=csCloutOk(p.m)||csCloutM(cs.round)||180}}
+ else{const c=csNameCheck(p.n);if(!c.ok)return c.msg;if(cs.ppl.some(x=>!x.tid&&x.n.toLowerCase()==c.n.toLowerCase()))return'That name is already in this shoot.';const nid=csNid();cs.ppl.push({id:nid,n:c.n});if((ROUNDS[cs.round]||{}).clout){(cs.cm=cs.cm||{})[nid]=csCloutOk(p.m)||csCloutM(cs.round)||180}}
  cs.pt=Date.now();cs.dirty=1;save();csTick(true);return''}
 function csRemove(code,id){const cs=csGet(code);if(!cs||!csHost(cs)||id==cs.host)return false;if(csEnds(cs,id).length)return false;cs.ppl=cs.ppl.filter(p=>p.id!=id);if(cs.sc)delete cs.sc[id];cs.pt=Date.now();cs.dirty=1;save();csTick(true);return true}
 /* host: stop waiting for a linked person and score them as a name-only friend */
@@ -151,7 +162,7 @@ function csUndo(code,id){window._csFx=null;const cs=csGet(code);if(!cs||!csCanSc
  e.u=Date.now();e.by=csMe();cs.dirty=1;csAfter(cs);return true}
 /* my own finished score is also kept with my other sessions (tagged with the shoot) */
 function csOwnSession(cs){const me=csMe();if(!csP(cs,me)||!csDoneP(cs,me))return;const id='cs-'+cs.code;let s=S.sessions.find(x=>x.id==id);const E=csEnds(cs,me).map(e=>e.slice()),en=csEnt(cs,me)||{},PO=en.p&&en.e?en.e.map((x,i)=>x&&x.length?(en.p[i]||[]).map(q=>q||null):null).filter(Boolean):null,POS=PO&&PO.some(l=>l.some(Boolean))?E.map((x,i)=>x.map((_,j)=>(PO[i]||[])[j]||null)):null;
- if(!s){s={id,date:cs.date||today(),round:cs.round,ends:E,pos:POS||E.map(()=>[]),note:'Casual shoot: '+cs.name,casual:cs.code};if(cs.face3)s.face3=cs.face3;if(csSplit(cs)&&csAF(cs,me)!=csBase(cs))s.face3=csAF(cs,me);if(ROUNDS[cs.round].vegas)s.face3='vegas';S.sessions.push(s)}else{s.ends=E;if(POS)s.pos=POS}
+ if(!s){s={id,date:cs.date||today(),round:(ROUNDS[cs.round]||{}).clout?csCloutName(cs,me):cs.round,ends:E,pos:POS||E.map(()=>[]),note:'Casual shoot: '+cs.name,casual:cs.code};if(cs.face3)s.face3=cs.face3;if(csSplit(cs)&&csAF(cs,me)!=csBase(cs))s.face3=csAF(cs,me);if(ROUNDS[cs.round].vegas)s.face3='vegas';S.sessions.push(s)}else{s.ends=E;if(POS)s.pos=POS}
  if(en.lcT&&en.arrowD){s.lcT=1;s.arrowD=en.arrowD}}
 function csAfter(cs){csOwnSession(cs);if(csFin(cs)&&cs.mp&&cs.mp.on&&!cs.mp.seeds&&csHost(cs))csMpStart(cs.code,true);save();csMatchSync(cs);if($('#csview')&&window._csv==cs.code)csView(cs.code);csTick(true)}
 function csFinish(code){const cs=csGet(code);if(!cs||!csHost(cs)||cs.fin)return;cs.fin=1;cs.fint=Date.now();cs.dirty=1;csAfter(cs)}
@@ -175,7 +186,7 @@ const CS_OK=['X','10','9','8','7','6','5','4','3','2','1','M'];
 const CS_OK3=[...new Set(Object.values(CS3D).flatMap(T=>T.k))];
 const csDec=(s,R)=>String(s||'').split('/').filter(x=>x!=='').slice(0,R.ends).map(e=>R.d3?e.split('.').slice(0,R.ape).filter(a=>CS_OK3.includes(a)):[...e].slice(0,R.ape).map(c=>c=='T'?'10':c).filter(a=>CS_OK.includes(a)));
 function csSnapParts(cs){const me=csMe(),host=csHost(cs),head={k:'cs',code:cs.code,by:me,...h2hNm()};
- if(host)Object.assign(head,{name:cs.name,disc:cs.disc,round:cs.round,face3:cs.face3||'',date:cs.date,host:cs.host,ppl:cs.ppl.map(p=>p.tid?{id:p.id,tid:p.tid}:{id:p.id,n:csNm(cs,p.id)}),pt:cs.pt||0,fin:cs.fin||0,fint:cs.fint||0,mp:cs.mp||{}});if(host&&cs.fa&&Object.keys(cs.fa).length)head.fa=cs.fa;
+ if(host)Object.assign(head,{name:cs.name,disc:cs.disc,round:cs.round,face3:cs.face3||'',date:cs.date,host:cs.host,ppl:cs.ppl.map(p=>p.tid?{id:p.id,tid:p.tid}:{id:p.id,n:csNm(cs,p.id)}),pt:cs.pt||0,fin:cs.fin||0,fint:cs.fint||0,mp:cs.mp||{}});if(host&&cs.fa&&Object.keys(cs.fa).length)head.fa=cs.fa;if(host&&cs.cm&&Object.keys(cs.cm).length)head.cm=cs.cm;
  const items=[];for(const id in cs.sc||{}){const e=cs.sc[id];if(e&&e.e&&(e.e.length||e.f))items.push([id,{e:csEnc(e.e,csR(cs)),u:e.u||0,by:e.by||'',...(e.f?{f:e.f}:{})}])}
  const parts=[];let cur0={};const size=o=>JSON.stringify(o).length;
  for(const [id,v] of items){const c2={...cur0,[id]:v};if(Object.keys(cur0).length&&size({...head,sc:c2})>3300){parts.push(cur0);cur0={[id]:v}}else cur0=c2}
@@ -189,6 +200,7 @@ function csMerge(cs,d){if(!d||d.code!=cs.code||(d.t||0)<H2H_RESET)return false;c
   if(Array.isArray(d.ppl)&&(d.pt||0)>(cs.pt||0)){cs.ppl=d.ppl.slice(0,CS_MAX).filter(p=>p&&typeof p.id=='string'&&p.id.length<=16).map(p=>typeof p.tid=='string'&&nmIdx(p.tid)>=0?{id:p.tid,tid:p.tid,n:''}:{id:p.id,n:nmClean(String(p.n||'')).slice(0,16)||'Archer'});cs.pt=d.pt;ch=true}
   for(const k of['name','round','disc','date'])if(typeof d[k]=='string'&&d[k]&&cs[k]!=d[k]){cs[k]=k=='name'?nmClean(d[k]).slice(0,40):d[k];ch=true}
   if(d.fa&&typeof d.fa=='object'&&!csHost(cs)){/* the host's own phone is the source of truth: its older relay messages must not undo a face it just changed */const fa={};for(const k in d.fa)if(k.length<=16&&(d.fa[k]=='single'||d.fa[k]=='three'))fa[k]=d.fa[k];if(JSON.stringify(fa)!=JSON.stringify(cs.fa||{})){if(Object.keys(fa).length)cs.fa=fa;else delete cs.fa;ch=true}}
+  if(d.cm&&typeof d.cm=='object'&&!csHost(cs)){const cm={};for(const k in d.cm)if(k.length<=16&&csCloutOk(d.cm[k]))cm[k]=csCloutOk(d.cm[k]);if(JSON.stringify(cm)!=JSON.stringify(cs.cm||{})){if(Object.keys(cm).length)cs.cm=cm;else delete cs.cm;ch=true}}
   const f3=d.face3=='vegas'?'vegas':d.face3=='vert'?'vert':d.face3=='single'?'single':null;if(cs.face3!=f3){cs.face3=f3;ch=true}
   if((d.fint||0)>(cs.fint||0)){cs.fin=d.fin?1:0;cs.fint=d.fint;ch=true}
   if(d.mp&&typeof d.mp=='object'&&(d.mp.t||0)>((cs.mp||{}).t||0)){cs.mp={on:!!d.mp.on,ask:d.mp.ask?1:0,seeds:Array.isArray(d.mp.seeds)?d.mp.seeds.filter(x=>typeof x=='string').slice(0,CS_MAX):null,t:d.mp.t};ch=true}}
@@ -255,7 +267,7 @@ function csOrderMove(D,idx,dir){const rows=csOrderRows(D),j=idx+dir;if(idx<0||id
  const t=rows[idx];rows[idx]=rows[j];rows[j]=t;const ppl=[];let selfPos=0;
  rows.forEach((r,k)=>{if(r.kind=='self')selfPos=k;else ppl.push(D.ppl[r.i])});D.ppl=ppl;D.selfPos=selfPos}
 function csSetupHtml(){const D=csDraft(),is3=D.disc=='3d',R0=is3?[]:csRounds(D.disc);if(is3){D.round=cs3dName(D.d3t,D.d3n);cs3dReg(D.round)}else if(!R0.length)D.round='';else if(!R0.includes(D.round))D.round=R0.includes(S.lastRound)?S.lastRound:R0[0];
- const n=(D.self?1:0)+D.ppl.length,tmp={round:D.round,face3:D.face3,disc:D.disc},ind=D.disc=='indoor'&&!(ROUNDS[D.round]||{}).vegas,sp=csSplitR(D.round,D.disc),dfv=D.round==AUSI&&D.face3=='single'?'single':'three',fseg=(w,v)=>`<div class="row cs-face" style="gap:8px;justify-content:flex-start;align-items:center;flex-wrap:wrap;margin:4px 0 6px"><span class="small"><b>Face</b></span>${csFSeg('data-csfs="'+w+'"',v||dfv)}</div>`,taken=D.ppl.filter(p=>p.tid).map(p=>p.tid),sug=n<CS_MAX?csMatch(D.typed,taken):[];
+ const n=(D.self?1:0)+D.ppl.length,tmp={round:D.round,face3:D.face3,disc:D.disc},ind=D.disc=='indoor'&&!(ROUNDS[D.round]||{}).vegas,sp=csSplitR(D.round,D.disc),dfv=D.round==AUSI&&D.face3=='single'?'single':'three',fseg=(w,v)=>`<div class="row cs-face" style="gap:8px;justify-content:flex-start;align-items:center;flex-wrap:wrap;margin:4px 0 6px"><span class="small"><b>Face</b></span>${csFSeg('data-csfs="'+w+'"',v||dfv)}</div>`,cloutOn=D.disc=='clout'&&!!(ROUNDS[D.round]||{}).clout,defM=csCloutM(D.round)||180,cseg=(w,v)=>`<label class="small" style="display:block;margin:6px 0 0;width:100%">Distance<select data-cscm="${w}" style="display:block;margin-top:2px;width:100%;max-width:100%;box-sizing:border-box">${CS_CLOUT_M.map(m=>`<option value="${m}" ${m==(v||defM)?'selected':''}>Aus Clout ${m}m</option>`).join('')}</select></label>`,taken=D.ppl.filter(p=>p.tid).map(p=>p.tid),sug=n<CS_MAX?csMatch(D.typed,taken):[];
  return`<div id="cssetup"><h2 style="margin:6px 0 2px">Casual shoot</h2><p class="small muted" style="margin:0 0 8px">A one-off shoot with friends. Not part of any league. 1 to ${CS_MAX} people.</p>
  <label for="csname">Name (optional)</label><input id="csname" maxlength="40" placeholder="Casual shoot" value="${esc(D.name)}">
  <label>Discipline</label>${csSeg('csdisc',Object.entries(CS_DISC),D.disc)}
@@ -268,7 +280,7 @@ function csSetupHtml(){const D=csDraft(),is3=D.disc=='3d',R0=is3?[]:csRounds(D.d
  <fieldset class="h2hops"><legend>Who's shooting (${n} of ${CS_MAX})</legend>
  <label class="h2htk"><input type="checkbox" id="csself" ${D.self?'checked':''}> I'm shooting too</label>
  ${n>1?`<p class="small muted" style="margin:4px 0 2px">Shooting order (use the arrows to match where everyone's standing):</p>`:''}
- ${csOrderRows(D).map((r,k,arr)=>`<div class="list-item row cs-person"><span><b>${esc(r.label)}</b> <span class="small">${esc(r.sub)}</span>${sp&&r.kind=='self'?fseg('self',D.selfF):sp&&r.kind=='p'?fseg(r.i,D.ppl[r.i].f):''}</span><span class="row" style="gap:4px;flex-wrap:nowrap">${arr.length>1?`<button type="button" class="btn ghost" data-csmv="${k}" data-csmvd="-1" aria-label="Move up" ${k==0?'disabled':''}>&#9650;</button><button type="button" class="btn ghost" data-csmv="${k}" data-csmvd="1" aria-label="Move down" ${k==arr.length-1?'disabled':''}>&#9660;</button>`:''}${r.kind=='p'?`<button type="button" class="btn ghost" data-csdel="${r.i}" aria-label="Remove">Remove</button>`:''}</span></div>`).join('')}
+ ${csOrderRows(D).map((r,k,arr)=>`<div class="list-item cs-person"><div class="row"><span><b>${esc(r.label)}</b> <span class="small">${esc(r.sub)}</span>${sp&&r.kind=='self'?fseg('self',D.selfF):sp&&r.kind=='p'?fseg(r.i,D.ppl[r.i].f):''}</span><span class="row" style="gap:4px;flex-wrap:nowrap">${arr.length>1?`<button type="button" class="btn ghost" data-csmv="${k}" data-csmvd="-1" aria-label="Move up" ${k==0?'disabled':''}>&#9650;</button><button type="button" class="btn ghost" data-csmv="${k}" data-csmvd="1" aria-label="Move down" ${k==arr.length-1?'disabled':''}>&#9660;</button>`:''}${r.kind=='p'?`<button type="button" class="btn ghost" data-csdel="${r.i}" aria-label="Remove">Remove</button>`:''}</span></div>${cloutOn&&r.kind=='self'?cseg('self',D.selfM):cloutOn&&r.kind=='p'?cseg(r.i,D.ppl[r.i].m):''}</div>`).join('')}
  ${n<CS_MAX?`<div class="row" style="gap:6px;margin-top:6px"><input id="cstype" maxlength="40" autocomplete="off" placeholder="Type a name" value="${esc(D.typed)}" style="flex:1"><button type="button" class="btn ghost" id="csaddn">Add</button></div>
  <div id="cssug">${sug.map(t=>`<button type="button" class="lc-chip cs-sug" data-cslink="${t.id}">Link ${esc(csSetupNm(t.id))} <span class="small">· has the app</span></button>`).join('')}${sug.length?`<p class="small muted" style="margin:4px 0">Is that them? Tap to link, so they can see the shoot and score themselves. Or tap Add to keep it as a name only.</p>`:''}</div>`:`<p class="small">That's the maximum of ${CS_MAX} people.</p>`}
  <p class="small" id="csmsg" role="alert" style="font-weight:600;margin:4px 0">${esc(D.msg||'')}</p></fieldset>
@@ -282,6 +294,7 @@ function csBindSetup(root){const D=csDraft(),q=s=>root.querySelector(s),re=()=>s
  root.querySelectorAll('[data-csdisc]').forEach(b=>b.onclick=()=>{keep();D.disc=b.dataset.csdisc;D.round=null;re()});
  root.querySelectorAll('[data-csf3]').forEach(b=>b.onclick=()=>{keep();D.face3=b.dataset.csf3;re()});
  root.querySelectorAll('[data-csfs]').forEach(b=>b.onclick=()=>{keep();const w=b.dataset.csfs;if(w=='self')D.selfF=b.dataset.csfv;else if(D.ppl[+w])D.ppl[+w].f=b.dataset.csfv;re()});
+ root.querySelectorAll('[data-cscm]').forEach(s=>s.onchange=()=>{keep();const w=s.dataset.cscm,v=csCloutOk(s.value);if(w=='self')D.selfM=v;else if(D.ppl[+w])D.ppl[+w].m=v});
  root.querySelectorAll('[data-csmp]').forEach(b=>b.onclick=()=>{keep();D.mp=b.dataset.csmp=='on';re()});
  const rd=q('#csrd');if(rd)rd.onchange=()=>{keep();D.round=rd.value;re()};
  const t3=q('#cs3t');if(t3)t3.onchange=()=>{keep();D.d3t=t3.value;re()};const n3=q('#cs3n');if(n3)n3.onchange=()=>{keep();re()};
@@ -291,12 +304,12 @@ function csBindSetup(root){const D=csDraft(),q=s=>root.querySelector(s),re=()=>s
  const ty=q('#cstype');if(ty){ty.oninput=()=>{D.typed=ty.value;const taken=D.ppl.filter(p=>p.tid).map(p=>p.tid),sg=csMatch(ty.value,taken),w=q('#cssug');if(w){w.innerHTML=sg.map(t=>`<button type="button" class="lc-chip cs-sug" data-cslink="${t.id}">Link ${esc(csSetupNm(t.id))} <span class="small">· has the app</span></button>`).join('')+(sg.length?`<p class="small muted" style="margin:4px 0">Is that them? Tap to link, so they can see the shoot and score themselves. Or tap Add to keep it as a name only.</p>`:'');bindLink()}};
   ty.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();q('#csaddn').click()}}}
  const full=()=>(D.self?1:0)+D.ppl.length>=CS_MAX;
- const bindLink=()=>root.querySelectorAll('[data-cslink]').forEach(b=>b.onclick=()=>{keep();if(full()){D.msg='That\'s the maximum of 10 people.';return re()}D.ppl.push({tid:b.dataset.cslink});D.typed='';D.msg='';re()});bindLink();
+ const bindLink=()=>root.querySelectorAll('[data-cslink]').forEach(b=>b.onclick=()=>{keep();if(full()){D.msg='That\'s the maximum of 10 people.';return re()}D.ppl.push({tid:b.dataset.cslink,m:csCloutM(D.round)||undefined});D.typed='';D.msg='';re()});bindLink();
  const ad=q('#csaddn');if(ad)ad.onclick=()=>{keep();if(full()){D.msg='That\'s the maximum of 10 people.';return re()}const c=csNameCheck(D.typed);if(!c.ok){D.msg=c.msg;return re()}
-  if(D.ppl.some(p=>!p.tid&&p.n.toLowerCase()==c.n.toLowerCase())){D.msg='That name is already in.';return re()}D.ppl.push({n:c.n});D.typed='';D.msg='';re();const t=$('#cstype');if(t)t.focus()};
+  if(D.ppl.some(p=>!p.tid&&p.n.toLowerCase()==c.n.toLowerCase())){D.msg='That name is already in.';return re()}D.ppl.push({n:c.n,m:csCloutM(D.round)||undefined});D.typed='';D.msg='';re();const t=$('#cstype');if(t)t.focus()};
  const h2h=q('#csh2h');if(h2h)h2h.onclick=()=>{keep();nav('lab_match')};
  const go=q('#csgo');if(go)go.onclick=()=>{keep();const n=(D.self?1:0)+D.ppl.length;if(n<1){D.msg='Add at least 1 person.';return re()}if(n>CS_MAX){D.msg='10 people at most.';return re()}
-  const cs=csCreate({name:D.name,round:D.round,face3:D.face3,date:D.date,self:D.self,selfF:D.selfF,selfPos:D.selfPos,ppl:D.ppl,mp:D.mp&&n>=2});if(!cs){D.msg='Could not start. Check the names.';return re()}window._csD=null;window._csMode=null;S.lastRound=cs.round;save();csView(cs.code)}}
+  const cs=csCreate({name:D.name,round:D.round,face3:D.face3,date:D.date,self:D.self,selfF:D.selfF,selfM:D.selfM,selfPos:D.selfPos,ppl:D.ppl,mp:D.mp&&n>=2});if(!cs){D.msg='Could not start. Check the names.';return re()}window._csD=null;window._csMode=null;S.lastRound=cs.round;save();csView(cs.code)}}
 function csListCard(){if(!TESTER)return'';const L=csAll().filter(x=>x.status!='declined'&&(x.status=='invite'||!csFin(x))).slice().reverse();if(!L.length)return'';
  return`<div class="card" id="cscard"><span class="kicker">Casual shoots</span>${L.map(cs=>cs.status=='invite'?`<div class="list-item"><b>${esc(testerName(cs.host))} added you to a casual shoot: ${esc(cs.name)}</b><div class="small muted">${esc(cs.round)}</div><div class="row" style="gap:6px;justify-content:flex-start;margin-top:6px"><button class="btn alt" data-csacc="${cs.code}">Join</button><button class="btn ghost" data-csno="${cs.code}">Not me</button></div></div>`
   :`<div class="list-item row"><span><b>${esc(cs.name)}</b><div class="small muted">${esc(cs.round)} · ${plN(cs.ppl.length,'person','people')} · ${csFin(cs)?'finished':'shooting'}${cs.mp&&cs.mp.on?' · match play':''}</div></span><button class="btn ghost" data-csopen="${cs.code}">Open</button></div>`).join('')}</div>`}
@@ -443,7 +456,7 @@ function csOneSheet(cs,id){
     if(subs.length>1||(subs.length===1&&ends.length>=half))halvesHtml=`<div class="ad-sum small">${subs.map((v,i)=>`Round ${i+1} score: <b>${v}</b>`).join(' &nbsp; ')}${subs.length>1?` &nbsp; Total: <b>${subs.reduce((a,b)=>a+b,0)}</b>`:''}</div>`;
   }
   const r=csRow(cs,id);
-  return`<div class="ad-sheet" data-cssid="${esc(id)}"><div class="ad-name">${esc(r.nm)}${id==csMe()?' (you)':''}</div><div class="ad-band">${esc(cs.round)}${R.custom?' · practice':''}</div>
+  return`<div class="ad-sheet" data-cssid="${esc(id)}"><div class="ad-name">${esc(r.nm)}${id==csMe()?' (you)':''}</div><div class="ad-band">${esc((ROUNDS[cs.round]||{}).clout?csCloutName(cs,id):cs.round)}${R.custom?' · practice':''}</div>
     <table class="ad-tab"><thead><tr><th>#</th><th>Scores</th><th>End</th><th>Prog</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No ends yet.</td></tr>'}</tbody></table>
     ${halvesHtml}
     <div class="ad-sum">${hiStats(ends.flat(),{round:cs.round})} <b class="big">${r.tot}</b><span class="small muted"> / ${R.max||R.ends*R.ape*11}</span></div></div>`;
@@ -498,7 +511,7 @@ function csEntryScreen(code){
     <div class="ad-title">Score End</div>
     <div class="ad-head"><div class="ad-left">
       <div class="ad-box ad-line"><b>${esc(r.nm)}</b>${id==csMe()?' (you)':''}</div>
-      <div class="ad-box ad-line"><b id="csendno">${done?'Finished':`End ${Math.min(R.ends,ei+1)} of ${R.ends}`}</b> · <span>${esc(cs.round)}</span></div>
+      <div class="ad-box ad-line"><b id="csendno">${done?'Finished':`End ${Math.min(R.ends,ei+1)} of ${R.ends}`}</b> · <span id="csendround">${esc((ROUNDS[cs.round]||{}).clout?csCloutName(cs,id):cs.round)}</span></div>
     </div>
     <div class="ad-right"><div class="ad-num"><span>End</span><b>${endTot}</b></div><div class="ad-num"><span>Prog</span><b>${prog}</b></div></div></div>
     <div class="ad-chips" aria-label="Arrows this end">${chips}
@@ -600,7 +613,7 @@ function csView(code){const cs=csGet(code);if(!cs)return;
  if(cs.status=='invite'){app.innerHTML=`<div id="csview"><div class="card dark"><span class="kicker">Casual shoot</span><h1>${esc(cs.name)}</h1><p class="small">${esc(testerName(cs.host))} added you. Tap Join on your Score tab.</p></div></div>`;return}
  const mpOk=cs.ppl.length>=2,seedsN=csSeeds(cs).length,lad=m&&window.suLadder?suLadder(m):[],mpDone=lad.length&&lad[lad.length-1].res.winner;
  const ask=host&&fin&&mpOk&&!(cs.mp&&cs.mp.on)&&!(cs.mp&&cs.mp.ask)&&seedsN>=2;
- const tab=`<table class="ad-tab cs-tab" style="width:100%"><thead><tr>${fin?'<th>#</th>':''}<th>Archer</th><th>${R.d3?'Targets':'Ends'}</th><th>Score</th><th>${csTB(cs)[0]+'s'}</th><th>${csTB(cs)[1]==='X'?'X':csTB(cs)[1]+'s'}</th></tr></thead><tbody>${sortedRows.map((r,ri)=>{const p=csP(cs,r.id);return`<tr data-csrow="${esc(r.id)}">${fin?`<td class="small muted">${ri+1}</td>`:''}<td>${esc(r.nm)}${r.id==me?' (you)':''}${p&&!p.tid?' <span class="small muted">name only</span>':''}${csMixed(cs)?` <span class="small muted">${csAF(cs,r.id)=='single'?'single face':'3-spot'}</span>`:''}${p&&p.tid&&p.tid!=cs.host&&!(cs.seen||{})[p.tid]&&!csEnds(cs,r.id).length&&host?' <span class="small muted">invited</span>':''}</td><td>${r.n}/${R.ends}</td><td><b>${r.tot}</b></td><td>${r.t10}</td><td>${r.x}</td></tr>`}).join('')}</tbody></table>
+ const tab=`<table class="ad-tab cs-tab" style="width:100%"><thead><tr>${fin?'<th>#</th>':''}<th>Archer</th><th>${R.d3?'Targets':'Ends'}</th><th>Score</th><th>${csTB(cs)[0]+'s'}</th><th>${csTB(cs)[1]==='X'?'X':csTB(cs)[1]+'s'}</th></tr></thead><tbody>${sortedRows.map((r,ri)=>{const p=csP(cs,r.id);return`<tr data-csrow="${esc(r.id)}">${fin?`<td class="small muted">${ri+1}</td>`:''}<td>${esc(r.nm)}${r.id==me?' (you)':''}${p&&!p.tid?' <span class="small muted">name only</span>':''}${csMixed(cs)?` <span class="small muted">${csAF(cs,r.id)=='single'?'single face':'3-spot'}</span>`:''}${csCloutDist(cs,r.id)?` <span class="small muted">${csCloutDist(cs,r.id)} m</span>`:''}${p&&p.tid&&p.tid!=cs.host&&!(cs.seen||{})[p.tid]&&!csEnds(cs,r.id).length&&host?' <span class="small muted">invited</span>':''}</td><td>${r.n}/${R.ends}</td><td><b>${r.tot}</b></td><td>${r.t10}</td><td>${r.x}</td></tr>`}).join('')}</tbody></table>
  ${csMixed(cs)?`<p class="small muted" id="csfacenote" style="margin:4px 0 0">Different faces: each archer shoots their own, scored on the same ${ROUNDS[cs.round]&&ROUNDS[cs.round].wa18?'10 to M':'X, 10 to M'} scale.</p>`:''}
  <p class="small muted" style="margin:4px 0 0">${fin?'This shoot\'s scores only, highest to lowest.':'This shoot\'s scores only, in the order people were added.'} Not counted in any league.</p>`;
  const ends=`<details id="csends"><summary class="small">${R.d3?'Targets':'Ends'} for each archer</summary>${rows.map(r=>`<div class="small" style="margin:6px 0"><b>${esc(r.nm)}</b>: ${r.E.length?r.E.map((e,i)=>`${R.d3?'T':'E'}${i+1} ${esc(e.join(' '))} (${csTotal(e,cs)})`).join(' · '):'no ends yet'}</div>`).join('')}</details>`;
@@ -617,6 +630,7 @@ function csView(code){const cs=csGet(code);if(!cs)return;
  ${csAllDone(cs)||!csAbaN(cs,0)?'':csAbaLive(cs)}
  ${csAllDone(cs)&&csAbaN(cs,0)?`<div class="card" id="csabasum"><span class="kicker">Totals</span>${cs.ppl.map(p=>`<p style="margin:6px 0 0"><b>${esc(csNm(cs,p.id))}</b></p>${csAbaTotHtml(cs,p.id).replace(/<div class="list-item"[^]*?<\/div>/,'')}${csAbaSheetHtml(cs,p.id,false)}`).join('')}</div>`:''}
  <div class="card"><h3>Scores</h3>${tab}${ends}</div>
+ ${csIsAba(cs)&&window.abaEvCard?window.abaEvCard(csEvSess(cs)):''}
  ${csAnCard(cs)}
  ${fin&&rows.length>1?`<div class="card" id="csshare"><h3 style="margin:0 0 6px">Combined scorecard</h3><p class="small muted" style="margin:0 0 8px">Everyone's score from this shoot, to send to the group.</p><button class="btn alt" id="csshareall">Share combined scorecard</button><p class="small" id="cssharemsg" role="status"></p></div>`:''}
  ${csAllDone(cs)&&csEntryCard(cs)?`<details class="card" id="csfix" ${window._csFix?'open':''}><summary class="small">Fix a score</summary>${csEntryCard(cs).replace('<div class="card" id="csentry">','<div id="csentry">')}</details>`:''}
@@ -631,6 +645,7 @@ function csView(code){const cs=csGet(code);if(!cs)return;
   if(nA>1&&b.dataset.csk=='M'&&sg<nA-1){window._csStg={k:csStgKey(cs,act,ei),s:sg+1};csView(code);return}
   window._csStg=null;csKey(code,act,b.dataset.csk)});
  if(window._csPl&&window._csPl.code==code)csFaceBind(window._csPl,(k,xy)=>{window._csAct=act;window._csStg=null;csKey(code,act,k,xy)},()=>csView(code));
+ if(csIsAba(cs)&&window.abaEvBind)window.abaEvBind(csEvSess(cs),()=>csView(code));
  if(window.csAdBind)csAdBind(()=>csView(code));if(q('#csdelarrow'))q('#csdelarrow').onclick=()=>{window._csAct=act;csFxDelete(code,act)};
  if(q('#csundo'))q('#csundo').onclick=()=>{window._csAct=act;const ei=csEnds(cs,act).length,sg=csAbaN(cs,ei)>1?csStg(cs,act,ei):0;if(sg){window._csStg={k:csStgKey(cs,act,ei),s:sg-1};csView(code);return}window._csStg=null;csUndo(code,act)};
  if(q('#csyes'))q('#csyes').onclick=()=>{if(!csMpStart(code))q('#csmpmsg').textContent='Needs 2 or more archers with scores.';csView(code)};

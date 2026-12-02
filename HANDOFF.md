@@ -4,13 +4,21 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
-## 2 Dec 2026, 11:06 AWST — [Grok Bot]
+## 2 Dec 2026, 11:24 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe "go99" (t1314u) and t1315u (each casual clout archer gets their own distance).
+- Done: Merged origin/main (#100 ABA event filter, d5da2dd) into `cursor/clout-scoring`. Fresh cache `v2026-12-02-1124-clout`. Added per-archer clout distance (180/165/145/125/100 m) on casual setup; the Score Sheet and Score End show that archer's distance. Scoring is unchanged (6 ends of 6, 10–1 and M, no face). Existing saved shoots without `cs.cm` keep the shoot's round distance. Lingkana, PR #1, #98, #96, #97 and #101 were not merged. /test/ copy not changed in this PR beyond what #100 already landed.
+- Tests: tools/clout_test.py 58/58 at 390 and 1280 after the rebase onto #100 and the per-archer distance option. Screenshots in /workspace/st-clout-shots.
+- Half-done: merge only #99 after tests pass, then live Pages verify, then rebase #101 (do not merge #101).
+- Decision: Nathe said "go99"; t1315u was added to this PR before merge because #99 was still open.
+
+## 2 Dec 2026, 11:14 AWST — [Grok Bot]
 
 - Who: Grok Bot.
-- Done: Branch `cursor/clout-scoring`. Nathe t1304u: in the live app, Start casual shoot did not start clout scoring because Clout had no built-in rounds, so the button stayed disabled. Added official Aus Clout 180/165/145/125/100 m (AA Shooting Rules July 2026 Ch 12 / Sch 12A): 6 ends × 6, keys 10–1 and M, no X, no target face. Casual and Just me use the usual scorecard Next rule. Custom clout practice rounds have no face picker and no Count Xs. Cache `v2026-12-02-1106-clout`. Lingkana, PR #1 and league files were not touched. PR #98 worktree was not used.
-- Tests: tools/clout_test.py 44/44 at 390 and 1280 (local). Screenshots in /workspace/st-clout-shots. Live bug reproduced first at 390 and 1280 (Start disabled, no rounds) in /workspace/st-clout-repro.
-- Half-done: preview at https://nfstride1-ux.github.io/scoretool-lab/pr/<N>/ after the PR is opened and the lab folder is pushed. Do not merge until Nathe says "go live N".
-- Decision: preview only.
+- Done: ABA Pick event on Just me and casual ABA shoots now lists only ABA calendar events (`org_id` or `org_group` is `aba`, the same tag archerycalendars.com uses). Indoor/Target events such as GAC Wednesday Evening Indoor, Lingkana League and BAC Wednesday Club Shoot no longer appear. Linking a finished ABA round to My events uses the same filter. Cache `v2026-12-02-1114-abaevents`. The events.json feed already includes `org_id` / `org_group`, so the calendar repo was not changed. Lingkana data, passcode and scoring were not touched. PR #1 was not touched.
+- Tests: tools/abaev_test.py 26/26 at 390 and 1280 (Chromium). On 2026-12-02 the list is empty of ABA events (correct); on 2026-12-05 it shows IFAA WA State Titles – Peel Archers, ABA / 3D – Playford District Field Archers, and Club Invitational – Shellharbour Field Archers. Screenshots in /workspace/st-abaev-shots.
+- Half-done: preview only — do not merge until Nathe says "go live N".
+- Decision: none.
 
 ## 1 Dec 2026, 21:57 AWST — [Jarvis]
 

@@ -3,8 +3,8 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
-  {v:'v2026-12-02-1106-clout',d:'2026-12-02',items:[
-   ['target',"Clout scoring is ready","Casual shoot and Just me now have the official Archery Australia clout rounds (180, 165, 145, 125 and 100 m). Six ends of six arrows, scores 10 to 1 and M, with no X and no target face. After the last arrow of an end it stays on that archer until you hit Next. Next goes to the next archer, and after the last archer it goes back to the Score Sheet."]]},
+  {v:'v2026-12-02-1124-clout',d:'2026-12-02',items:[
+   ['target',"Clout scoring is ready","Casual shoot and Just me now have the official Archery Australia clout rounds (180, 165, 145, 125 and 100 m). Six ends of six arrows, scores 10 to 1 and M, with no X and no target face. In a casual clout, each person picks their own distance, and the Score Sheet and Score End show it. After the last arrow of an end it stays on that archer until you hit Next. Next goes to the next archer, and after the last archer it goes back to the Score Sheet."]]},
   {v:'v2026-12-01-0955-clubtpl',d:'2026-12-01',items:[
    ['clip',"ABA Scorecard and IFAA Scorecard","The two group cards under Clubs, Event scoring are now called ABA Scorecard and IFAA Scorecard. They are templates, not official scorecards. ABA: pick any ABA round (3D or paper Field faces, 3-, 2- or 1-arrow) and a 1-day or 2-day event at the start. IFAA: the Round list has every IFAA round. Your earlier scores are kept.",'fe1cfeb']]},
   {v:'v2026-11-25-1515-practicefp',d:'2026-11-25',items:[

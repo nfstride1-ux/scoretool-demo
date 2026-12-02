@@ -88,6 +88,10 @@ try:
                 pg.locator('#csfacetxt').inner_text() if pg.locator('#csfacetxt').count() else 'no txt')
             chk(f'{tag} Start casual shoot is enabled once a clout round is listed',
                 pg.locator('#csgo').count()==1 and not pg.locator('#csgo').is_disabled())
+            chk(f'{tag} the person on the card has their own distance picker',
+                pg.locator('[data-cscm="self"]').count()==1
+                and pg.locator('[data-cscm="self"] option').count()==5
+                and pg.locator('[data-cscm="self"]').input_value() in ('180','165','145','125','100'))
             pg.screenshot(path=str(SHOT / f'setup-clout-{tag}.png'), full_page=True)
 
             # one-archer start
@@ -153,11 +157,34 @@ try:
             pg.fill('#cstype', 'Alex Friend')
             pg.click('#csaddn')
             pg.wait_for_timeout(200)
+            chk(f'{tag} each added person has their own distance picker',
+                pg.locator('[data-cscm]').count()==2
+                and pg.locator('[data-cscm="self"]').count()==1
+                and pg.locator('[data-cscm="0"]').count()==1)
+            # keep You on 180, set the friend to 145
+            pg.select_option('[data-cscm="self"]', '180')
+            pg.select_option('[data-cscm="0"]', '145')
+            pg.wait_for_timeout(150)
+            pg.screenshot(path=str(SHOT / f'setup-clout-distances-{tag}.png'), full_page=True)
             pg.click('#csgo')
             pg.wait_for_timeout(500)
+            sheet = pg.evaluate("""() => [...document.querySelectorAll('#cssheet .ad-sheet')].map(el => ({
+              name: (el.querySelector('.ad-name')||{}).textContent||'',
+              band: (el.querySelector('.ad-band')||{}).textContent||''
+            }))""")
+            chk(f'{tag} Score Sheet shows each archer\'s own clout distance',
+                len(sheet)==2
+                and any('180' in (x['band'] or '') for x in sheet)
+                and any('145' in (x['band'] or '') for x in sheet)
+                and any('Alex' in (x['name'] or '') and '145' in (x['band'] or '') for x in sheet),
+                str(sheet))
+            pg.screenshot(path=str(SHOT / f'sheet-2a-distances-{tag}.png'), full_page=True)
             pg.locator('#csaddtop').click() if pg.locator('#csaddtop').count() else pg.locator('#csaddbot').click()
             pg.wait_for_timeout(300)
             first = pg.evaluate("() => document.querySelector('#csentryscreen .ad-box b')?.textContent||''")
+            first_round = pg.evaluate("() => (document.querySelector('#csendround')||{}).textContent||''")
+            chk(f'{tag} Score End shows the first archer\'s distance',
+                '180' in first_round, first_round+' name='+first)
             for _ in range(6):
                 tap_key(pg, '10')
             mid = pg.evaluate("() => ({name:document.querySelector('#csentryscreen .ad-box b')?.textContent||'', nextOff:!document.querySelector('#csentnext')?.disabled, screen:!!document.querySelector('#csentryscreen')})")
@@ -165,9 +192,11 @@ try:
                 mid['screen'] and mid['nextOff'] and mid['name']==first, str(mid)+' first='+first)
             pg.click('#csentnext')
             pg.wait_for_timeout(250)
-            second = pg.evaluate("() => ({name:document.querySelector('#csentryscreen .ad-box b')?.textContent||'', sheet:!!document.querySelector('#cssheet')})")
+            second = pg.evaluate("() => ({name:document.querySelector('#csentryscreen .ad-box b')?.textContent||'', sheet:!!document.querySelector('#cssheet'), round:(document.querySelector('#csendround')||{}).textContent||''})")
             chk(f'{tag} Next moves to the second archer, not the score sheet',
                 (not second['sheet']) and second['name'] and second['name']!=first, str(second)+' first='+first)
+            chk(f'{tag} Score End shows the second archer\'s own distance',
+                '145' in (second['round'] or '') and '180' not in (second['round'] or ''), str(second))
             for _ in range(6):
                 tap_key(pg, '8')
             pg.screenshot(path=str(SHOT / f'end-held-2a-{tag}.png'), full_page=True)
@@ -194,6 +223,16 @@ try:
                 and 'Aus Clout 180m' in done_txt
                 and not (pg.locator('th', has_text='X').count() and '9s' not in done_txt),
                 done_txt[:400])
+            chk(f'{tag} finished table shows each archer\'s distance',
+                '180 m' in done_txt and '145 m' in done_txt, done_txt[:500])
+            dists = pg.evaluate("""() => {
+              const cs = (S.casual||[]).slice().reverse().find(x => /clout/i.test(x.round||''));
+              const me = typeof csMe==='function' ? csMe() : null;
+              const friend = cs && (cs.ppl||[]).find(p => p.n==='Alex Friend');
+              return {round:cs&&cs.round, me:me&&cs&&csCloutDist(cs,me), friend:friend&&csCloutDist(cs,friend.id), cm:cs&&cs.cm};
+            }""")
+            chk(f'{tag} saved clout distances stay 180 and 145 and are not wiped',
+                dists['me']==180 and dists['friend']==145 and dists['round']=='Aus Clout 180m', str(dists))
 
             # Just me path: no face
             score_tab(pg)
