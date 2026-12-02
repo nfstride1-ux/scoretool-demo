@@ -4,6 +4,14 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 23:43 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1364u "Go 103".
+- Done: Rebased PR #103 (`lk-resume`) onto current main after #105 (ce9d024). Cache `v2026-12-02-2343-lkresume`. Lingkana scoring still resumes the in-progress card after Back, another tab, reload or closing the app (new key `scoretool.lk.resume.v1` only; no scores, passcode or PIN stored). Score Sheet shows Next until every archer has 20 complete ends, then Finished. Stay-until-Next is unchanged. Poster Share from #105 and the Supabase relay from #104 are kept. Tests now stub supabase.co as well as ntfy.sh so they cannot reach the live league. /test/ copy not changed. Display-name rename (Steven Snook → Snooky, Snooky → Joseph Snook) was already applied on live data; this PR does not touch names, PINs or scores.
+- Tests: tools/lk_resume_compat_test.py 20/20 (old build = current main ce9d024; local and synced scores identical after the update). tools/lk_resume_test.py 58/58 at 390 and 1280. Screenshots in /workspace/st-lk-resume-rebased. Live verify after merge goes in /workspace/st-lk-resume-live/.
+- Half-done: merge #103 only after this is pushed, then verify live (resume, Next until end 20, scores intact, poster Share still works). Then #98, #102, #97, #96 in that order. #106 stays unmerged.
+- Decision: Nathe said "Go 103" (t1364u).
+
 ## 2 Dec 2026, 23:28 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Same PR #105. safety-smoke was red because after #104 the app also talks to the live Supabase relay, and tools/guard.py only stubbed ntfy.sh. The login list then filled with real names that already have a PIN, so the passcode box never opened.
@@ -35,6 +43,14 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 - Tests: tools/lk_sync_test.py 25/25 (ntfy mocked as refusing with 429; Supabase RPC mocked). Two scorers on separate storage at 390+1280 and 1280+390 each see the other's archers. The no-table case still scores. Old build (main) to new build at 390 and 1280: local-only scores are pushed on open without sign-in, are unchanged, and are received once with no duplicates. Screenshots in /workspace/st-lk-sync.
 - Half-done: preview only. Do not merge until Nathe says "go N". Lingkana data, passcode and invite code were not touched. /test/ copy not changed.
 
+## 2 Dec 2026, 20:05 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1342u (come straight back into Lingkana scoring), t1343u (all scores stay safe) and t1344u (no Finished button until end 20).
+- Cause: after the first sign-in and archer pick, everything that said "you are mid-round" lived only in memory or in `sessionStorage` (signed-in flag, scorer id, night, which archers, which one is up). Closing the app, opening another tab or reloading wiped it, so Scoring sent people to sign in and pick archers again. The arrows themselves were always saved (`lg.sc`).
+- Done (lkflow.js only, root app; the `/test/` copy is not changed): a small resume record in a NEW localStorage key `scoretool.lk.resume.v1` (league code, night, archer ids, target, archer up, screen, the stay-until-Next hold, signed-in archer id/name, a signed-in flag, time). It is written whenever the entry screen or Score Sheet draws. When the league is opened, the record restores the sign-in state and reopens that card. No score, passcode or PIN is stored in it. Cleared when the round is complete, on Finished, on Discard card, or on the new "Start new" button on the league home (scores stay saved). A record older than 7 days is ignored. Existing keys and formats are untouched; nothing is migrated or deleted. A round started on the old build has no record, so that one round asks once to pick archers; its scores are all still there.
+- Also: the bottom button on the Score Sheet is now Next until every archer has 20 complete ends, then Finished (t1344u). Next there opens the next end, same as Add Scores. The stay-until-Next flow is unchanged (Next to the next archer, Next after the last archer to the Score Sheet, never auto-advances, never wraps).
+- Tests: tools/lk_resume_test.py (390 and 1280, real clicks: sign in, pick 3 archers with Compound, Recurve and Barebow, part end, full end, leave via Finish later, Back, reload, another tab, closed app, Scoring each time; end 20; Finished; Start new) and tools/lk_resume_compat_test.py (scores saved on the old build plus a score synced from another phone, then the new build on the same storage: identical and shown in Review Scoresheets and the Score Sheet). Screenshots in /workspace/st-lk-resume.
+- Half-done: preview only. Do not merge until Nathe says "go N". PR #98 and #102 were still open when this was built, so this PR is on current main.
 ## 2 Dec 2026, 11:30 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1309u / pt1309u.
