@@ -142,7 +142,7 @@ try:
        on=T.evaluate("(()=>{const b=document.querySelector('#lgentry .lc-chip.on, #lgentry b');return b?b.textContent:''})()")
        chk(f'{W} /test/ league {narch} now on {names[i+1]} ({on})',T.locator('#lgtsheet').count()==0 and names[i+1] in on)
     if T.locator('#lgtsheet').count():
-     has=T.locator('#lgtoleague').count()==1 and T.locator('#lgtfin').count()==1 and (T.locator('#lgtadd').count()+T.locator('#lgtaddbot').count())>=1
+     has=T.locator('#lgtsheet #lgtoleague').count()==1 and T.locator('#lgtsheet #lgtfin').count()==1 and (T.locator('#lgtsheet #lgtadd').count()+T.locator('#lgtsheet #lgtaddbot').count())>=1
      nodel=T.locator('#lgtsheet button').filter(has_text='Delete score').count()==0 and T.locator('#lgtdel, #lgtsheet [data-lgdel]').count()==0
      chk(f'{W} /test/ league {narch} sheet has Back, Finished, Add Scores, no Delete score',has and nodel)
     shot(T,f'{tag}-sheet')
