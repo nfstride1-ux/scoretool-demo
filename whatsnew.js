@@ -3,6 +3,7 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
+  {v:'v2026-12-02-1335-ifaascore',d:'2026-12-02',items:[['target','IFAA and the test league stay until Next','After the last arrow of an end the card stays on that archer until you tap Next. Next goes to the next archer, and after the last archer Next goes back to the Score Sheet. It never jumps ahead or wraps around.']]},
   {v:'v2026-12-02-1333-lkclone',d:'2026-12-02',items:[['trophy','Your league matches Lingkana','A league you start now has the same home, Score tonight login, registration, scoresheets, registered archers, prize pot and About as Lingkana.']]},
   {v:'v2026-12-02-1148-ifaascore',d:'2026-12-02',items:[
    ['target','IFAA and the test league stay until Next','After the last arrow of an end the card stays on that archer until you tap Next. Next goes to the next archer, and after the last archer Next goes back to the Score Sheet. It never jumps ahead or wraps around.']
