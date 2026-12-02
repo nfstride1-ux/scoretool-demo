@@ -4,6 +4,14 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 11:14 AWST — [Grok Bot]
+
+- Who: Grok Bot.
+- Done: ABA Pick event on Just me and casual ABA shoots now lists only ABA calendar events (`org_id` or `org_group` is `aba`, the same tag archerycalendars.com uses). Indoor/Target events such as GAC Wednesday Evening Indoor, Lingkana League and BAC Wednesday Club Shoot no longer appear. Linking a finished ABA round to My events uses the same filter. Cache `v2026-12-02-1114-abaevents`. The events.json feed already includes `org_id` / `org_group`, so the calendar repo was not changed. Lingkana data, passcode and scoring were not touched. PR #1 was not touched.
+- Tests: tools/abaev_test.py 26/26 at 390 and 1280 (Chromium). On 2026-12-02 the list is empty of ABA events (correct); on 2026-12-05 it shows IFAA WA State Titles – Peel Archers, ABA / 3D – Playford District Field Archers, and Club Invitational – Shellharbour Field Archers. Screenshots in /workspace/st-abaev-shots.
+- Half-done: preview only — do not merge until Nathe says "go live N".
+- Decision: none.
+
 ## 1 Dec 2026, 21:57 AWST — [Jarvis]
 
 - Who: Jarvis.
