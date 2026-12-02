@@ -6,6 +6,14 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 
 
+## 3 Dec 2026, 03:44 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Preview only — do not merge.
+- Done: Lingkana / league sync: clear the "needs sending" flag *before* a snapshot goes up, so an end saved while a send is in flight stays marked and goes up on the next tick instead of being wiped when the first send finishes. A failed send puts the flag back. Supabase relay calls now abort after 10 seconds so a hung fetch cannot hold `lgBusy` and block later sends. Cache `v2026-12-03-0344-lksyncrace`. Nothing else is removed. Cloud sync, coach link, Calculators, IFAA stay-until-Next, league templates, resume, Next until end 20 and poster Share stay.
+- Tests: tools/lk_sync_race_test.py 12/12 at 390 and 1280 (delayed in-page stub for h2hPost; ntfy and Supabase are stubbed, nothing reaches the live relay). tools/safety_smoke_test.py 15/15. tools/privacy_scan.py pass. Preview only.
+- Half-done: open a new preview PR and leave it unmerged. Nathe has not said go for this fix.
+- Decision: this is the lk-sync2 "needs sending" race fix, opened as a new PR because #106 was used for the IFAA stay-until-Next work.
+
 ## 3 Dec 2026, 03:34 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1369u "96go".
