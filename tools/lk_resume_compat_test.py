@@ -17,6 +17,7 @@ INIT = """if(!localStorage.getItem('scoretool.tester')){localStorage.setItem('sc
 def ctx_for(b, w, state=None):
     c = b.new_context(viewport={'width':w,'height':844}, service_workers='block', locale='en-AU', timezone_id='Australia/Perth', storage_state=state, is_mobile=(w<600), has_touch=(w<600))
     c.route('**/ntfy.sh/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]') if r.request.method=='GET' else r.fulfill(status=200, body='{"ok":true}'))
+    c.route('**/*supabase.co/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]') if r.request.method=='GET' else r.fulfill(status=200, content_type='application/json', body='null'))
     c.add_init_script(INIT); return c
 def opener(pg):
     pg.goto(f'{BASE}/', wait_until='domcontentloaded'); pg.wait_for_timeout(1200)

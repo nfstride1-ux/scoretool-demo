@@ -4,6 +4,14 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 23:43 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1364u "Go 103".
+- Done: Rebased PR #103 (`lk-resume`) onto current main after #105 (ce9d024). Cache `v2026-12-02-2343-lkresume`. Lingkana scoring still resumes the in-progress card after Back, another tab, reload or closing the app (new key `scoretool.lk.resume.v1` only; no scores, passcode or PIN stored). Score Sheet shows Next until every archer has 20 complete ends, then Finished. Stay-until-Next is unchanged. Poster Share from #105 and the Supabase relay from #104 are kept. Tests now stub supabase.co as well as ntfy.sh so they cannot reach the live league. /test/ copy not changed. Display-name rename (Steven Snook → Snooky, Snooky → Joseph Snook) was already applied on live data; this PR does not touch names, PINs or scores.
+- Tests: tools/lk_resume_compat_test.py 20/20 (old build = current main ce9d024; local and synced scores identical after the update). tools/lk_resume_test.py 58/58 at 390 and 1280. Screenshots in /workspace/st-lk-resume-rebased. Live verify after merge goes in /workspace/st-lk-resume-live/.
+- Half-done: merge #103 only after this is pushed, then verify live (resume, Next until end 20, scores intact, poster Share still works). Then #98, #102, #97, #96 in that order. #106 stays unmerged.
+- Decision: Nathe said "Go 103" (t1364u).
+
 ## 2 Dec 2026, 23:28 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Same PR #105. safety-smoke was red because after #104 the app also talks to the live Supabase relay, and tools/guard.py only stubbed ntfy.sh. The login list then filled with real names that already have a PIN, so the passcode box never opened.

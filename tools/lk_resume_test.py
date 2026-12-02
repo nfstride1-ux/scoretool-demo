@@ -23,6 +23,7 @@ def ctx_for(b, w, state=None):
     h = 844 if w < 600 else 900
     c = b.new_context(viewport={'width':w,'height':h}, device_scale_factor=1, is_mobile=(w<600), has_touch=(w<600), service_workers='block', locale='en-AU', timezone_id='Australia/Perth', storage_state=state)
     c.route('**/ntfy.sh/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]') if r.request.method=='GET' else r.fulfill(status=200, body='{"ok":true}'))
+    c.route('**/*supabase.co/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]') if r.request.method=='GET' else r.fulfill(status=200, content_type='application/json', body='null'))
     c.add_init_script("""if(!localStorage.getItem('scoretool.tester')){localStorage.setItem('scoretool.archers', JSON.stringify([{id:'steven',name:'Steven',short:'Steven',bow:'Compound'}]));localStorage.setItem('scoretool.tester','steven');localStorage.setItem('scoretool.dname.steven',JSON.stringify({n:'Steady',nt:Date.now()}));}""")
     return c
 SC = """() => { const lg=lkEnsure(); return JSON.stringify(lg.sc||{}) }"""
