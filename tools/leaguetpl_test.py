@@ -11,6 +11,14 @@ if not BASE:
 if SHOTS:os.makedirs(SHOTS,exist_ok=True)
 ok=[];bad=[]
 def chk(n,c):(ok if c else bad).append(n);print(('PASS ' if c else 'FAIL ')+n,flush=True)
+def go_create(P,wait='#lgtlogin'):
+  P.locator('#ltcgo').scroll_into_view_if_needed();P.click('#ltcgo')
+  try:
+    P.wait_for_selector(wait,timeout=8000)
+  except Exception:
+    if SHOTS:P.screenshot(path=os.path.join(SHOTS,'create-fail.png'),full_page=True)
+    print('CREATE FAIL',P.evaluate("(()=>({msg:(document.getElementById('ltcmsg')||{}).textContent,names:typeof lgAll==='function'?lgAll().map(l=>l.name):[],login:!!document.getElementById('lgtlogin'),view:typeof view!=='undefined'?view:null,goTyp:typeof (document.getElementById('ltcgo')&&document.getElementById('ltcgo').onclick),txt:((document.getElementById('app')||document.body).innerText||'').slice(0,500)}))"),flush=True)
+    raise
 def has_home(P,admin=True):
   ids=['#lgtlogin','#lgtereg','#lgtreview','#lgtroster','#lgtpotbanner','#lgtrules']
   return all(P.locator(s).count()==1 for s in ids) and (('You are the admin' in P.inner_text('#lgview')) is admin) and (P.locator('#lgtedit').count()==(1 if admin else 0))
@@ -78,7 +86,7 @@ try:
    P.fill('#ltcrules',r+'\nNo crossbows.')
    chk(f'{W} banner preview updates',P.inner_text('#ltcbph')=='Tuesday Nights 2027')
    shot(P,f'{W}-lg-02-form')
-   P.locator('#ltcgo').scroll_into_view_if_needed();P.click('#ltcgo');P.wait_for_selector('#lgtlogin',timeout=8000)
+   go_create(P)
    chk(f'{W} league opens after Create',P.locator('#lgview').count()==1 and 'Tuesday Nights 2027' in P.inner_text('#lgtbanner'))
    chk(f'{W} league home has Register, Registered Archers, Pot, Review, Login, About (admin)',has_home(P,True))
    shot(P,f'{W}-lg-03-home')
@@ -158,7 +166,7 @@ try:
    chk(f'{W} Vegas single-spot label is 10 to 1',any('10 to 1' in o for o in vopts))
    P.select_option('#ltcfc','1');P.fill('#ltcname','Vegas Fridays');P.select_option('#ltcn','2');P.wait_for_timeout(100);P.fill('#ltcd0',today);P.dispatch_event('#ltcd0','change');P.wait_for_timeout(100);P.select_option('#ltcsu','0')
    chk(f'{W} no shoot-up rules text',not 'shoot-up' in P.input_value('#ltcrules').lower())
-   P.locator('#ltcgo').scroll_into_view_if_needed();P.click('#ltcgo');P.wait_for_selector('#lgtlogin',timeout=8000);P.click('#lgtlogin');P.wait_for_timeout(300);P.click('[data-lgme]');P.wait_for_timeout(400)
+   go_create(P);P.click('#lgtlogin');P.wait_for_timeout(300);P.click('[data-lgme]');P.wait_for_timeout(400)
    keys=P.eval_on_selector_all('#lgtentry [data-lgk]','o=>o.map(x=>x.dataset.lgk)')
    chk(f'{W} single face keys X,10..1,M',keys==['X','10','9','8','7','6','5','4','3','2','1','M'])
    for k in ['X','5','1']:P.click(f'#lgtentry [data-lgk="{k}"]');P.wait_for_timeout(120)
@@ -174,7 +182,7 @@ try:
    sopts=P.evaluate("()=>[...document.querySelectorAll('#ltcfc option')].map(o=>o.textContent)")
    chk(f'{W} switching back to Lancaster restores 11 to 6 / 11 to 1',any('11 to 6' in o for o in sopts) and any('11 to 1' in o for o in sopts) and not any('10 to 6' in o for o in sopts))
    P.select_option('#ltcfc','1');P.fill('#ltcname','Lancaster Singles');P.select_option('#ltcn','1');P.wait_for_timeout(80);P.fill('#ltcd0',today);P.dispatch_event('#ltcd0','change');P.wait_for_timeout(80);P.select_option('#ltcsu','0')
-   P.locator('#ltcgo').scroll_into_view_if_needed();P.click('#ltcgo');P.wait_for_selector('#lgtlogin',timeout=8000);P.click('#lgtlogin');P.wait_for_timeout(300);P.click('[data-lgme]');P.wait_for_timeout(400)
+   go_create(P);P.click('#lgtlogin');P.wait_for_timeout(300);P.click('[data-lgme]');P.wait_for_timeout(400)
    keys=P.eval_on_selector_all('#lgtentry [data-lgk]','o=>o.map(x=>x.dataset.lgk)')
    chk(f'{W} Lancaster single-spot keys X,10..1,M',keys==['X','10','9','8','7','6','5','4','3','2','1','M'])
    for k in ['X','X','10']:P.click(f'#lgtentry [data-lgk="{k}"]');P.wait_for_timeout(120)
@@ -197,7 +205,7 @@ try:
     P.select_option('#ltcf',fmt)
     if face=='1':P.select_option('#ltcfc','1')
     P.fill('#ltcname',tag);P.select_option('#ltcn','2');P.wait_for_timeout(80);P.fill('#ltcd0',today);P.dispatch_event('#ltcd0','change');P.select_option('#ltcsu','0')
-    P.locator('#ltcgo').scroll_into_view_if_needed();P.click('#ltcgo');P.wait_for_selector('#lgview',timeout=8000)
+    go_create(P,wait='#lgview')
     P.evaluate("(()=>{const lg=lgAll().find(x=>x.name=='"+tag+"');lgAddGuest(lg.code,'Recurve',0);lgAddGuest(lg.code,'Barebow',0);const ids=lgArchers(lg);lgSetGroups(lg.code,lgWeek(lg),[ids.slice(),[],[],[]]);window._lgRet=0;window._lgE={code:lg.code,w:lgWeek(lg),ids:ids.slice()};window._lgAct=ids[0];window._lgHold=null;if(window.lgTplOpen)lgTplOpen(lg,ids.slice());else lgView(lg.code)})()")
     P.wait_for_timeout(500)
     chk(f'{W} {tag} has Recurve, Barebow and the host',P.evaluate("lgArchers(lgAll().find(x=>x.name=='"+tag+"')).length")>=3)

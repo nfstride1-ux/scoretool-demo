@@ -4,6 +4,10 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 11:34 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 cache `v2026-12-02-1134-leaguetpl`. Fixed a syntax error in help.js (an unescaped apostrophe in I'm shooting too) so Help loads cleanly. Lingkana.js and lkflow.js were not edited. Not merged; needs Nathe's own "go 98".
+
 ## 2 Dec 2026, 11:28 AWST — [Jarvis]
 
 - Who: Jarvis (executor). PR #98 cache `v2026-12-02-1128-leaguetpl`. Template league home now has the same green Login / Register buttons as Lingkana (the green colour tokens now apply on that page). Back from the Score Sheet returns to the league home. Lingkana.js and lkflow.js behaviour and data were not changed; only a CSS token for #lgview.lkf was added. Not merged; needs Nathe's own "go 98".

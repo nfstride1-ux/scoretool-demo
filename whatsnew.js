@@ -3,6 +3,7 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
+  {v:'v2026-12-02-1134-leaguetpl',d:'2026-12-02',items:[['book','Help text for I\'m shooting too','Clubs Event scoring help for ABA and IFAA now reads cleanly.']]},
   {v:'v2026-12-02-1128-leaguetpl',d:'2026-12-02',items:[
    ['trophy',"League home buttons match Lingkana","Login to Event and Event Registration are the same green buttons. Back from the Score Sheet returns to the league home."]
   ]},
