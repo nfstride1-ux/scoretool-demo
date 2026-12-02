@@ -4,6 +4,16 @@ Newest first. Each entry names the version tag shown in Settings.
 
 
 
+## v2026-12-02-1114-abaevents: ABA Pick event lists only ABA calendar events
+- On an ABA scorecard, **Pick event** now lists only ABA events from archerycalendars.com for that date. Indoor, Target and other bodies (the GAC indoor, Lingkana League and BAC club shoots that were showing up) are left out.
+- The same filter is used on a casual ABA shoot, and when linking a finished ABA round to My events.
+- Events are identified the same way as the calendar: `org_id` or `org_group` is `aba`. The feed already carries those fields, so the calendar data did not need a change.
+- If that date has no ABA event, the card says "No ABA events on Archery Calendar on [date]".
+- Preview only — not live until Nathe says go live. Cache `v2026-12-02-1114-abaevents`.
+
+### Files
+aba.js, casual.js, calsync.js, test/aba.js, test/casual.js, test/calsync.js, tools/abaev_test.py (new), index.html, test/index.html, sw.js, test/sw.js, version.json, test/version.json, CHANGELOG.md, HANDOFF.md.
+
 ## v2026-12-01-2157-testscores: Copy live scores onto the test page
 - **Nathaniel's test / preview page can show his live scores**, so analysis has something to work with. The live app, preview links and the in-app `/test/` page do not share saved scores (the test page keeps its own copy, and a preview opened in Safari is separate from the home-screen app).
 - On the live app: Me, then Settings, then **Copy my scores to the test page**. One tap copies them onto the in-app test page and opens it. Live scores are left as they are.
