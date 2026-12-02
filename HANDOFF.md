@@ -4,6 +4,14 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 11:06 AWST — [Grok Bot]
+
+- Who: Grok Bot.
+- Done: Branch `cursor/clout-scoring`. Nathe t1304u: in the live app, Start casual shoot did not start clout scoring because Clout had no built-in rounds, so the button stayed disabled. Added official Aus Clout 180/165/145/125/100 m (AA Shooting Rules July 2026 Ch 12 / Sch 12A): 6 ends × 6, keys 10–1 and M, no X, no target face. Casual and Just me use the usual scorecard Next rule. Custom clout practice rounds have no face picker and no Count Xs. Cache `v2026-12-02-1106-clout`. Lingkana, PR #1 and league files were not touched. PR #98 worktree was not used.
+- Tests: tools/clout_test.py 44/44 at 390 and 1280 (local). Screenshots in /workspace/st-clout-shots. Live bug reproduced first at 390 and 1280 (Start disabled, no rounds) in /workspace/st-clout-repro.
+- Half-done: preview at https://nfstride1-ux.github.io/scoretool-lab/pr/<N>/ after the PR is opened and the lab folder is pushed. Do not merge until Nathe says "go live N".
+- Decision: preview only.
+
 ## 1 Dec 2026, 21:57 AWST — [Jarvis]
 
 - Who: Jarvis.

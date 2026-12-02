@@ -4,6 +4,17 @@ Newest first. Each entry names the version tag shown in Settings.
 
 
 
+## v2026-12-02-1106-clout: Clout scoring in Casual and Just me
+
+- **Start casual shoot now opens clout scoring.** Clout was listed as a discipline but had no built-in rounds, so the start button stayed off.
+- Official Archery Australia clout rounds are in the list: **Aus Clout 180m, 165m, 145m, 125m and 100m** (Shooting Rules July 2026, Chapter 12 and Schedule 12A). Each is six ends of six arrows, maximum 360.
+- There is **no target face** and **no X ring**. Scores are 10 to 1 and M (an arrow in the flag is 10). Ties use 10s, then 9s.
+- Score entry follows the usual scorecard rule: after the last arrow of an end it stays on that archer until you hit Next; Next goes to the next archer; Next after the last archer goes back to the Score Sheet. The Score Sheet has Back, Delete score, Finished and Add Scores.
+- A practice clout you create yourself also has no face picker and no Count Xs box. Lingkana was not changed. Cache `v2026-12-02-1106-clout`.
+
+### Files
+app.js, casual.js, tools/clout_test.py (new), sw.js, version.json, CHANGELOG.md, whatsnew.js, HANDOFF.md.
+
 ## v2026-12-01-2157-testscores: Copy live scores onto the test page
 - **Nathaniel's test / preview page can show his live scores**, so analysis has something to work with. The live app, preview links and the in-app `/test/` page do not share saved scores (the test page keeps its own copy, and a preview opened in Safari is separate from the home-screen app).
 - On the live app: Me, then Settings, then **Copy my scores to the test page**. One tap copies them onto the in-app test page and opens it. Live scores are left as they are.
