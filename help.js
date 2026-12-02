@@ -37,7 +37,7 @@ const HELP_GUIDES=[
   'Under the score buttons, <b>Your sheet so far</b> lists every target with its score and the running total for its 10 targets, then each block total, each half, the round total, and how many 20s and 18s you have. It is the same sheet as Just me ABA, and it stays on screen all through the shoot.',
   'Add 1 to 10 people. Linked archers score on their own phone.',
   'When you are the only archer on the card (casual shoot or league), the <b>target face</b> shows, just like Just me: tap where each arrow landed, or hold to aim with the magnifier. The score buttons still work, and the arrow positions are kept for your groups and heatmap. League weeks and Casual indoor rounds score like Just me: each arrow is measured from its own spot, a full end is put in order, tap an arrow to fix or delete it, Undo works, and the analysis shows under your score when you finish. With 2 or more archers on one phone it stays buttons only.',
-  'Match play is optional, at the start or after the shoot.']},
+  'Match play is optional, at the start or after the shoot, on Target and Indoor only.']},
  {id:'past',i:'camera',t:'Scorecards, photos and Archery Calendar',shot:null,steps:[
   '<b>Scorecards</b> is on Home, the button under Score. Practice scores are grouped as Target, Indoor, Field, Clout and 3D. Tap a shoot to open the scorecard.',
   'Official personal bests are on that same Scorecards page.',
