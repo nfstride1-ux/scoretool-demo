@@ -7,6 +7,8 @@ window.WHATSNEW=[
    ['people',"Share on the Lingkana results page sends a poster of the scores","The Share button on a night's results now sends a picture of that night's ranked scores and the combined league ladder. It no longer sends a generic ScoreTool note, and it does not include a link to the page. If a picture cannot be shared, the poster is shown to save, or the same results are copied as text."]]},
   {v:'v2026-12-02-2106-lksync',d:'2026-12-02',items:[
    ['people',"Lingkana scores sync between scorers again","Scorers on different phones see each other's Lingkana scores again. If a phone scored while syncing was down, those scores are sent up the next time the app opens on that phone, without signing in again. Nothing on the phone is changed or doubled up."]]},
+  {v:'v2026-12-02-1952-lkresume',d:'2026-12-02',items:[
+   ['clip',"Lingkana scoring picks up where you left off","Once you have started scoring in the Lingkana league, tapping the league again takes you straight back to the same scorecard: same archers, same end, scores kept. No sign-in or picking archers again, even after closing the app. A Start new button on the league home lets you begin a fresh card. The bottom button on the Score Sheet now says Next until the 20th end is done, then Finished."]]},
   {v:'v2026-12-02-1130-mponly',d:'2026-12-02',items:[
    ['people',"Match play is Target and Indoor only","On a casual shoot, Match play after the shoot and Head-to-head or match night only show for Target and Indoor. Field, Clout, 3D and ABA no longer offer it. A match play already started on an older shoot is still there."]]},
   {v:'v2026-12-02-1124-clout',d:'2026-12-02',items:[
