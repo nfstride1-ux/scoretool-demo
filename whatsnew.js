@@ -3,6 +3,8 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
+  {v:'v2026-12-02-2106-lksync',d:'2026-12-02',items:[
+   ['people',"Lingkana scores sync between scorers again","Scorers on different phones see each other's Lingkana scores again. If a phone scored while syncing was down, those scores are sent up the next time the app opens on that phone, without signing in again. Nothing on the phone is changed or doubled up."]]},
   {v:'v2026-12-02-1130-mponly',d:'2026-12-02',items:[
    ['people',"Match play is Target and Indoor only","On a casual shoot, Match play after the shoot and Head-to-head or match night only show for Target and Indoor. Field, Clout, 3D and ABA no longer offer it. A match play already started on an older shoot is still there."]]},
   {v:'v2026-12-02-1124-clout',d:'2026-12-02',items:[

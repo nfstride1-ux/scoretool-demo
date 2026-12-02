@@ -4,6 +4,15 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 21:06 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1345u ("scores aren't syncing between scorers", Lesley, Michael and Nathe scoring tonight).
+- Cause: Lingkana league sync used only the public ntfy.sh relay. ntfy.sh free publishing is capped per IP per day (HTTP 429, code 42908). Lingkana posts a full snapshot after every end, so a shared venue Wi-Fi or carrier IP runs out and every post is refused. The topic held 0 messages tonight. Scores stayed on each phone (`lg.dirty`/`qfail`). A phone reopened without signing in never retried, because `lgRelayReady` needed session sign-in. Merge logic was fine (newest per archer per night; nothing overwritten).
+- Done (branch `lk-sync`, independent of #103): `league.js` adds a second relay through Supabase RPC (`lk_relay_post` / `lk_relay_poll`, publishable key only). Posts go to both relays; a post counts as ok if either works. Poll reads both; Supabase has its own cursor (`scoretool.sbrelay.<topic>`). If the functions are missing, Supabase backs off 10 min and the app behaves as before. A phone with its own scored ends can post them without signing in again. A one-time full send happens the first time Supabase accepts a post. Cache `v2026-12-02-2106-lksync`.
+- NOT applied: `supabase/lk_relay.sql` (additive only: new table `lk_relay` with RLS and no policies, plus two security-definer functions). Until it is applied in project sllsqpfqwckwtljzjxli, only the reopen-retry part works and sync still depends on ntfy. Apply only after Nathe agrees.
+- Tests: tools/lk_sync_test.py 25/25 (ntfy mocked as refusing with 429; Supabase RPC mocked). Two scorers on separate storage at 390+1280 and 1280+390 each see the other's archers. The no-table case still scores. Old build (main) to new build at 390 and 1280: local-only scores are pushed on open without sign-in, are unchanged, and are received once with no duplicates. Screenshots in /workspace/st-lk-sync.
+- Half-done: preview only. Do not merge until Nathe says "go N". Lingkana data, passcode and invite code were not touched. /test/ copy not changed.
+
 ## 2 Dec 2026, 11:30 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1309u / pt1309u.
