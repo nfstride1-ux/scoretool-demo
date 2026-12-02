@@ -7,6 +7,9 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 ## 2 Dec 2026, 13:33 AWST — [Jarvis]
 
 - Who: Jarvis (executor). PR #98 cache `v2026-12-02-1333-lkclone`. Template league screens now reuse Lingkana's own home, Score tonight, Event Registration, Review Scoresheets, Registered Archers, Prize Pot and About. Admin settings and the league code sit inside About, not as extra cards on home. Creator is the admin and sets the scoring passcode; joiners are not admins. Lingkana behaviour and data stay the same when no template is open (gated paths only). Stay-until-Next scoring, Lancaster 11 to 6, ABA/IFAA I'm shooting too, and separate league cards are kept. Side-by-side shots in /workspace/st-coach-league/pr98-lkclone/; click pass 36/36 clone + 253/253 leaguetpl at 390 and 1280. Not merged; needs Nathe's own "go 98". After this lands, rebase #102 on top.
+## 2 Dec 2026, 11:48 AWST — [Jarvis]
+
+- Who: Jarvis (executor). Stacked on PR #98 (league-templates). Cache `v2026-12-02-1148-ifaascore`. IFAA Scorecard and the /test/ copy of league scoring now follow the saved stay-until-Next Score Sheet rule (t1302u): stay on the archer after the last arrow until Next; Next goes to the next archer; Next after the last archer goes back to the Score Sheet; no auto-advance and no wrap. Lingkana.js and lkflow.js were not edited. Must merge after #98, then rebase onto main. Not merged; needs Nathe's own go for this PR.
 
 ## 2 Dec 2026, 11:41 AWST — [Jarvis]
 

@@ -109,13 +109,15 @@ function ifaaNewDay(o){const names=(o.names||[]).map(n=>String(n||'').trim().sli
  ifaaEv().days.push(d);ifaaEv().open=d.id;save();return d}
 
 /* four arrows, then the next archer still on this target (or the next target). No skip. */
-function ifaaHit(d,j,k){if(KEYS.indexOf(k)<0)return false;const x=d.a[j];if(!x||ifaaDone(x,ROUNDS[d.round]))return false;
+function ifaaHit(d,j,k){if(KEYS.indexOf(k)<0)return false;if(d.hold!=null)return false;const x=d.a[j];if(!x||ifaaDone(x,ROUNDS[d.round]))return false;
  let i=(x.ends||[]).findIndex(e=>(e||[]).length<4);if(i<0){if((x.ends||[]).length>=(ROUNDS[d.round].ends||28))return false;x.ends.push([]);i=x.ends.length-1}
- x.ends[i].push(k);if(x.ends[i].length==4){d.at=ifaaNext(d,j)}save();return true}
+ x.ends[i].push(k);if(x.ends[i].length==4){const nx=ifaaNext(d,j),need=ifaaN(d.a[j]);const wave=d.a.every(y=>ifaaDone(y,ROUNDS[d.round])||ifaaN(y)>=need);d.at=nx;d.hold=j;if(wave)d.sheet=1;else delete d.sheet}save();return true}
 function ifaaNext(d,j){const R=ROUNDS[d.round],L=d.a.length,need=i=>ifaaN(d.a[i]);
  const low=Math.min(...d.a.map((x,i)=>ifaaDone(x,R)?1e9:need(i)));if(low>=(R&&R.ends||28))return j;
  for(let s=1;s<=L;s++){const q=(j+s)%L;if(!ifaaDone(d.a[q],R)&&need(q)==low)return q}return j}
-function ifaaUndo(d,j){const x=d.a[j];if(!x||!x.ends)return;let i=x.ends.length-1;while(i>=0&&!(x.ends[i]||[]).length){x.ends.pop();i--}if(i<0){x.ends=[[]];d.at=j;save();return}
+function ifaaUndo(d,j){const x=d.a[j];if(!x||!x.ends)return;
+ if(d.hold!=null){delete d.hold;delete d.sheet;d.at=j;}
+ let i=x.ends.length-1;while(i>=0&&!(x.ends[i]||[]).length){x.ends.pop();i--}if(i<0){x.ends=[[]];d.at=j;save();return}
  x.ends[i].pop();if(!x.ends[i].length&&x.ends.length>1)x.ends.pop();if(!x.ends.length)x.ends=[[]];d.at=j;save()}
 function ifaaAllDone(d){return d.a.length>0&&d.a.every(x=>ifaaDone(x,ROUNDS[d.round]))}
 function ifaaSave(d){if(!ifaaAllDone(d))return false;
@@ -180,7 +182,7 @@ function ifaaSetupForm(title,round,date,slots,err,ev,q){
  $('#ifaabk').onclick=()=>{window._ifaaSlots=null;ifaaHome()};scrollTo(0,0)}
 
 function ifaaView(id){const E=ifaaEv();if(!E.days.length)return ifaaSetup();const d=ifaaDay(id)||E.days[E.days.length-1];E.open=d.id;cur=null;window._ifaav=d.id;
- const R=ROUNDS[d.round]||IFAA_ROUNDS[d.round],j=Math.min(d.at||0,d.a.length-1),x=d.a[j],run=ifaaRun(x.ends,R),fin=ifaaDone(x,R);
+ const R=ROUNDS[d.round]||IFAA_ROUNDS[d.round],hold=d.hold!=null&&d.a[d.hold]?d.hold:null,j=hold!=null?hold:Math.min(d.at||0,d.a.length-1),nxj=Math.min(d.at||0,d.a.length-1),x=d.a[j],run=ifaaRun(x.ends,R),fin=ifaaDone(x,R),sheetMode=!!(d.sheet&&hold==null);
  let ti=(x.ends||[]).findIndex(e=>(e||[]).length<4);if(ti<0)ti=Math.min((x.ends||[]).length,R.ends-1);const e=(x.ends[ti]||[]),kind=R.ifaa||'field';
  const title=d.ev==EV_ID?EV_NAME:'IFAA group card';
  const chips=`<div class="row ifaa-chips" style="gap:6px;flex-wrap:wrap;justify-content:flex-start;margin:6px 0 8px">${d.a.map((y,q)=>{const r=ifaaRun(y.ends,R);return`<button class="lc-chip ifaa-chip${q==j?' on':''}" data-ifaaa="${q}" aria-pressed="${q==j}">${ifaaEsc(y.nm)} <span class="small">${ifaaDone(y,R)?'done ':'T'+(ifaaN(y)+1)+' · '}${r.day}</span></button>`}).join('')}</div>`;
@@ -192,14 +194,23 @@ function ifaaView(id){const E=ifaaEv();if(!E.days.length)return ifaaSetup();cons
  const ticks=`<div class="row" style="gap:10px;flex-wrap:wrap;margin-top:8px"><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ifaat1" ${d.tick1?'checked':''}> Scorer confirms${d.scorer?' ('+ifaaEsc(d.scorer)+')':''}</label>
  <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ifaat2" ${d.tick2?'checked':''}> Counter-scorer confirms${d.counter?' ('+ifaaEsc(d.counter)+')':''}</label></div>
  <p class="small muted">Optional. A day can be saved without ticks. Clearing a tick does not delete scores.</p>`;
- app.innerHTML=`<div id="ifaaview">${ifaaBack()}<div class="card dark"><span class="kicker">${ifaaEsc(title)}</span><h1 style="margin:2px 0">${ifaaEsc(d.round)}</h1>
- <p class="small" style="margin:2px 0 0">${ifaaEsc(ifaaDate(d.date))} · ${d.a.length} archer${d.a.length>1?'s':''} · ${R.ends} targets · ${R.ends*R.ape} arrows · max ${R.max}</p></div>
- <div class="card" id="ifaascore"><span class="kicker">Scoring</span>${chips}
+ 
+ const sheetRows=d.a.map(y=>{const r=ifaaRun(y.ends,R),ends=y.ends||[];
+  const lines=ends.map((E,i)=>{const sc=r.tgt(i);return`<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0"><span class="small muted" style="min-width:42px">Tgt ${i+1}</span>${(E||[]).map(k=>`<span class="chip" style="min-width:28px;text-align:center">${ifaaEsc(String(k))}</span>`).join('')}${sc!=null?`<b style="margin-left:auto">${sc}</b>`:''}</div>`}).join('')||'<p class="small muted">No scores yet</p>';
+  return`<div class="card" style="margin:8px 0;padding:10px 12px"><b>${ifaaEsc(y.nm)}</b> <span class="small muted">${r.day} / ${r.dayMax} · ${ifaaN(y)}/${R.ends} tgts</span>${lines}</div>`}).join('');
+ const scoreCard=sheetMode?`<div class="card" id="ifaasheet"><span class="kicker">Score Sheet</span><h2 style="margin:2px 0 8px">Score Sheet</h2>
+ <button class="btn full" id="ifaaaddtop" style="margin-bottom:8px">Add Scores</button>
+ ${sheetRows}
+ <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn ghost" id="ifaasheetbk" style="flex:1;min-height:48px">‹ Back</button><button class="btn" id="ifaafin" style="flex:1;min-height:48px">Finished</button><button class="btn alt" id="ifaaadd" style="flex:1;min-height:48px">Add Scores</button></div></div>`:`<div class="card" id="ifaascore"><span class="kicker">Scoring</span>${chips}
  <div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px" id="ifaawho">${ifaaEsc(x.nm)}</b><div style="text-align:right"><span class="small muted">Day total</span> <b style="font-size:24px;color:var(--gold)">${run.day}</b><span class="small muted"> / ${run.dayMax}</span></div></div>
- ${fin?`<p><b>${ifaaEsc(x.nm)}: round complete, ${run.day} / ${run.dayMax}</b></p>`:tgt}
+ ${fin?`<p><b>${ifaaEsc(x.nm)}: round complete, ${run.day} / ${run.dayMax}</b></p>`:(hold!=null?`<div class="row" style="justify-content:space-between;align-items:flex-end;margin:2px 0 6px"><b style="font-size:22px">Tgt ${ti+1}</b></div>`:tgt)}
  <p class="small muted" style="margin:8px 0 0">${ifaaLine(kind)}</p>
  ${ifaaRef(kind,x.age)}
- <div class="row" style="gap:8px;justify-content:flex-start;margin-top:10px"><button class="btn ghost" id="ifaaundo" ${ifaaN(x)||(e&&e.length)?'':'disabled'}>Undo</button></div></div>
+ ${hold!=null?`<p class="small" id="ifaaendmsg" style="margin:8px 0 0">End complete for ${ifaaEsc(x.nm)}. Tap Next when you are ready.</p><button class="btn full" id="ifaanext" style="margin-top:8px;min-height:56px;font-size:18px">${d.sheet?'Next: Score Sheet':'Next: '+ifaaEsc((d.a[nxj]||x).nm)} <span aria-hidden="true">&rsaquo;</span></button>`:''}
+ <div class="row" style="gap:8px;justify-content:flex-start;margin-top:10px"><button class="btn ghost" id="ifaaundo" ${ifaaN(x)||(e&&e.length)?'':'disabled'}>Undo</button></div></div>`;
+ app.innerHTML=`<div id="ifaaview">${ifaaBack()}<div class="card dark"><span class="kicker">${ifaaEsc(title)}</span><h1 style="margin:2px 0">${ifaaEsc(d.round)}</h1>
+ <p class="small" style="margin:2px 0 0">${ifaaEsc(ifaaDate(d.date))} · ${d.a.length} archer${d.a.length>1?'s':''} · ${R.ends} targets · ${R.ends*R.ape} arrows · max ${R.max}</p></div>
+ ${scoreCard}
  <div class="card"><span class="kicker">Totals</span>
  <table class="pg-tab"><thead><tr><th>Archer</th><th>This target /20</th><th>Unit 1 /${run.uMax}</th>${run.two?`<th>Unit 2 /${run.uMax}</th>`:''}<th>Day /${run.dayMax}</th><th>Event /1120</th></tr></thead><tbody>${rows}</tbody></table>
  <p class="small muted" style="margin:6px 0 0">Event total is Field + Hunter for this archer, matched by the typed name, once both Peel days exist. A 14-target unit has no second lap.</p></div>
@@ -214,6 +225,11 @@ function ifaaView(id){const E=ifaaEv();if(!E.days.length)return ifaaSetup();cons
  app.querySelectorAll('[data-ifaak]').forEach(b=>b.onclick=()=>{ifaaHit(d,j,b.dataset.ifaak);rr()});
  app.querySelectorAll('[data-ifaaed]').forEach(b=>b.onclick=()=>{const [ti,ai]=b.dataset.ifaaed.split(',').map(Number);const nv=prompt('Change this arrow (5, 4, 3 or M)',(d.a[j].ends[ti]||[])[ai]||'');if(nv==null)return;const k=String(nv).trim().toUpperCase();if(KEYS.indexOf(k)<0)return;ifaaEdit(d,j,ti,ai,k);rr()});
  const u=$('#ifaaundo');if(u)u.onclick=()=>{ifaaUndo(d,j);rr()};
+ const nb=$('#ifaanext');if(nb)nb.onclick=()=>{delete d.hold;if(!(d.sheet&&d.a.every(y=>ifaaDone(y,R)||ifaaN(y)>=ifaaN(x))))delete d.sheet;save();rr()};
+ const add=()=>{delete d.sheet;delete d.hold;save();rr()};
+ const atp=$('#ifaaaddtop'),ad=$('#ifaaadd');if(atp)atp.onclick=add;if(ad)ad.onclick=add;
+ const sb=$('#ifaasheetbk');if(sb)sb.onclick=ifaaHome;
+ const fn=$('#ifaafin');if(fn)fn.onclick=()=>{if(!ifaaAllDone(d)&&!confirm('This card is not finished. Leave and keep the scores?'))return;ifaaHome()};
  const t1=$('#ifaat1');if(t1)t1.onchange=()=>{d.tick1=t1.checked;save()};
  const t2=$('#ifaat2');if(t2)t2.onchange=()=>{d.tick2=t2.checked;save()};
  const sv=$('#ifaasave');if(sv)sv.onclick=()=>{ifaaSave(d);rr()};
