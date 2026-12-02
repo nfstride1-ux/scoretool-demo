@@ -27,7 +27,7 @@ with sync_playwright() as p:
   chk('the card sits after the Settings card',pg.evaluate("()=>{const s=document.getElementById('settingscard');return !!s&&s.nextElementSibling&&s.nextElementSibling.id=='datacard'}"))
   t=pg.locator('#datacard').inner_text()
   chk('card says data is saved on this phone and kept through updates','saved on this phone' in t and 'app updates' in t,t[:300])
-  chk('privacy note: no account, no login, no payment details','no account, no login and no payment details' in pg.locator('#privacy').inner_text())
+  chk('privacy note: no account, no payment details','needs no account and no payment details' in pg.locator('#privacy').inner_text())
   pv=pg.locator('#privacy').inner_text()
   chk('privacy note: scores kept on this phone, shared scores via the relay, anonymous usage via Microsoft Clarity','kept on this phone' in pv and 'league, match and group scores' in pv and 'relay' in pv and 'anonymous usage' in pv and 'Microsoft Clarity' in pv,pv)
   chk('no emoji in the card',not any(ord(c)>0x2600 and c not in '\u00b7\u2019' for c in t),[c for c in t if ord(c)>0x2600])

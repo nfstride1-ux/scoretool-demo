@@ -39,6 +39,7 @@ try:
   chk('entry card says Peel is two days',pg.locator('#pgcard').count()==1 and 'Peel is two days' in pg.inner_text('#pgcard'))
   pg.click('#pgopen');pg.wait_for_timeout(300)
   for i,n in enumerate(N1):pg.fill(f'#pgn{i}',n)
+  if pg.locator('#pgself').count():pg.uncheck('#pgself')
   pg.click('#pggo');pg.wait_for_timeout(300)
   # a few taps in the UI, then finish by code
   for z in ['A','B','M','M','M']:
@@ -83,6 +84,7 @@ try:
   # ---- Day 2: different third archer, only partly scored -> confirm, merged by name
   pg.click('#pgcbk');pg.wait_for_timeout(300);pg.click('#pgnew');pg.wait_for_timeout(300)
   for i,n in enumerate(N2):pg.fill(f'#pgn{i}',n)
+  if pg.locator('#pgself').count():pg.uncheck('#pgself')
   pg.click('#pggo');pg.wait_for_timeout(300)
   pg.evaluate("(()=>{const d=pgEv().days[1];for(let g=0;g<30;g++)pgHit(d,g%4,['A','B','M','C'][g%4]);delete d.hold;save();pgView(d.id)})()");pg.wait_for_timeout(300)
   chk('Day 2 card: no Start Day 3, Competition complete offered',pg.locator('#pgnew').count()==0 and pg.locator('#pgcomp').count()==1 and 'Start Day 3' not in pg.inner_text('#app'))

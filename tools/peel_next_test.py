@@ -19,6 +19,7 @@ try:
   other0=pg.evaluate("JSON.stringify(Object.assign({},S,{peel:null,leagues:JSON.parse(JSON.stringify(S.leagues||[])).map(l=>{delete l.dirty;delete l.posted;delete l.qfail;return l})}))")
   pg.click('#pgopen');pg.wait_for_timeout(300)
   for i,n in enumerate(NAMES):pg.fill(f'#pgn{i}',n)
+  if pg.locator('#pgself').count():pg.uncheck('#pgself')
   pg.click('#pggo');pg.wait_for_timeout(300)
   def who():return pg.inner_text('#pgwho')
   def gridchk(ai,SC,tag):

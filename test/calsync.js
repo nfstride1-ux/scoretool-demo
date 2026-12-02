@@ -107,8 +107,10 @@ function placeHit(s,x){const mine=[s.loc,s.club,s.venue].map(norm).filter(v=>v.l
  const theirs=[x.host,x.org,x.location,x.name,String(x.club_id||'').replace(/-/g,' ')].map(norm).filter(Boolean);
  return mine.some(m=>theirs.some(t=>t.includes(m)||m.includes(t)&&t.length>3))?1:0}
 function kindHit(s,x){const R=ROUNDS[s.round]||{},d=String(x.discipline||''),n=s.round||'';
- const want=R.aba?/3D/i:/Field/i.test(n)?/Field/i:/Indoor|Vegas|18 ?m|25 ?m/i.test(n)?/Indoor/i:/Target|Clout/i;return want.test(d)?1:0}
-function matches(s,on){const L=(on&&on[s.date])||[];return L.map(x=>({x,p:placeHit(s,x),k:kindHit(s,x),w:x.state=='WA'?1:0}))
+ const want=isAbaRound(s)?/3D/i:/Field/i.test(n)?/Field/i:/Indoor|Vegas|18 ?m|25 ?m/i.test(n)?/Indoor/i:/Target|Clout/i;return want.test(d)?1:0}
+function isAbaRound(s){const R=ROUNDS[s&&s.round]||{};if(R.aba)return true;const T=R.d3&&typeof CS3D!='undefined'&&CS3D[R.d3];return!!(T&&T.o==='ABA')}
+function isCalAbaEv(x){return typeof window.isCalAba==='function'?window.isCalAba(x):!!(x&&(x.org_group==='aba'||x.org_id==='aba'))}
+function matches(s,on){let L=(on&&on[s.date])||[];if(isAbaRound(s))L=L.filter(isCalAbaEv);return L.map(x=>({x,p:placeHit(s,x),k:kindHit(s,x),w:x.state=='WA'?1:0}))
  .sort((a,b)=>b.p-a.p||b.k-a.k||b.w-a.w||String(a.x.name).localeCompare(b.x.name)).map(o=>Object.assign({},o.x,{_place:o.p}))}
 /* official unless the calendar lists it as a fun / club / come-and-try shoot (then 'Fun shoot - not official', as on the Melville tie) */
 const funEv=x=>(x.category&&x.category!='competition')||/\bfun\b/i.test((x.name||'')+' '+(x.notes||''));
