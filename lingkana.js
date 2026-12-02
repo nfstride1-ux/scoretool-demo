@@ -1950,18 +1950,36 @@ function lkResultsView(w){
     lkResultsView(k);
   });
 }
+/* Share text for one night: title, date, venue, round and the ranked scores (archer, score, 11s, 10s). 2 Dec 2026 (Nathe t1352u):
+   the old share sent only a generic note and a link, so the scores were missing. The link goes inside the text, not as a separate
+   url field, because many apps drop the text when a url is also sent. */
+function lkResultsText(lg,w){
+  const rows=lkNightScores(lg,w);
+  const base=String(window.LK_PUBLIC_BASE||(typeof LK_PUBLIC_BASE!=='undefined'?LK_PUBLIC_BASE:'')||'');
+  const out=[(lg.name||'Lingkana League')+' · Night '+w+' results',
+    lkFmtD(lkNightKey(lg,w))+' · '+LK_VENUE,
+    LK_R+' · triangular 40 cm 3-spot · values only',''];
+  if(!rows.length)out.push('No scores this night yet.');
+  else{
+    out.push('Rank · Archer · Score · 11s · 10s');
+    rows.forEach(r=>out.push(r.rk+'. '+r.nm+' · '+r.s+' · '+r.x+' · '+(r.t10||0)+(r.d?'':' (still scoring)')));
+  }
+  if(base){out.push('');out.push('Results: '+lkResultsUrl(w))}
+  return out.join('\n');
+}
 async function lkShareResults(lg,w){
-  const url=lkResultsUrl(w);
   const title=(lg.name||'Lingkana League')+' · Night '+w+' results';
-  const text=title+' · '+lkFmtD(lkNightKey(lg,w))+'. Tonight\'s scores and the ladder.';
+  const text=lkResultsText(lg,w);
   const msg=$('#lksharemsg');
   const say=s=>{if(msg)msg.textContent=s};
   const nav=typeof navigator!=='undefined'?navigator:null;
   if(nav&&typeof nav.share==='function'){
-    try{await nav.share({title,text,url});say('Shared.');return}catch(e){if(e&&e.name==='AbortError')return}
+    try{await nav.share({title,text});say('Shared.');return}catch(e){if(e&&e.name==='AbortError')return}
   }
-  try{if(nav&&nav.clipboard)await nav.clipboard.writeText(url)}catch(e){}
-  say('Share link ready: '+url);
+  let copied=false;
+  try{if(nav&&nav.clipboard){await nav.clipboard.writeText(text);copied=true}}catch(e){}
+  say(copied?'Scores copied. Paste them into a message.':'Select and copy the scores below.');
+  if(msg&&!copied){const pre=document.createElement('pre');pre.id='lksharetext';pre.style.cssText='white-space:pre-wrap;text-align:left;font-size:.9rem';pre.textContent=text;msg.appendChild(pre)}
 }
 function lkBootResults(){
   if(!lkIsResHash())return false;
