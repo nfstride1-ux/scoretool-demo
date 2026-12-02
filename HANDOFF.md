@@ -4,6 +4,12 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 11:02 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98: league template scoring now matches Casual (Nathe t1300u–t1303u). After the last arrow of an end the card stays on that archer until Next. Next goes to the next archer. After the last archer, Next opens the Score Sheet (Back, Finished, Add Scores; no Delete score). Tap an arrow to fix it, or Fix ends to enter or re-enter a range of pulled ends. Lingkana.js and lkflow.js were not edited. Cache `v2026-12-02-1102-leaguetpl`.
+- Tests: tools/leaguetpl_test.py 191/191 at 390 and 1280 (every format, several archers, fix-end and pulled ends).
+- Not merged; needs Nathe's own "go 98". IFAA auto-advance and the /test/ league copy are a separate PR off main.
+
 ## 1 Dec 2026, 23:13 AWST — [Jarvis]
 
 - Who: Jarvis (executor). PR #98 changes from Nathe's feedback (t1298u): Start a league / Join a league and the user's own leagues now sit in their own card (#lgtstartcard, "Start or join a league") under the Lingkana card, not inside it. Banner: photo upload (any picture file; cropped to 2.4:1 and shrunk to a JPEG of about 20 KB, kept under scoretool.lgimg.<id>, not in the league record; the host sends it to the league relay in parts of 3000 characters when it changes and again every 6 hours, other phones rebuild and check it). Banner colour: 13 quick swatches plus a full colour picker, Nathe's choice for league banners only; the rest of the app stays royal/neon blue. Cache `v2026-12-01-2313-leaguetpl`.

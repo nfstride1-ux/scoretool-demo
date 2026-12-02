@@ -3,6 +3,8 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
+  {v:'v2026-12-02-1102-leaguetpl',d:'2026-12-02',items:[
+   ['clip',"League scoring stays until you tap Next","Start a league now scores like Casual: after the last arrow of an end you stay on that archer until you tap Next. After the last archer, Next goes back to the Score Sheet (Back, Finished and Add Scores; there is no Delete score). Tap an arrow to fix an end, or use Fix ends to enter several pulled ends.",'399f960']]},
   {v:'v2026-12-01-2313-leaguetpl',d:'2026-12-01',items:[
    ['trophy',"Start your own league","Clubs, Leagues, Start a league. It works like the Lingkana League: nights, one round a night, a league table, groups on one phone and a shoot-up for the top archers. Pick the format (World Archery 18 m or 25 m indoor, Vegas 300 or Lancaster 660, each with its rules and official source), single face or 3-spot, then set the nights and dates, venue, times, targets, entry cost, shoot-up size, your own rules and a banner in any colour, with a photo if you like. Your own leagues have their own box, apart from the Lingkana League. The host can edit the settings later and tick who has paid each night.",'956e575']]},
   {v:'v2026-12-01-0955-clubtpl',d:'2026-12-01',items:[
