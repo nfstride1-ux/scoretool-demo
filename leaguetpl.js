@@ -16,14 +16,14 @@ function defRules(t){const su=+t.su||0;return['Shoot one round each night. Your 
 const SW=[['royal','Royal blue'],['neon','Neon blue'],['night','Night blue'],['#dc2626','Red'],['#ea580c','Orange'],['#facc15','Yellow'],['#16a34a','Green'],['#0d9488','Teal'],['#7c3aed','Purple'],['#db2777','Pink'],['#92400e','Brown'],['#111827','Black'],['#ffffff','White']];
 const hex=c=>({royal:'#1d4ed8',neon:'#0b5fff',night:'#0b1a3a'})[c]||(/^#[0-9a-fA-F]{6}$/.test(c||'')?c.toLowerCase():'#1d4ed8');
 const D0={f:'lanc',fc:3,n:6,su:8,lanes:8,per:4,fee:'',venue:'',time:'',rules:'',bn:{c:'royal',h:'',s:''}};
-function cur(lg){const t=lg&&lg.tpl?JSON.parse(JSON.stringify(lg.tpl)):JSON.parse(JSON.stringify(D0));t.name=lg?lg.name:'';t.dates=lg?(lg.weeks||[]).slice():[];return t}
+function formCur(lg){const t=lg&&lg.tpl?JSON.parse(JSON.stringify(lg.tpl)):JSON.parse(JSON.stringify(D0));t.name=lg?lg.name:'';t.dates=lg?(lg.weeks||[]).slice():[];return t}
 /* one form for both: start a league (no lg) and the host's Edit league settings (lg) */
 /* crop to a 2.4:1 banner and shrink to a small JPEG (about 20 KB) so it fits on the phone and can go to the other phones */
 async function shrink(file){const url=URL.createObjectURL(file);try{const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=url});
  const w=im.naturalWidth,h=im.naturalHeight;if(!w||!h)throw new Error('empty');const A=2.4;let sx=0,sy=0,sw=w,sh=h;if(w/h<A){sh=w/A;sy=(h-sh)/2}else{sw=h*A;sx=(w-sw)/2}
  let d='';for(const W of [840,720,600,480,360])for(const qq of [.72,.6,.5,.42]){const c=document.createElement('canvas');c.width=W;c.height=Math.round(W/A);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);d=c.toDataURL('image/jpeg',qq);if(d.length<=26000)return d}
  if(d.length>48000)throw new Error('big');return d}finally{URL.revokeObjectURL(url)}}
-window.lgTplForm=function(lg){const t=cur(lg),P=lg?'lte':'ltc',Fm=F(),f=Fm[t.f]||Fm.lanc,first=t.dates[0]||nextWd();
+window.lgTplForm=function(lg){const t=formCur(lg),P=lg?'lte':'ltc',Fm=F(),f=Fm[t.f]||Fm.lanc,first=t.dates[0]||nextWd();
  const ds=[...Array(t.n)].map((_,i)=>t.dates[i]||addD(first,7*i));
  const sel=(id,opts,v)=>`<select id="${P}${id}">${opts.map(o=>`<option value="${o[0]}" ${String(o[0])==String(v)?'selected':''}>${E(o[1])}</option>`).join('')}</select>`;
  return`<div class="lgt-form" data-lgtp="${P}">

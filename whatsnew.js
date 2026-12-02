@@ -3,6 +3,9 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
+  {v:'v2026-12-02-1125-leaguetpl',d:'2026-12-02',items:[
+   ['trophy',"Your league opens on the same home as Lingkana","Register, Registered Archers, Prize Pot, Review Scoresheets, Login to Event and About are all there. You are the admin on the phone that created it."]
+  ]},
   {v:'v2026-12-02-1119-leaguetpl',d:'2026-12-02',items:[
    ['trophy',"Your league has Register, Paid and a Pot","A league you start now has the same home as the Lingkana League: Event Registration, Registered Archers (you tick who has paid), a Prize Pot, Review Scoresheets, Login to Event and About. You are the admin on the phone that created it, with no passcode. People who join see the same pages but cannot tick paid or edit the settings. Each of your leagues has its own box. Start and Join stay in their own box underneath.",''],
    ['clip',"Lancaster faces say 11 to 6","On Start a league, Lancaster 660's target face list now says 40 cm triangular 3-spot (11 to 6) and 40 cm single spot (11 to 1), because the inner X scores 11. Vegas and World Archery indoor still say 10 to 6 and 10 to 1.",''],
