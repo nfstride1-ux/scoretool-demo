@@ -94,4 +94,117 @@ window.lgTplCardHTML=function(){if(typeof TESTER=='undefined'||!TESTER)return'';
 window.lgTplCardBind=function(){document.querySelectorAll('#lgtstartcard [data-lgopen]').forEach(b=>b.onclick=()=>lgView(b.dataset.lgopen));lgTplBind(null,L=>lgView(L.code));const j=document.getElementById('lgjgo');if(j)j.onclick=async()=>{const msg=await lgJoin(document.getElementById('lgjc').value);const e=document.getElementById('lgjmsg');if(e)e.textContent=msg?msg:''}};
 /* host: edit the settings from the league screen */
 window.lgTplEditHTML=function(lg){if(!lg||!lg.tpl||lg.host!=h2hMe()||lg.fin)return'';return`<div class="card" id="lgtedit"><details><summary class="btn ghost" style="display:inline-block">Edit league settings</summary><div style="margin-top:8px">${lgTplForm(lg)}</div></details></div>`};
+
+/* Score End / Score Sheet for non-Lingkana leagues (Nathe t1300u–t1302u): stay on the archer after
+   the last arrow until Next; after the last archer, Next goes back to the Score Sheet. Same flow as
+   Casual and Lingkana. Lingkana itself stays on lkflow.js and is not changed here. */
+function nEnds(e){return((e&&e.e)||[]).filter(z=>z&&z.length==3).length}
+function halfOf(lg){const rd=lgF(lg)&&lgF(lg).round;const R=(window.ROUNDS||window.APP_ROUNDS||{})[rd]||{};return R.halfEnds||0}
+window.lgTplOpen=function(lg,ids){const w=lgWeek(lg);
+  const shot=ids.some(id=>nEnds(lgEnt(lg,id,w))||(((lgEnt(lg,id,w)||{}).e||[]).some(z=>z&&z.length)));
+  const ns=new Set(ids.map(id=>nEnds(lgEnt(lg,id,w))));
+  const part=ids.some(id=>{const last=(((lgEnt(lg,id,w)||{}).e)||[]).slice(-1)[0];return last&&last.length&&last.length<3});
+  window._lgScoreMode=(shot&&ns.size<=1&&!part)||ids.every(id=>lgDoneE(lgEnt(lg,id,w)))?'sheet':'entry';
+  if(window._lgScoreMode==='entry')window._lgAct=window._lgAct||lgWavePick(lg,w,ids);
+  lgView(lg.code)};
+window.lgTplScore=function(lg,w,ids,keepY){
+  if(window._lgScoreMode==='sheet')return lgTplSheet(lg,w,ids,keepY);
+  return lgTplEntry(lg,w,ids,keepY)};
+function lgTplSheet(lg,w,ids,keepY){
+  const I=lgInfo(lg,w),NE=I.ends,done=ids.every(id=>lgDoneE(lgEnt(lg,id,w))),half=halfOf(lg);
+  const shotAny=ids.some(id=>nEnds(lgEnt(lg,id,w))||(((lgEnt(lg,id,w)||{}).e||[]).some(z=>z&&z.length)));
+  const one=(id)=>{const x=lgEnt(lg,id,w)||{e:[]},ends=(x.e||[]).filter(z=>z&&z.length);
+    const es=i=>lgTot([ends[i]],x);
+    const rows=ends.map((z,i)=>{const start=typeof halfRunStart==='function'?halfRunStart(i,half):0;let run=0;for(let k=start;k<=i;k++)run+=es(k);
+      return`<tr><td>${i+1}</td><td>${z.map((a,j)=>`<span class="adb ${col(a)}" role="button" tabindex="0" data-lgtfix="${E(id)},${i},${j}" aria-label="fix end ${i+1} arrow ${E(a)}">${E(a)}</span>`).join('')}</td><td>${es(i)}</td><td>${run}</td></tr>`}).join('');
+    let halves='';
+    if(half&&ends.length){const subs=[];for(let h=0;h<Math.ceil((NE||ends.length)/half);h++){const seg=ends.slice(h*half,(h+1)*half);if(!seg.length)break;subs.push(seg.reduce((t,_,k)=>t+es(h*half+k),0))}
+      if(subs.length>1||(subs.length===1&&ends.length>=half))halves=`<div class="ad-sum small">${subs.map((v,i)=>`Round ${i+1} score: <b>${v}</b>`).join(' &nbsp; ')}${subs.length>1?` &nbsp; Total: <b>${lgTot(ends,x)}</b>`:''}</div>`}
+    return`<div class="ad-sheet" data-lgsid="${E(id)}"><div class="ad-name">${E(lgName(id))}${id==h2hMe()?' (you)':''}</div><div class="ad-band">${E(I.title)} · ${E(I.face)} · ${E(I.dist)}</div>
+      <table class="ad-tab"><thead><tr><th>#</th><th>Scores</th><th>End</th><th>Prog</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No ends yet.</td></tr>'}</tbody></table>
+      ${halves}<div class="ad-sum"><b class="big">${lgTot(ends,x)}</b><span class="small muted"> · ${lgXs(ends)} X · ${nEnds(x)}/${NE} ends</span></div></div>`};
+  const maxN=Math.max(1,...ids.map(id=>nEnds(lgEnt(lg,id,w))||1));
+  app.innerHTML=`<div class="ad" id="lgtsheet"><div class="ad-title">Score Sheet</div>
+    ${done?'':`<button type="button" class="ad-go" id="lgtadd" style="position:sticky;top:0;z-index:5;width:100%">Add Scores</button>`}
+    ${ids.map(one).join('')}
+    ${shotAny?`<details id="lgtfixends" style="margin:8px 12px"><summary class="small" style="cursor:pointer">Fix ends or enter pulled ends</summary>
+      <p class="small muted" style="margin:6px 0">Change an end that was entered wrong, or enter several ends you have just pulled. Scores already shot stay unless you change them. There is no delete-the-whole-score option on a league.</p>
+      <label for="lgtfxid">Archer</label><select id="lgtfxid">${ids.map(id=>`<option value="${E(id)}">${E(lgName(id))}</option>`).join('')}</select>
+      <div class="row" style="gap:8px;align-items:flex-end"><div style="flex:1"><label for="lgtfxfrom">From end</label><select id="lgtfxfrom">${[...Array(NE)].map((_,i)=>`<option value="${i+1}">${i+1}</option>`).join('')}</select></div>
+      <div style="flex:1"><label for="lgtfxto">To end</label><select id="lgtfxto">${[...Array(NE)].map((_,i)=>`<option value="${i+1}" ${i+1==maxN?'selected':''}>${i+1}</option>`).join('')}</select></div></div>
+      <button type="button" class="btn alt" id="lgtfxgo" style="margin-top:8px">Start</button><p class="small" id="lgtfxmsg" role="alert" style="margin:4px 0 0"></p></details>`:''}
+    <div class="ad-foot"><button class="ad-back" id="lgtoleague">‹ Back</button>${shotAny?`<button class="ad-fin" id="lgtfin">Finished</button>`:''}${done?'':`<button class="ad-go" id="lgtaddbot">Add Scores</button>`}</div></div>`;
+  const add=()=>{window._csFx=null;window._lgHold=null;window._lgFixRange=null;window._lgFixRet=null;window._lgScoreMode='entry';window._lgAct=lgWavePick(lg,w,ids);lgView(lg.code)};
+  const back=()=>{const y=window._lgRet||0;window._lgE=null;window._lgRet=null;window._lgAct=null;window._lgHold=null;window._lgScoreMode=null;window._csFx=null;window._lgFixRange=null;window._lgFixRet=null;lgView(lg.code);scrollTo(0,y)};
+  const a=document.getElementById('lgtadd'),b=document.getElementById('lgtaddbot');if(a)a.onclick=add;if(b)b.onclick=add;
+  document.getElementById('lgtoleague').onclick=back;
+  const fin=document.getElementById('lgtfin');
+  if(fin)fin.onclick=()=>{if(!done&&!confirm('Finish this night now? Unfinished scores stay as they are.'))return;back()};
+  app.querySelectorAll('[data-lgtfix]').forEach(el=>{
+    el.onclick=()=>{const[id,i,j]=el.getAttribute('data-lgtfix').split(',');const ns='lg|'+lg.code+'|'+w+'|'+id;
+      window._csFx={ns,i:+i,j:+j};window._lgAct=id;window._lgFixRet=1;window._lgFixRange=null;window._lgHold=null;window._lgScoreMode='entry';lgView(lg.code)}});
+  const go=document.getElementById('lgtfxgo');
+  if(go)go.onclick=()=>{const id=document.getElementById('lgtfxid').value,from=+document.getElementById('lgtfxfrom').value,to=+document.getElementById('lgtfxto').value,msg=document.getElementById('lgtfxmsg');
+    if(from<1||to<from||to>NE){msg.textContent='Choose a from end and a to end, with to at least from.';return}
+    window._csFx=null;window._lgHold=null;window._lgFixRet=null;window._lgFixRange={id,from,to,i:from-1};window._lgAct=id;window._lgScoreMode='entry';lgView(lg.code)}};
+function lgTplEntry(lg,w,ids,keepY){
+  const I=lgInfo(lg,w),NE=I.ends,keys=I.keys,half=halfOf(lg);
+  const rng=window._lgFixRange;
+  const act0=window._lgAct&&ids.includes(window._lgAct)?window._lgAct:null;
+  const id=act0||(rng&&rng.id)||lgWavePick(lg,w,ids);
+  window._lgAct=id;
+  const e=lgEnt(lg,id,w)||{e:[]},Eends=e.e||[],last=Eends[Eends.length-1];
+  const ns='lg|'+lg.code+'|'+w+'|'+id,fx=window._csFx&&window._csFx.ns===ns?window._csFx:null;
+  const hd=window._lgHold;
+  const hold=!!(hd&&hd.id===id&&last&&last.length===3)&&!fx&&!rng;
+  let ei,cur;
+  if(fx){ei=fx.i;cur=Eends[fx.i]||[]}
+  else if(rng&&rng.id===id){ei=rng.i;cur=Eends[ei]&&Eends[ei].length?Eends[ei]:[];}
+  else{ei=last&&(last.length<3||hold)?Eends.length-1:Eends.length;cur=last&&(last.length<3||hold)?last:[]}
+  const done=lgDoneE(e),endDone=cur.length===3||(done&&!fx&&!rng);
+  const start=typeof halfRunStart==='function'?halfRunStart(ei,half):0;
+  const endTot=lgTot([cur],e);
+  const before=Eends.filter((z,k)=>z&&z.length===3&&k>=start&&k<ei);
+  const prog=lgTot(before,e)+endTot;
+  const chips=Array.from({length:3},(_,j)=>cur[j]!=null?`<span class="adb ${col(cur[j])}" role="button" tabindex="0" data-lgtfix2="${ei},${j}" aria-label="fix arrow ${E(cur[j])}"${fx&&fx.j===j?' style="outline:3px solid #3b82f6;outline-offset:2px"':''}>${E(cur[j])}</span>`:'<span class="adb adb-empty"></span>').join('');
+  const lock=lgLockedBy(lg,w,id);
+  const hint=lock?`Being scored on ${E(lgName(lock))}'s phone.`
+    :fx?'Tap a score to fix this arrow.'
+    :rng?`Entering end ${ei+1} of ${rng.to} (pulled ends).`
+    :endDone?(done?(I.done||'Finished')+'.':'End complete. Tap Next when you are ready.')
+    :'Tap a score.';
+  const keysOn=!(lock||(endDone&&!fx&&!(rng&&!(hd&&hd.id===id&&cur.length===3))));
+  app.innerHTML=`<div class="ad" id="lgtentry">
+    <div class="ad-title">Score End</div>
+    <div class="ad-head"><div class="ad-left">
+      <div class="ad-box ad-line"><b>${E(lgName(id))}</b>${id==h2hMe()?' (you)':''}</div>
+      <div class="ad-box ad-line"><b id="lgtendno">${done&&!fx&&!rng?(I.done||'Finished'):`End ${Math.min(NE,ei+1)} of ${NE}`}</b> · <span>${E(I.title)}</span>${I.dist?' · '+E(I.dist):''}</div>
+    </div>
+    <div class="ad-right"><div class="ad-num"><span>End</span><b id="lgtendtot">${endTot}</b></div><div class="ad-num"><span>Prog</span><b id="lgtprog">${prog}</b></div></div></div>
+    <div class="ad-chips" aria-label="Arrows this end">${chips}
+      <button class="ad-small" id="lgundo" ${(!Eends.some(x=>x&&x.length)||lock||fx)?'disabled':''}>↶ Undo</button>
+      ${fx?`<button class="ad-small" id="lgtfixdone">Done</button>`:''}
+    </div>
+    <p class="small muted" id="lgtendmsg" style="margin:2px 12px">${hint}</p>
+    ${keysOn?`<div class="ad-pad lc-pad" style="--cols:${keys.length>8?6:keys.length}">${keys.map(k=>`<button type="button" class="${col(k)}" data-lgk="${k}" aria-label="score ${k}">${k}</button>`).join('')}</div>`:''}
+    <div class="ad-foot"><button class="ad-back" id="lgtback">‹ Back</button><button class="ad-go" id="lgnextarcher" ${endDone&&!lock&&!fx?'':'disabled'}>Next ›</button></div>
+  </div>`;
+  const toSheet=()=>{window._csFx=null;window._lgHold=null;window._lgFixRange=null;window._lgFixRet=null;window._lgScoreMode='sheet';lgView(lg.code)};
+  document.getElementById('lgtback').onclick=toSheet;
+  const nxt=document.getElementById('lgnextarcher');
+  if(nxt)nxt.onclick=()=>{
+    if(rng&&rng.id===id){if(rng.i+1<rng.to){window._lgFixRange={...rng,i:rng.i+1};window._lgHold=null;window._csFx=null;lgView(lg.code);return}
+      window._lgFixRange=null;window._lgHold=null;window._lgScoreMode='sheet';lgView(lg.code);return}
+    window._lgKeep=1;lgNextArcher(lg.code,w,id);lgView(lg.code);window._lgKeep=null};
+  app.querySelectorAll('[data-lgk]').forEach(b=>b.onclick=()=>{
+    window._lgAct=id;window._lgKeep=1;lgKey(lg.code,w,id,b.dataset.lgk);window._lgAct=id;window._lgKeep=null;
+    if(window._lgFixRet&&!window._csFx){toSheet();return}
+    lgView(lg.code)});
+  app.querySelectorAll('[data-lgtfix2]').forEach(el=>{
+    el.onclick=()=>{const[i,j]=el.getAttribute('data-lgtfix2').split(',').map(Number);const curFx=window._csFx;
+      window._csFx=(curFx&&curFx.ns===ns&&curFx.i===i&&curFx.j===j)?null:{ns,i,j};lgView(lg.code)}});
+  const u=document.getElementById('lgundo');
+  if(u)u.onclick=()=>{window._lgAct=id;window._lgLast=null;window._lgHold=null;window._csFx=null;window._lgKeep=1;lgUndo(lg.code,w,id);window._lgKeep=null;lgView(lg.code)};
+  const d=document.getElementById('lgtfixdone');if(d)d.onclick=toSheet;
+}
 })();

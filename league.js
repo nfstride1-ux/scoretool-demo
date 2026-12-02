@@ -101,6 +101,11 @@ function lgKey(code,w,id,k,xy){const lg=lgGet(code);if(!lg||!(lgT(lg)?lgTKeys(lg
  if(!lkVals&&window.arrowApply)arrowApply(e,'lg|'+code+'|'+w+'|'+id);
  /* Lingkana is values only (no plots). Other leagues still store a plot when the archer taps the face. */
  const fxs=window.csFxFor&&csFxFor('lg|'+code+'|'+w+'|'+id);if(fxs){window._csFx=null;if(!csFxPut(e,3,fxs,k,lkVals?null:xy))return false;Object.assign(e,{by:h2hMe(),u:Date.now(),f:'vert'});lg.dirty=1;lgOwn(lg,w,id);save();lgAfter(lg);return true}
+ /* pulled / fix-ends range (Nathe t1303u): write into a chosen end, including on a finished card. Lingkana does not use this. */
+ const rng=(typeof lkIs!='function'||!lkIs(lg))&&window._lgFixRange&&window._lgFixRange.id==id?window._lgFixRange:null;
+ if(rng){const ix=+rng.i;if(!(ix>=0&&ix<((e.nEnds||lgF(lg)&&lgF(lg).ends)||20)))return false;e.e=e.e||[];while(e.e.length<ix)e.e.push([]);let E=e.e[ix];if(!E||E.length>=3){E=[];e.e[ix]=E}E.push(k);
+  if(E.length==3&&window.csSorted){const pre=[...E];const[E2]=csSorted(E);E.splice(0,3,...E2);if(window.stOrd)stOrd.set('lg|'+code+'|'+w+'|'+id,ix,pre,[],E,[]);window._lgHold={id,n:ix+1};window._lgAct=id;window._lgLast=null}
+  Object.assign(e,{by:h2hMe(),u:Date.now(),f:'vert'});lg.dirty=1;lgOwn(lg,w,id);save();lgAfter(lg);return true}
  if(lgDoneE(e))return false;let E=e.e[e.e.length-1];if(!E||E.length>=3){E=[];e.e.push(E)}E.push(k);
  if(!lkVals&&(xy||e.p)){const ix=e.e.length-1;e.p=e.p||[];while(e.p.length<=ix)e.p.push([]);const P=e.p[ix];while(P.length<E.length-1)P.push(null);P.push(xy||null)}
  /* a complete end is put in order (highest first, X before 10), with plots on non-Lingkana leagues */
@@ -109,7 +114,7 @@ function lgKey(code,w,id,k,xy){const lg=lgGet(code);if(!lg||!(lgT(lg)?lgTKeys(lg
  /* 31 Oct 2026 (queue): auto-advance is the default again. Only once the third arrow is saved (save() above) does the card move to the
     next archer, in the same order as before, keeping the page where it is. The 27 Oct Next button stays as an option (S.lgNextBtn):
     the card then stays on this archer showing the three arrows until Next is tapped. Display only. */
- if(E.length==3){if(S.lgNextBtn){window._lgAct=id;window._lgHold={id,n:e.e.length};window._lgLast=null}else{window._lgLast={code,w,id,n:e.e.length,E:[...E]};lgNextArcher(code,w,id)}}
+ if(E.length==3){const stay=(typeof lkIs!='function'||!lkIs(lg))||S.lgNextBtn;if(stay){window._lgAct=id;window._lgHold={id,n:e.e.length};window._lgLast=null}else{window._lgLast={code,w,id,n:e.e.length,E:[...E]};lgNextArcher(code,w,id)}}
  if(window.plotAfterFlag)plotAfterFlag(E.length==3);
  if(typeof lkIs==='function'&&lkIs(lg))window._lkHoldRelay=E.length!=3;else window._lkHoldRelay=false;
  lgAfter(lg);return true}
@@ -118,9 +123,10 @@ function lgKey(code,w,id,k,xy){const lg=lgGet(code);if(!lg||!(lgT(lg)?lgTKeys(lg
 function lgLastLine(lg,w,ids){const L=window._lgLast;if(S.lgNextBtn||!L||L.code!=lg.code||L.w!=w||!ids.includes(L.id)||ids.length<2)return'';return`<p class="small" id="lglast" style="margin:0 0 4px">Saved: ${esc(lgName(L.id))}, end ${L.n}: ${L.E.map(esc).join(' ')}.</p>`}
 const lgNextPref=(lg,ids)=>ids.length>1?`<label class="small" style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" id="lgnextpref" ${S.lgNextBtn?'checked':''}> Stay on each archer after the 3rd arrow and tap Next to move on</label>`:'';
 function lgNextArcher(code,w,id){const lg=lgGet(code);window._lgHold=null;if(!lg)return;const G=window._lgE&&window._lgE.ids||[id],s=G.indexOf(id);window._lgAct=null;
- /* Move to the next archer who still has fewer complete ends (the rest of this end). When this end is finished for everyone, start the next end at archer 1 in the scorecard order. */
+ /* Next archer who still needs this end. When the end is in for everyone (Nathe t1300u/t1302u, same as Casual and Lingkana): go back to the Score Sheet. Lingkana itself uses lkflow goNext and is not changed. */
  const mine=((lgEnt(lg,id,w)||{e:[]}).e||[]).filter(z=>z&&z.length==3).length;
- for(let j=1;j<=G.length;j++){const n=G[(s+j)%G.length];const e=lgEnt(lg,n,w)||{e:[]};if(lgDoneE(e))continue;const last=(e.e||[])[e.e.length-1],part=!!(last&&last.length&&last.length<3),nEnds=(e.e||[]).filter(z=>z&&z.length==3).length;if(part||nEnds<mine){window._lgAct=n;return}}
+ for(let j=1;j<=G.length;j++){const n=G[(s+j)%G.length];const e=lgEnt(lg,n,w)||{e:[]};if(lgDoneE(e))continue;const last=(e.e||[])[e.e.length-1],part=!!(last&&last.length&&last.length<3),nEnds=(e.e||[]).filter(z=>z&&z.length==3).length;if(part||nEnds<mine){window._lgAct=n;window._lgScoreMode='entry';return}}
+ if(typeof lkIs!='function'||!lkIs(lg)){window._lgScoreMode='sheet';window._lgAct=null;return}
  window._lgAct=lgWavePick(lg,w,G)}
 /* Who is up when no archer is held on screen: a partial end first, otherwise the first scorecard archer with the fewest complete ends. */
 function lgWavePick(lg,w,ids){
@@ -431,7 +437,7 @@ const lgFinDone=lg=>{const m=lg.fin&&h2hGet(lgFinCode(lg));return!!(m&&window.su
 const _lgH2H=window.h2hCard;window.h2hCard=function(){return _lgH2H.apply(this,arguments)+(typeof view!=='undefined'&&view=='lab_leagues'?lgCard():'')};
 const _lgScore=score;score=function(){const o=_lgScore.apply(this,arguments);try{lgBindCard()}catch(e){console.error(e)}return o};
 function lgEntryCard(lg,w,ids){const me=h2hMe(),act0=window._lgAct&&ids.includes(window._lgAct)?window._lgAct:null;
- const hd=window._lgHold,held=!!(ids.length>1&&act0&&hd&&hd.id==act0&&hd.n==((lgEnt(lg,act0,w)||{e:[]}).e||[]).length),
+ const hd=window._lgHold,stay=typeof lkIs!='function'||!lkIs(lg)||ids.length>1,held=!!(stay&&act0&&hd&&hd.id==act0&&hd.n==((lgEnt(lg,act0,w)||{e:[]}).e||[]).length),
   a=act0&&(!lgDoneE(lgEnt(lg,act0,w))||held)?act0:lgWavePick(lg,w,ids);
  const I=lgInfo(lg,w),NE=I.ends,e=lgEnt(lg,a,w)||{e:[]},last=e.e[e.e.length-1],hold=held&&a==act0&&!!last&&last.length==3,cur3=last&&(last.length<3||hold)?last:[],en=Math.min(NE,e.e.length+(last&&last.length<3?0:1)),lock=lgLockedBy(lg,w,a),done=lgDoneE(e);
  /* Lingkana is values only. Other leagues: one archer on this phone gets the Just me face (Hide target still works). Shared phones stay buttons only. */
@@ -472,6 +478,7 @@ function lgView(code){const lg=lgGet(code);if(!lg)return;const _lkScore=window._
  const done6=lgArchers(lg).filter(id=>lgDoneE(lgEnt(lg,id,lgWN0(lg)))).length;
  /* 27 Oct 2026 (Nathe): scoring a phone group (or your own week, or added shooters) opens on its OWN page, laid out like Casual scoring, with Back to league. The league screen (including 'One phone or own phones?') is left exactly as it was. Display only: scoring, saved scores and the relay are unchanged. */
 const sp=!!(E&&!fm);
+if(sp&&(typeof lkIs!='function'||!lkIs(lg))&&window.lgTplScore){lgTplScore(lg,w,E.ids,keepY);return}
 if(sp){const SI=E.ids,rw=SI.map(id=>{const x=lgEnt(lg,id,w),EE=(x&&x.e||[]).filter(z=>z&&z.length);return{id,n:EE.filter(z=>z.length==3).length,t:lgTot(EE,x),x:lgXs(EE),EE,en:x}});
  app.innerHTML=`<div id="lgview" class="lgsp"><div class="card dark"><span class="kicker">League · ${lgU(lg).toLowerCase()} ${w} · ${SI.length>1?'shared phone':'scoring'}</span><h1>${esc(lg.name)}</h1>
 <p class="small" style="margin:0">${esc((lgInfo(lg,w).title))} · ${esc(lgInfo(lg,w).face)} · ${esc(lgInfo(lg,w).dist)} · ${lgInfo(lg,w).kicker+' '+w}${lg.weeks&&lg.weeks[w-1]?' · '+wk(lg.weeks[w-1]):''}</p><div class="row" style="gap:6px;justify-content:flex-start;margin-top:8px"><button class="btn ghost" id="lgtoleague" data-lgtl="1">Back to league</button></div></div>
@@ -491,9 +498,9 @@ else app.innerHTML=`<div id="lgview">${lgBanner(lg)}<div class="card dark"><span
  <div class="card"><p class="small" style="margin:0">League code <b id="lgcode">${esc(code)}</b>. Share it so others can join.</p>${lg.qfail?'<p class="small" id="lgoff">Offline: results waiting to send.</p>':''}
  <div class="row" style="gap:6px;justify-content:flex-start;margin-top:6px"><button class="btn ghost" id="lgrf">Refresh now</button><button class="btn ghost" id="lgback">All leagues</button>${lgFinDone(lg)?`<button class="btn ghost" id="lgdel">Remove</button>`:''}</div></div></div>`;
  const q=s=>app.querySelector(s);
- if(q('[data-lgme]'))q('[data-lgme]').onclick=()=>{window._lgRet=scrollY;window._lgE={code,w,ids:[me]};window._lgAct=me;window._lgHold=null;lgView(code)};
- if(q('[data-lgsg]'))q('[data-lgsg]').onclick=()=>{window._lgRet=scrollY;window._lgE={code,w,ids:G[gk].slice()};window._lgAct=null;window._lgHold=null;lgView(code)};
- if(q('[data-lgguests]'))q('[data-lgguests]').onclick=()=>{window._lgRet=scrollY;window._lgE={code,w,ids:GS.slice()};window._lgAct=null;window._lgHold=null;lgView(code)};
+ if(q('[data-lgme]'))q('[data-lgme]').onclick=()=>{window._lgRet=scrollY;window._lgE={code,w,ids:[me]};window._lgAct=me;window._lgHold=null;if(window.lgTplOpen)lgTplOpen(lg,[me]);else lgView(code)};
+ if(q('[data-lgsg]'))q('[data-lgsg]').onclick=()=>{window._lgRet=scrollY;window._lgE={code,w,ids:G[gk].slice()};window._lgAct=null;window._lgHold=null;if(window.lgTplOpen)lgTplOpen(lg,G[gk].slice());else lgView(code)};
+ if(q('[data-lgguests]'))q('[data-lgguests]').onclick=()=>{window._lgRet=scrollY;window._lgE={code,w,ids:GS.slice()};window._lgAct=null;window._lgHold=null;if(window.lgTplOpen)lgTplOpen(lg,GS.slice());else lgView(code)};
  if(q('#lggjr'))q('#lggjr').onchange=e=>{q('label[for=lggname]').textContent=e.target.checked?'Nickname':'Name'};
  if(q('#lggadd'))q('#lggadd').onclick=()=>{const m=lgAddGuest(code,q('#lggname').value,q('#lggjr').checked);if(m){q('#lggmsg2').textContent=m;return}lgView(code)};
  app.querySelectorAll('[data-lgid]').forEach(b=>b.onclick=()=>{window._lgAct=b.dataset.lgid;lgView(code)});
@@ -512,7 +519,7 @@ else app.innerHTML=`<div id="lgview">${lgBanner(lg)}<div class="card dark"><span
  if(q('#lgnext'))q('#lgnext').onclick=()=>{lg.cw=w+1;lg.cwt=Date.now();lg.dirty=1;save();lgTick(true);lgView(code)};
  if(q('#lgforce'))q('#lgforce').onclick=()=>{if(done6<lgArchers(lg).length&&!confirm('Start the shoot-up now? Archers without a '+(lgT(lg)?'last-night score':'day-6 300')+' are left out.'))return;if(lgForce(code))suLadderView(lgFinCode(lg))};
  if(q('#lgfin'))q('#lgfin').onclick=()=>suLadderView(lgFinCode(lg));
- app.querySelectorAll('[data-lgtl]').forEach(b=>b.onclick=()=>{const y=window._lgRet||0;window._lgE=null;window._lgRet=null;window._lgAct=null;window._lgHold=null;lgView(code);scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
+ app.querySelectorAll('[data-lgtl]').forEach(b=>b.onclick=()=>{const y=window._lgRet||0;window._lgE=null;window._lgRet=null;window._lgAct=null;window._lgHold=null;window._lgScoreMode=null;lgView(code);scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y))});
  lgBindPaid(lg);q('#lgrf').onclick=()=>lgTick(true);if(q('#lgback'))q('#lgback').onclick=()=>{window._lgv=null;window._lgE=null;nav(view=='lab_leagues'?'lab_leagues':'score')};
  if(q('#lgdel'))q('#lgdel').onclick=()=>{if(!confirm('Remove this league from this phone? Other phones keep it.'))return;S.leagues=lgAll().filter(l=>l.code!=code);S.matches=h2hAll().filter(m=>m.code!=lgFinCode(lg));save();window._lgv=null;nav('score')};
  if(!(window.csAdFit&&q('#csad .ad-pad')&&!(keepY!=null&&S.hideFace)&&csAdFit())){if(keepY!=null){const fit=()=>{scrollTo(0,keepY);/* the line above the keys can wrap for a longer name: if that pushed the keys under the bottom bar (or above the top bar), nudge just enough to bring them back */const pd=q('#lgentry .lc-pad'),sc=window.__scroller,nv=document.querySelector('nav'),hd=document.querySelector('header.top,header');if(!pd||!sc)return;const r=pd.getBoundingClientRect(),lo=Math.min(sc.getBoundingClientRect().bottom,nv&&nv.getBoundingClientRect().top>0?nv.getBoundingClientRect().top:1e9)-6,hi=(hd?hd.getBoundingClientRect().bottom:0)+4;if(r.bottom>lo)scrollTo(0,keepY+(r.bottom-lo));else if(r.top<hi)scrollTo(0,Math.max(0,keepY-(hi-r.top)))};fit();requestAnimationFrame(fit)}else scrollTo(0,0)}if(window.plotAfterApply)plotAfterApply();}
