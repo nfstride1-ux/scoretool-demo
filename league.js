@@ -251,11 +251,14 @@ function lgLkScoreOk(lg){
   if(typeof lkScoringAllowed==='function')return lkScoringAllowed(lg);
   return typeof lkAuthed==='function'&&lkAuthed(lg);
 }
+function lgHasOwnEnds(lg){const me=h2hMe();if(!me||!lg||!lg.sc)return false;for(const id in lg.sc)for(const w in lg.sc[id]){const e=lg.sc[id][w];if(e&&e.by===me&&lgHas(e))return true}return false}
 function lgRelayReady(lg){
   /* L11: Lingkana holds relay posts mid-end (flag set from lgKey / lgUndo), so a 12-archer night does not post on every arrow. Other leagues are unchanged. */
   if(typeof lkIs!=='function'||!lkIs(lg))return true;
-  /* Unauthenticated phones may poll and view, but must not publish scores, groups or claims. */
-  if(!lgLkScoreOk(lg))return false;
+  /* Unauthenticated phones may poll and view, but must not publish scores, groups or claims.
+     2 Dec 2026 (Nathe t1345u): a phone that holds ends it scored itself (entries stamped with this phone's id when a signed-in
+     scorer entered them) may re-send them after the app was closed, so scores that never got through are not stuck on one phone. */
+  if(!lgLkScoreOk(lg)&&!lgHasOwnEnds(lg))return false;
   return !window._lkHoldRelay}
 async function lgTick(force){if(window.ADMIN_VIEW){window.avSkip&&avSkip('league');return}if(lgBusy||!TESTER)return;lgBusy=true;let ch=false;try{for(const lg of lgAll()){if(lg.status=='invite')continue;
   if(typeof lkFresh==='function'&&typeof lkIs==='function'&&lkIs(lg))lkFresh(lg);
@@ -264,10 +267,11 @@ async function lgTick(force){if(window.ADMIN_VIEW){window.avSkip&&avSkip('league
   if(lgFinal(lg))ch=ch||false;
   /* 1 Nov 2026 (queue): the full snapshot is still re-sent when the app opens (so an away phone can catch up if the relay lost it),
      but at most once every 30 minutes per league (a send of new scores does not count), so opening the app again and again no longer floods the relay. */
+  if(typeof lkIs==='function'&&lkIs(lg)&&!lg.sbSeed&&window.lgSbOn&&lgSbOn())lg.dirty=1;/* first open on this version: send everything once to the Supabase relay */
   const dty=lg.dirty,reo=!dty&&!lgOpened[lg.code]&&Date.now()-lgOpGet(lg.code)>=LG_REOPEN;if(!lgOpened[lg.code]&&!reo&&!dty)lgOpened[lg.code]=1;
   if(lg.dirty||reo||Date.now()-(lg.posted||0)>LG_SNAP){if(!lgRelayReady(lg)){if(window._lgRelayNote)window._lgRelayNote('hold',lg.code);continue}if(window._lgRelayNote)window._lgRelayNote('post',lg.code);let ok=true;for(const o of lgSnapParts(lg))if(!await window.h2hPost(lgTopic(lg.code),o)){ok=false;break}
    /* a re-send on open only stamps its own key and leaves the saved record untouched */
-   if(ok&&reo&&!dty&&!lg.qfail){lgOpSet(lg.code);lgOpened[lg.code]=1}else{if(ok){if(reo&&!dty)lgOpSet(lg.code);lg.posted=Date.now();lg.dirty=0;lg.qfail=0;lgOpened[lg.code]=1}else lg.qfail=1;save()}}}}
+   if(ok&&reo&&!dty&&!lg.qfail){lgOpSet(lg.code);lgOpened[lg.code]=1}else{if(ok){if(reo&&!dty)lgOpSet(lg.code);lg.posted=Date.now();lg.dirty=0;lg.qfail=0;lgOpened[lg.code]=1;if(window._lgSbLastOk&&Date.now()-window._lgSbLastOk<60000&&!lg.sbSeed)lg.sbSeed=Date.now()}else lg.qfail=1;save()}}}}
  finally{lgBusy=false}if(ch){if($('#lkselect')&&typeof lkFlowSelect==='function'){lkFlowSelect()}else if(($('#lgentry')||$('#lksheet'))&&typeof lkFlowScore==='function'&&window._lkScoreIds){lkFlowScore()}else if($('#lgview')&&window._lgv){window._lgKeep=1;lgView(window._lgv)}else if($('#lgcard')&&!cur&&view=='score'&&!($('#lgnew')||{}).open&&!($('#h2hnew')||{}).open)score()}}
 setInterval(()=>{if(!document.hidden)lgTick()},30000);setTimeout(()=>lgTick(true),2500);addEventListener('online',()=>lgTick(true));
 /* invites + join */
@@ -434,3 +438,34 @@ else app.innerHTML=`<div id="lgview"><div class="card dark"><span class="kicker"
 window.lgView=lgView;window.lgEntryCard=lgEntryCard;
 /* leaving by a tab or screen change closes the scoring page, so reopening the league starts on the league screen */
 const _lgNav=nav;nav=function(){window._lgE=null;window._lgRet=null;return _lgNav.apply(this,arguments)};
+
+/* ---------- second relay: Supabase (2 Dec 2026, Nathe t1345u "scores aren't syncing between scorers") ----------
+   ntfy.sh turns posts away (429, "daily message quota reached") once an IP has sent 250 messages in a day. Phones on one Wi-Fi or a
+   carrier's shared IP hit that, and nothing reached the other scorers. League messages now ALSO go to the Supabase relay
+   (supabase/lk_relay.sql: lk_relay_post / lk_relay_poll) and are read from both. ntfy is kept, so older app versions still sync with
+   newer ones whenever ntfy accepts. A post counts as sent if either relay took it. Merging is unchanged (newest entry per archer per
+   night wins), so the same message arriving twice changes nothing. If the Supabase functions are not there yet (404) or fail, the app
+   quietly carries on with ntfy only and tries Supabase again 10 minutes later. Only league topics use it; matches and names do not. */
+const LG_SBU='https://sllsqpfqwckwtljzjxli.supabase.co/rest/v1/rpc/',LG_SBK='sb_publishable_t2g3KYdoGeTtcXTO-URK9g_Nf69SEFq';
+let lgSbOff=0;window._lgSbLastOk=0;
+const lgIsLgTopic=t=>typeof t==='string'&&t.indexOf(H2H_NS+'-lg-')===0;
+function lgSbOn(){return Date.now()>=lgSbOff}window.lgSbOn=lgSbOn;
+const lgSbCurK=t=>'scoretool.sbrelay.'+t;
+function lgSbCur(t){try{return +localStorage.getItem(lgSbCurK(t))||0}catch(e){return 0}}
+function lgSbSetCur(t,n){try{if(n>lgSbCur(t))localStorage.setItem(lgSbCurK(t),String(n))}catch(e){}}
+async function lgSbRpc(fn,body){if(!lgSbOn())return null;try{const r=await fetch(LG_SBU+fn,{method:'POST',headers:{apikey:LG_SBK,Authorization:'Bearer '+LG_SBK,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
+ if(!r.ok){if(r.status==404||r.status==401||r.status==403||r.status>=500)lgSbOff=Date.now()+10*6e4;return null}window._lgSbLastOk=Date.now();return await r.json()}catch(e){return null}}
+{const _post=h2hPost,_poll=h2hPoll;
+ h2hPost=async function(topic,o){if(!lgIsLgTopic(topic))return _post(topic,o);
+  const [a,b]=await Promise.all([_post(topic,o),lgSbRpc('lk_relay_post',{p_topic:topic,p_body:o})]);return !!a||b!=null};
+ /* Supabase messages come first in the list and carry the ntfy cursor the caller passed in, so the caller's ntfy cursor (lg.since)
+    still ends on the last ntfy message. The Supabase cursor is kept per topic on the phone (a new phone starts at 0 = everything). */
+ h2hPoll=async function(topic,since){if(!lgIsLgTopic(topic))return _poll(topic,since);
+  const from=lgSbCur(topic);
+  const [n,R]=await Promise.all([_poll(topic,since),lgSbRpc('lk_relay_poll',{p_topic:topic,p_since:from})]);
+  const out=[];let top=from;
+  if(Array.isArray(R))for(const row of R){top=Math.max(top,+row.id||0);const d=row&&row.body;if(d&&typeof d==='object'){const c=Object.assign({},d);c._id=since;c._sb=+row.id;out.push(c)}}
+  if(Array.isArray(R))lgSbSetCur(topic,top);
+  if(n==null&&!Array.isArray(R))return null;
+  return out.concat(n||[])};
+ window.h2hPost=h2hPost;window.h2hPoll=h2hPoll}
