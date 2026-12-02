@@ -1950,34 +1950,84 @@ function lkResultsView(w){
     lkResultsView(k);
   });
 }
-/* Share text for one night: title, date, venue, round and the ranked scores (archer, score, 11s, 10s). 2 Dec 2026 (Nathe t1352u):
-   the old share sent only a generic note and a link, so the scores were missing. The link goes inside the text, not as a separate
-   url field, because many apps drop the text when a url is also sent. */
+/* Share poster for one night (Nathe t1358u / t1359u): a picture with that night's ranked scores AND the combined League Ladder across all
+   nights so far, same ranking and columns as the app's League Ladder tab. No link to the page. Text is only the fallback. */
+async function lkResultsPosterPng(lg,w){
+  const rows=lkNightScores(lg,w), stand=lkTable(lg).filter(r=>r.t>0||(r.W||[]).some(Boolean));
+  const BLUE='#1d4ed8', NAVY='#0b1f5c', INK='#0f172a', MUTED='#475569', LINE='#e2e8f0', ALT='#eff4ff';
+  const pad=32, W=820, scale=2, rowH=30, headH=30, gap=26, secH=40;
+  const nightCols=['','Archer','Score','11s','10s'], nightW=[56,390,110,100,100];
+  const ladCols=['','Archer','N1','N2','N3','N4','N5','N6','Best 4','11s','10s'], ladW=[40,214,50,50,50,50,50,50,90,56,56];
+  const top=150;
+  const H=top+secH+headH+Math.max(rows.length,1)*rowH+gap+secH+headH+Math.max(stand.length,1)*rowH+pad+40;
+  const c=document.createElement('canvas');c.width=W*scale;c.height=H*scale;
+  const g=c.getContext('2d');g.scale(scale,scale);
+  const F='"Barlow Condensed","Inter",system-ui,sans-serif', B='Inter,system-ui,sans-serif';
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);
+  g.fillStyle=BLUE;g.fillRect(0,0,W,top-14);
+  g.fillStyle=NAVY;g.fillRect(0,top-20,W,6);
+  const logo=await lkLoadLogo();
+  if(logo)g.drawImage(logo,pad,22,34,34);
+  g.fillStyle='#fff';g.textBaseline='alphabetic';g.textAlign='left';
+  g.font='600 17px '+B;g.fillText('ScoreTool',pad+(logo?44:0),46);
+  g.font='800 44px '+F;g.fillText(String(lg.name||'Lingkana League').toUpperCase(),pad,98);
+  g.font='600 20px '+B;g.fillText('Night '+w+' results · '+lkFmtD(lkNightKey(lg,w)),pad,126);
+  const table=(x0,y0,cols,cw,data,opts)=>{
+    const xs=[];let acc=x0;for(const k of cw){xs.push(acc);acc+=k}
+    const tw=cw.reduce((p,q)=>p+q,0);
+    g.fillStyle=ALT;g.fillRect(x0,y0,tw,headH);
+    cols.forEach((t,i)=>{g.fillStyle=MUTED;g.font='700 14px '+B;g.textBaseline='middle';g.textAlign=i<=1?'left':'right';g.fillText(t,i<=1?xs[i]+8:xs[i]+cw[i]-8,y0+headH/2)});
+    let y=y0+headH;
+    data.forEach((row,ri)=>{
+      if(ri%2)(g.fillStyle='#f8fafc',g.fillRect(x0,y,tw,rowH));
+      row.forEach((t,i)=>{
+        g.fillStyle=INK;g.font=((opts.bold===i)||i===0?'700 ':'500 ')+'15px '+B;g.textBaseline='middle';g.textAlign=i<=1?'left':'right';
+        let tx=String(t);if(i===1){while(tx.length>1&&g.measureText(tx).width>cw[1]-14)tx=tx.slice(0,-2)+'\u2026'}
+        g.fillText(tx,i<=1?xs[i]+8:xs[i]+cw[i]-8,y+rowH/2)});
+      g.strokeStyle=LINE;g.lineWidth=1;g.beginPath();g.moveTo(x0,y+rowH+0.5);g.lineTo(x0+tw,y+rowH+0.5);g.stroke();
+      y+=rowH;
+    });
+    if(!data.length){g.fillStyle=MUTED;g.font='500 15px '+B;g.textAlign='left';g.textBaseline='alphabetic';g.fillText('No scores yet.',x0+8,y+20)}
+    return y+(data.length?0:30);
+  };
+  const sec=(y,t)=>{g.fillStyle=BLUE;g.fillRect(pad,y+8,6,24);g.fillStyle=INK;g.font='800 26px '+F;g.textAlign='left';g.textBaseline='alphabetic';g.fillText(t.toUpperCase(),pad+16,y+30)};
+  let y=top;
+  sec(y,"Night "+w+" scores");y+=secH;
+  y=table(pad,y,nightCols,nightW,rows.map(r=>[r.rk,r.nm,r.s+(r.d?'':'*'),r.x,r.t10||0]),{bold:2})+gap;
+  sec(y,'League ladder · best 4 of 6');y+=secH;
+  y=table(pad,y,ladCols,ladW,stand.map(r=>{const l=[(r.tie?'=':'')+r.rk,r.nm];(r.W||[]).forEach(q=>l.push(q?String(q.s):'\u2014'));while(l.length<8)l.push('\u2014');l.push(String(r.t),String(r.x||0),String(r.tens||0));return l}),{bold:8});
+  g.fillStyle=MUTED;g.font='500 13px '+B;g.textAlign='left';g.textBaseline='alphabetic';
+  g.fillText('11s = X (scores as at '+new Date().toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Australia/Perth'})+' Perth).'+(rows.some(r=>!r.d)?'  * = still scoring.':''),pad,H-pad+4);
+  return new Promise(res=>c.toBlob(b=>res(b?new File([b],'lingkana-night-'+w+'-results.png',{type:'image/png'}):null),'image/png'));
+}
+/* Text fallback only (used if a picture cannot be made or shared). */
 function lkResultsText(lg,w){
-  const rows=lkNightScores(lg,w);
-  const base=String(window.LK_PUBLIC_BASE||(typeof LK_PUBLIC_BASE!=='undefined'?LK_PUBLIC_BASE:'')||'');
-  const out=[(lg.name||'Lingkana League')+' · Night '+w+' results',
-    lkFmtD(lkNightKey(lg,w))+' · '+LK_VENUE,
-    LK_R+' · triangular 40 cm 3-spot · values only',''];
+  const rows=lkNightScores(lg,w), stand=lkTable(lg);
+  const out=[(lg.name||'Lingkana League')+' · Night '+w+' results',lkFmtD(lkNightKey(lg,w))+' · '+LK_VENUE,'',
+    'Night '+w+' scores (rank · archer · score · 11s · 10s)'];
   if(!rows.length)out.push('No scores this night yet.');
-  else{
-    out.push('Rank · Archer · Score · 11s · 10s');
-    rows.forEach(r=>out.push(r.rk+'. '+r.nm+' · '+r.s+' · '+r.x+' · '+(r.t10||0)+(r.d?'':' (still scoring)')));
-  }
-  if(base){out.push('');out.push('Results: '+lkResultsUrl(w))}
+  rows.forEach(r=>out.push(r.rk+'. '+r.nm+' · '+r.s+' · '+r.x+' · '+(r.t10||0)+(r.d?'':' (still scoring)')));
+  out.push('','League ladder · best 4 of 6 (rank · archer · best 4 · 11s · 10s · N1 N2 N3 N4 N5 N6)');
+  stand.forEach(r=>out.push((r.tie?'=':'')+r.rk+'. '+r.nm+' · '+r.t+' · '+(r.x||0)+' · '+(r.tens||0)+' · '+(r.W||[]).map(q=>q?q.s:'\u2014').join(' ')));
   return out.join('\n');
 }
 async function lkShareResults(lg,w){
   const title=(lg.name||'Lingkana League')+' · Night '+w+' results';
-  const text=lkResultsText(lg,w);
   const msg=$('#lksharemsg');
   const say=s=>{if(msg)msg.textContent=s};
   const nav=typeof navigator!=='undefined'?navigator:null;
-  if(nav&&typeof nav.share==='function'){
-    try{await nav.share({title,text});say('Shared.');return}catch(e){if(e&&e.name==='AbortError')return}
+  let file=null;try{file=await lkResultsPosterPng(lg,w)}catch(e){file=null}
+  if(file&&nav&&typeof nav.share==='function'&&(typeof nav.canShare!=='function'||nav.canShare({files:[file]}))){
+    try{await nav.share({title,files:[file]});say('Shared.');return}catch(e){if(e&&e.name==='AbortError')return}
   }
-  let copied=false;
-  try{if(nav&&nav.clipboard){await nav.clipboard.writeText(text);copied=true}}catch(e){}
+  if(file){
+    const url=URL.createObjectURL(file);
+    if(msg){msg.textContent='Poster ready. Press and hold the picture to save or share it.';const im=document.createElement('img');im.id='lkposter';im.src=url;im.alt=title;im.style.cssText='display:block;width:100%;max-width:520px;margin:8px 0;border:1px solid #cbd5e1';msg.appendChild(im);const a=document.createElement('a');a.href=url;a.download=file.name;a.textContent='Save the picture';a.className='btn alt';a.style.cssText='display:inline-block;margin:4px 0';msg.appendChild(a)}
+    return;
+  }
+  const text=lkResultsText(lg,w);
+  if(nav&&typeof nav.share==='function'){try{await nav.share({title,text});say('Shared.');return}catch(e){if(e&&e.name==='AbortError')return}}
+  let copied=false;try{if(nav&&nav.clipboard){await nav.clipboard.writeText(text);copied=true}}catch(e){}
   say(copied?'Scores copied. Paste them into a message.':'Select and copy the scores below.');
   if(msg&&!copied){const pre=document.createElement('pre');pre.id='lksharetext';pre.style.cssText='white-space:pre-wrap;text-align:left;font-size:.9rem';pre.textContent=text;msg.appendChild(pre)}
 }
@@ -2021,6 +2071,6 @@ Object.assign(window,{lkNightRegd,
   LK_CODE,LK_NAME,LK_VENUE,LK_HOURS,LK_R,LK_DATES,LK_NIGHTS,LK_CAP,LK_HOST,
   LK_PUBLIC_BASE,LK_REGISTER_HASH,LK_HOME_HASH,LK_POSTER_CODE,LK_LANES,LK_REG_CAP,LK_COHOST_NAME,LK_COHOST_ID,LK_HOST_REG_ID,LK_HOST_REG_NAME,LK_REG_KEY,LK_FEE,LK_FRESH,LK_CLEAR,lkFresh,lkClearLive,lkSeedHost,lkRegKept,
   lkIs,lkNights,lkRound,lkNight7,lkDate,lkLabel,lkRecord,lkSeed,lkEnsure,lkGet,lkView,lkFmtD,lkDecorateCard,lkJoinGuard,lkInvite,lkAccept,lkAddGuest,lkIsMember,lkIsCoHostName,lkCoHostOn,lkMarkCoHost,lkCanHost,LK_RULES,lkRulesHTML,
-  lkEventHomeUrl,lkRegisterUrl,lkQrSvg,lkPosterOk,lkRegister,lkRegClosed,lkAlreadyRegistered,lkDeviceRegistered,lkIsHomeHash,lkBootHome,lkIsHostPerson,lkIsOrganiser,lkSeedCoHost,lkDropHostIfUnregistered,lkStripHostEntries,lkApplyReg,lkApplyDrop,lkDropArcher,lkStripDropped,lkPullReg,lkNightSignups,lkPickerOrder,lkDefaultNight,lkNameSuggestHits,lkKnownRegistrants,lkRegisterView,lkBootReg,lkIsRegHash,lkRegInbox,lkNormName,lkMergeNight,lkPickBest,lkTable,lkTableHTML,lkLastScoredNight,lkStandSubtitle,lkBindStandUI,lkPrintStandings,lkStandingsPng,lkShareStandings,lkTens,lkNightPaid,lkPot,lkPaidCount,lkSetPaid,lkPublishPaid,lkSyncOnce,lkSyncStart,lkPotHTML,lkPaidTonight,lkPriorRows,lkHasPriorResult,lkOrderPaid,lkGroupSizes,lkChunkFour,lkAssignGroups,lkSetGroups,lkAddToGroup,lkScoreGroup,lkGroupHTML,lkHashPw,lkAuthed,lkScoringAllowed,lkMarkAuth,lkSetPassword,lkUnlock,lkUnlockView,lkPwHTML,lkResultsUrl,lkResultsView,lkShareResults,lkBootResults,lkIsResHash,lkPotView,lkPotBack,lkNightScores,lkShootDates,lkPaidAuthority,lkMineIds,lkRememberArcher,lkHostPhone,lkPinSalt,lkPinHash,lkPinOk,lkPinOf,lkPinLocked,lkPinFail,lkPinClearFails,lkSetPin,lkResetPin,lkPublicReg,LK_MINE_KEY,lkRegisterNight,lkRegWho,lkRecNights,lkFindArcher,lkIsHostRegName,lkNightKey
+  lkEventHomeUrl,lkResultsPosterPng,lkNightScores,lkRegisterUrl,lkQrSvg,lkPosterOk,lkRegister,lkRegClosed,lkAlreadyRegistered,lkDeviceRegistered,lkIsHomeHash,lkBootHome,lkIsHostPerson,lkIsOrganiser,lkSeedCoHost,lkDropHostIfUnregistered,lkStripHostEntries,lkApplyReg,lkApplyDrop,lkDropArcher,lkStripDropped,lkPullReg,lkNightSignups,lkPickerOrder,lkDefaultNight,lkNameSuggestHits,lkKnownRegistrants,lkRegisterView,lkBootReg,lkIsRegHash,lkRegInbox,lkNormName,lkMergeNight,lkPickBest,lkTable,lkTableHTML,lkLastScoredNight,lkStandSubtitle,lkBindStandUI,lkPrintStandings,lkStandingsPng,lkShareStandings,lkTens,lkNightPaid,lkPot,lkPaidCount,lkSetPaid,lkPublishPaid,lkSyncOnce,lkSyncStart,lkPotHTML,lkPaidTonight,lkPriorRows,lkHasPriorResult,lkOrderPaid,lkGroupSizes,lkChunkFour,lkAssignGroups,lkSetGroups,lkAddToGroup,lkScoreGroup,lkGroupHTML,lkHashPw,lkAuthed,lkScoringAllowed,lkMarkAuth,lkSetPassword,lkUnlock,lkUnlockView,lkPwHTML,lkResultsUrl,lkResultsView,lkShareResults,lkBootResults,lkIsResHash,lkPotView,lkPotBack,lkNightScores,lkShootDates,lkPaidAuthority,lkMineIds,lkRememberArcher,lkHostPhone,lkPinSalt,lkPinHash,lkPinOk,lkPinOf,lkPinLocked,lkPinFail,lkPinClearFails,lkSetPin,lkResetPin,lkPublicReg,LK_MINE_KEY,lkRegisterNight,lkRegWho,lkRecNights,lkFindArcher,lkIsHostRegName,lkNightKey
 });
 })();

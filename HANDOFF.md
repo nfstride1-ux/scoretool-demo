@@ -4,6 +4,14 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 23:16 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1352u / t1358u / t1359u / t1360u / t1361u ("Go live" on the poster). PR #105 only.
+- Done (branch `lk-share`, rebased on current main, independent of #98/#102/#103/#106): Share on a Lingkana night's results now sends a poster image of that night's ranked scores (archer, score, 11s, 10s) and the combined League Ladder (best 4 of 6, same ranking and columns as the Ladder tab). No link to the page. If the phone cannot share a file, the poster is shown on the page with a Save link. Text of both ladders is only the fallback if a picture cannot be made. Cache `v2026-12-02-2316-lkshare`. Scores are only read, never changed. Steven Snook and Snooky were not merged. /test/ copy not changed.
+- Tests: tools/lk_share_test.py at 390 and 1280 (share file, on-page poster fallback, text fallback). Real-click on the rebuilt #105 preview before merge, then live after merge. Screenshots in /workspace/st-lk-share and /workspace/st-lk-share-live.
+- Half-done: merge #105 only after preview tests pass, then verify live. Do not merge #98, #102, #103 or #106.
+- Decision: Nathe said "Go live" after seeing the poster (t1361u). That approves #105 only.
+
 ## 2 Dec 2026, 22:34 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1352u (Share on the Lingkana results page sent a generic ScoreTool note, not the scores).
