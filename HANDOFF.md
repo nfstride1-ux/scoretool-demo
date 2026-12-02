@@ -5,6 +5,15 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
 
+
+## 3 Dec 2026, 00:15 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1366u "102 go".
+- Done: Merged current main (including #98, cache was `v2026-12-03-0004-leaguetpl`) into PR #102 (`ifaa-score-flow`). Cache `v2026-12-03-0015-ifaascore`. IFAA Scorecard and the /test/ copy of non-Lingkana leagues stay on the archer after the last arrow until Next. Next goes to the next archer; Next after the last archer goes back to the Score Sheet; it never auto-advances or wraps. I'm shooting too, league templates, Lingkana resume, Next until end 20, poster Share and the Supabase relay are kept. /test/ cache bust updated. Tests stub supabase.co.
+- Tests: tools/lk_resume_compat_test.py 18/18 (old build = live main dcd11a4; scores identical). tools/lk_resume_test.py 58/58 at 390 and 1280. tools/ifaa_scoreflow_test.py 84/84 at 390 and 1280 (IFAA and /test/ league, 1/2/3 archers: stay, Next, no wrap, Score Sheet). tools/safety_smoke_test.py 15/15. Screenshots in /workspace/st-102-rebased. Live verify after merge goes in /workspace/st-102-live/.
+- Half-done: merge #102 only after push and CI, then verify live. Then #97, #96. #106 stays unmerged.
+- Decision: Nathe said "102 go" (t1366u).
+
 ## 3 Dec 2026, 00:04 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1365u "98 go".

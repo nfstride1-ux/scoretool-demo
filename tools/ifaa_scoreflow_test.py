@@ -51,7 +51,7 @@ try:
   b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
   for W in (390,1280):
    c=b.new_context(viewport={'width':W,'height':900 if W>500 else 844});c.add_init_script(SEED())
-   c.route('https://ntfy.sh/**',lambda r,q:r.fulfill(status=200,body=''))
+   c.route('https://ntfy.sh/**',lambda r,q:r.fulfill(status=200,body=''));c.route('**/*supabase.co/**',lambda r,q:r.fulfill(status=200,content_type='application/json',body='[]'))
    P=c.new_page();P.on('pageerror',lambda e,W=W:errs.append(f'{W}: {e}'));P.on('dialog',lambda d:d.accept())
    P.goto(BASE,wait_until='domcontentloaded');P.wait_for_timeout(2600);P.evaluate("window.tierOf=()=>'pro'")
 
