@@ -57,7 +57,7 @@ try:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     for W in (390,1280):
       H=900 if W>500 else 844
-      c=b.new_context(viewport={'width':W,'height':H});c.add_init_script(SEED())
+      c=b.new_context(viewport={'width':W,'height':H});c.add_init_script(SEED());c.route('https://ntfy.sh/**',lambda r:r.fulfill(status=200,body=''));c.route('**/*supabase.co/**',lambda r:r.fulfill(status=200,content_type='application/json',body='[]'))
       P=c.new_page();P.goto(BASE);P.wait_for_timeout(2400);P.evaluate("window.tierOf=()=>'pro'")
       # Lingkana, read-only
       P.evaluate("lkFlowHome('LINGKN26')");P.wait_for_timeout(600)
@@ -140,7 +140,7 @@ try:
           label_pair(a,bth,os.path.join(SHOTS,f'{W}-cmp-{name}.png'))
       # joiner, 1 league
       blob=P.evaluate("(()=>{const l=lgAll().find(x=>x.name=='Tuesday Clone');return l?JSON.parse(JSON.stringify(l)):null})()")
-      c2=b.new_context(viewport={'width':W,'height':H});c2.add_init_script(SEED('u_jn','Joiner Test','Joiner'))
+      c2=b.new_context(viewport={'width':W,'height':H});c2.add_init_script(SEED('u_jn','Joiner Test','Joiner'));c2.route('https://ntfy.sh/**',lambda r:r.fulfill(status=200,body=''));c2.route('**/*supabase.co/**',lambda r:r.fulfill(status=200,content_type='application/json',body='[]'))
       P2=c2.new_page();P2.goto(BASE);P2.wait_for_timeout(2000);P2.evaluate("window.tierOf=()=>'pro'")
       P2.evaluate("""(lg)=>{if(!lg)return;lg.host=lg.host||'u_ct';const S=JSON.parse(localStorage.getItem('scoretool.v1.u_jn')||'{}');S.leagues=S.leagues||[];S.leagues.push(lg);localStorage.setItem('scoretool.v1.u_jn',JSON.stringify(S));if(typeof load==='function')load();}""",blob)
       P2.reload();P2.wait_for_timeout(1800);P2.evaluate("window.tierOf=()=>'pro'");P2.evaluate("nav('lab_leagues')");P2.wait_for_timeout(500)

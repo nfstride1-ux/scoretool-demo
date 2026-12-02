@@ -3,6 +3,7 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
+  {v:'v2026-12-03-0004-leaguetpl',d:'2026-12-03',items:[['trophy','Start your own league','Under Clubs, Leagues, you can start a league from a format list, set the rules, targets, entry cost, nights and a banner, and score it like Lingkana. A league you start has the same home, login, registration, scoresheets, prize pot and About. Lingkana is unchanged.']]},
   {v:'v2026-12-02-2327-lkshare',d:'2026-12-02',items:[
    ['people',"Share on the Lingkana results page sends a poster of the scores","The Share button on a night's results now sends a picture of that night's ranked scores and the combined league ladder. It no longer sends a generic ScoreTool note, and it does not include a link to the page. If a picture cannot be shared, the poster is shown to save, or the same results are copied as text."]]},
   {v:'v2026-12-02-2106-lksync',d:'2026-12-02',items:[

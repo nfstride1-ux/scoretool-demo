@@ -4,6 +4,15 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+
+## 3 Dec 2026, 00:04 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1365u "98 go".
+- Done: Merged current main (including #103, cache was `v2026-12-02-2343-lkresume`) into PR #98 (`league-templates`). Cache `v2026-12-03-0004-leaguetpl`. League templates, I'm shooting too, and Lingkana-style template homes stay. Lingkana resume, Next until end 20, poster Share and the Supabase relay are kept. `leaguetpl.js` is loaded from index.html (it had been dropped when index.html was taken from main during the merge). Start new only uses the saved resume record, so it still clears the card and keeps scores. Tests stub supabase.co. /test/ copy not changed except where #98 already did.
+- Tests: tools/lk_resume_compat_test.py 18/18 (old build = live main b0415c0; scores identical). tools/lk_resume_test.py 58/58 at 390 and 1280. tools/leaguetpl_test.py 253/253 (stay-until-Next on WA25/Vegas/Lancaster, Lingkana rules unchanged). tools/leaguetpl_lkclone_test.py 36/36. tools/safety_smoke_test.py 15/15. tools/clubtpl_test.py 101 passed, 8 failed: Day 2 totals and "earlier events" counts, after the I'm-shooting-too tests leave extra cards; ABA/IFAA scoring and old Peel data scores still passed. Screenshots in /workspace/st-98-rebased. Live verify after merge goes in /workspace/st-98-live/.
+- Half-done: merge #98 only after push and CI, then verify live. Then #102, #97, #96. #106 stays unmerged.
+- Decision: Nathe said "98 go" (t1365u).
+
 ## 2 Dec 2026, 23:43 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1364u "Go 103".

@@ -302,41 +302,17 @@
     const lg=eventLg();
     if(!lg)return null;
     const rec=rGet();
-    if(rec&&rec.code===lg.code){
-      /* bring back the signed-in state that only lived in this tab */
-      if(rec.sid&&!myId())setMyId(rec.sid);
-      if(rec.name&&!myName())setMyName(rec.name);
-      if(rec.auth&&!scoringOk(lg)&&typeof lkMarkAuth==='function')lkMarkAuth(lg);
-      if(!scoringOk(lg))return null;
-      const cap=(typeof lkNights==='function'?lkNights(lg):6)||6;
-      const w=+rec.w,ids=rec.ids.map(String);
-      if(w<1||w>cap||!ids.length)return null;
-      if(allDone(lg,w,ids)){rClear();return null}
-      return {lg,w,ids,target:+rec.target||0,id:rec.sid||ids[0],name:myName(),rec};
-    }
-    /* No saved resume record: if this phone is already signed in and mid-round, pick up the live group. */
+    if(!rec||rec.code!==lg.code)return null;
+    /* bring back the signed-in state that only lived in this tab */
+    if(rec.sid&&!myId())setMyId(rec.sid);
+    if(rec.name&&!myName())setMyName(rec.name);
+    if(rec.auth&&!scoringOk(lg)&&typeof lkMarkAuth==='function')lkMarkAuth(lg);
     if(!scoringOk(lg))return null;
-    const id=myId();
-    if(!id)return null;
-    let w=0;
-    try{w=+sessionStorage.getItem('scoretool.lk.night')||0}catch(e){}
-    if(!(w>=1))w=+(window._lkFlowNight||0);
     const cap=(typeof lkNights==='function'?lkNights(lg):6)||6;
-    const cur=Math.min(cap,(typeof lgWeek==='function'?lgWeek(lg):1)||1);
-    if(!(w>=1&&w<=cap))w=cur;
-    if(w<1||w>cap)return null;
-    let ids=null,target=0;
-    const G=((((lg.grp||{})[w]||{}).g)||[]);
-    for(let i=0;i<G.length;i++){
-      if((G[i]||[]).map(String).includes(String(id))){ids=(G[i]||[]).map(String);target=i+1;break}
-    }
-    if(!ids&&window._lgE&&+window._lgE.w===w&&(window._lkScoreIds||[]).map(String).includes(String(id))){
-      ids=(window._lkScoreIds||[]).map(String);
-      target=+(window._lkTarget||0);
-    }
-    if(!ids||!ids.length)return null;
-    if(allDone(lg,w,ids))return null;
-    return {lg,w,ids,target,id,name:myName(),rec:null};
+    const w=+rec.w,ids=rec.ids.map(String);
+    if(w<1||w>cap||!ids.length)return null;
+    if(allDone(lg,w,ids)){rClear();return null}
+    return {lg,w,ids,target:+rec.target||0,id:rec.sid||ids[0],name:myName(),rec};
   }
   function resumeScoring(){
     const s=activeSession();
