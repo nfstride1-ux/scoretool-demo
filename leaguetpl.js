@@ -4,6 +4,7 @@
 (function(){
 const E=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const F=()=>window.LGT_F||{};
+const faceLab=(f,fc)=>`${(fc==1?f.f1:f.f3)} (${f.xv||10} to ${fc==1?1:6})`;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)};
 const nextWd=()=>{const d=new Date();d.setDate(d.getDate()+((3-d.getDay()+7)%7||7));return iso(d)};
@@ -28,7 +29,7 @@ window.lgTplForm=function(lg){const t=cur(lg),P=lg?'lte':'ltc',Fm=F(),f=Fm[t.f]|
  return`<div class="lgt-form" data-lgtp="${P}">
  <label for="${P}f">Format</label>${sel('f',Object.entries(Fm).map(([k,v])=>[k,v.n]),t.f)}
  <p class="small muted" id="${P}fi" style="margin:4px 0 0">${E(f.rule)} <a href="${f.url}" target="_blank" rel="noopener">Source: ${E(f.src)}</a></p>
- <label for="${P}fc">Target face</label>${sel('fc',[[3,f.f3+' (10 to 6)'],[1,f.f1+' (10 to 1)']],t.fc)}
+ <label for="${P}fc">Target face</label>${sel('fc',[[3,faceLab(f,3)],[1,faceLab(f,1)]],t.fc)}
  <label for="${P}name">League name</label><input id="${P}name" maxlength="40" value="${E(t.name)}" placeholder="e.g. Tuesday Night League">
  <h3 style="margin:14px 0 2px">Banner</h3>
  <div id="${P}bprev" style="${lgBnCss({bn:t.bn})}border-radius:14px;padding:14px 16px;margin:6px 0"><div style="font-weight:800;font-size:20px" id="${P}bph">${E(t.bn.h||t.name||'Your league')}</div><div id="${P}bps">${E(t.bn.s||'')}</div></div>
@@ -61,7 +62,7 @@ function read(P){const q=id=>document.getElementById(P+id),n=+q('n').value;
 window.lgTplBind=function(lg,done){const P=lg?'lte':'ltc',q=id=>document.getElementById(P+id);if(!q('go'))return;
  const redraw=()=>{const t=read(P),f=F()[t.f];
   q('fi').innerHTML=`${E(f.rule)} <a href="${f.url}" target="_blank" rel="noopener">Source: ${E(f.src)}</a>`;
-  const fc=q('fc'),v=fc.value;fc.innerHTML=`<option value="3">${E(f.f3)} (10 to 6)</option><option value="1">${E(f.f1)} (10 to 1)</option>`;fc.value=v;
+  const fc=q('fc'),v=fc.value;fc.innerHTML=`<option value="3">${E(faceLab(f,3))}</option><option value="1">${E(faceLab(f,1))}</option>`;fc.value=v;
   const B=q('bprev');B.style.cssText=lgBnCss({bn:t.bn})+'border-radius:14px;padding:14px 16px;margin:6px 0';document.querySelectorAll('#'+P+'sw [data-lgtsw]').forEach(b=>b.style.borderColor=b.dataset.lgtsw==t.bn.c?'var(--ink,#0f172a)':'rgba(15,23,42,.18)');q('bph').textContent=t.bn.h||t.name||'Your league';q('bps').textContent=t.bn.s;
   q('cap').textContent='Room for '+t.lanes*t.per+' archers.'};
  const dates=()=>{const t=read(P),first=t.dates[0]||nextWd(),box=q('dates');
