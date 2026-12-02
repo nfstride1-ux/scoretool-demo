@@ -3,7 +3,7 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
-  {v:'v2026-12-02-2234-lkshare',d:'2026-12-02',items:[
+  {v:'v2026-12-02-2239-lkshare',d:'2026-12-02',items:[
    ['people',"Share on the Lingkana results page sends the scores","The Share button on a night's results now sends the title, date, venue, round and the ranked list (archer, score, 11s, 10s) as text, with the results link at the end. It no longer sends a generic ScoreTool note. If sharing is not available, the same text is copied."]]},
   {v:'v2026-12-02-2106-lksync',d:'2026-12-02',items:[
    ['people',"Lingkana scores sync between scorers again","Scorers on different phones see each other's Lingkana scores again. If a phone scored while syncing was down, those scores are sent up the next time the app opens on that phone, without signing in again. Nothing on the phone is changed or doubled up."]]},
