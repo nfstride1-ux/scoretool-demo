@@ -4,6 +4,10 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
+## 2 Dec 2026, 11:41 AWST — [Jarvis]
+
+- Who: Jarvis (executor). PR #98 cache `v2026-12-02-1141-leaguetpl`. ABA and IFAA I'm shooting too now put the host on the card under their full name (the same name shown in the hint), not a short nickname. Lingkana.js and lkflow.js were not edited. Not merged; needs Nathe's own "go 98".
+
 ## 2 Dec 2026, 11:36 AWST — [Jarvis]
 
 - Who: Jarvis (executor). PR #98 cache `v2026-12-02-1136-leaguetpl`. After scoring a template league, creating or opening another one now lands on the Lingkana-style home again (the previous Login-to-Event inner view is cleared when you leave). Lingkana.js and lkflow.js were not edited. Not merged; needs Nathe's own "go 98".
