@@ -9,7 +9,7 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 ## 3 Dec 2026, 03:34 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1369u "96go".
-- Done: Merged current main (including #108 / cloud sync, cache was `v2026-12-03-0106-cloudsync`) into PR #96 (`coach-link`). Cache `v2026-12-03-0335-coachcalc`. Send my coach a link and Calculators (unit converter and score you need per arrow) are kept. Cloud sync, IFAA stay-until-Next, league templates, Lingkana resume, Next until end 20, poster Share and the Supabase relay are kept. `coachlink.js` is loaded from index.html after `stats2.js`. `sync.js` and `leaguetpl.js` stay loaded.
+- Done: Merged current main (including #108 / cloud sync, cache was `v2026-12-03-0106-cloudsync`) into PR #96 (`coach-link`). Cache `v2026-12-03-0339-coachcalc`. Send my coach a link and Calculators (unit converter and score you need per arrow) are kept. Cloud sync, IFAA stay-until-Next, league templates, Lingkana resume, Next until end 20, poster Share and the Supabase relay are kept. `coachlink.js` is loaded from index.html after `stats2.js`. `sync.js` and `leaguetpl.js` stay loaded.
 - Tests: tools/coachcalc_test.py 51/51 at 390 and 1280. tools/cloudsync_engine_test.js 19/19. tools/lk_resume_compat_test.py 18/18 (old build = live main 676626c; scores identical). tools/lk_resume_test.py 58/58 at 390 and 1280. tools/ifaa_scoreflow_test.py 84/84 at 390 and 1280. tools/safety_smoke_test.py 15/15. tools/privacy_scan.py pass. Screenshots in /workspace/st-96-rebased. Live verify after merge goes in /workspace/st-96-live/.
 - Half-done: merge #96 only after push and CI, then verify live. Then open the lk-sync2 race-fix as a new preview PR and leave it unmerged.
 - Decision: Nathe said "96go" (t1369u).
