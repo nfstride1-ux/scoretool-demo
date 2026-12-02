@@ -10,7 +10,7 @@ OUT = Path(sys.argv[1] if len(sys.argv) > 1 else '/workspace/st-lk-resume'); OUT
 ok, bad = [], []
 def chk(n, c, extra=''):
     (ok if c else bad).append(n); print(('PASS ' if c else 'FAIL ') + n + ((' :: ' + str(extra)[:300]) if extra and not c else ''), flush=True)
-PORT = freeport.get(); BASE = f'http://127.0.0.1:{PORT}'
+PORT = freeport.get(); BASE = os.environ.get('LK_BASE','').rstrip('/') or f'http://127.0.0.1:{PORT}'  # LK_BASE = test a published preview instead
 SEED = """async () => {
   const lg = lkEnsure();
   const mk = async (n, pin, bow) => { const r = lkApplyReg({name:n, at:Date.now(), bow, nights:LK_DATES.slice()}, lg); const salt = lkPinSalt(); const hash = await lkPinHash(n, pin, salt); lkSetPin(lg, r.id, n, hash, salt); return r.id; };
@@ -171,7 +171,7 @@ def run(w, b):
     goto_league(pg) if pg.locator('[data-evopen]').count() else None
     ctx.close()
 
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', PORT], cwd=str(ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', PORT], cwd=str(ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) if not os.environ.get('LK_BASE') else subprocess.Popen(['true'])
 time.sleep(0.5)
 try:
     with sync_playwright() as p:
