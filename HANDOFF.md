@@ -6,6 +6,14 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 
 
+## 3 Dec 2026, 13:47 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1370u "Go 109".
+- Done: Preparing PR #109 (`lk-sync-race`) to go live. Already on current main (`3439aea`, #96). Cache `v2026-12-03-1347-lksyncrace`. Lingkana / league sync: clear the "needs sending" flag *before* a snapshot goes up, so an end saved while a send is in flight stays marked and goes up on the next tick instead of being wiped when the first send finishes. A failed send puts the flag back. Supabase relay calls now abort after 10 seconds so a hung fetch cannot hold `lgBusy` and block later sends. Nothing else is removed. Cloud sync, coach link, Calculators, IFAA stay-until-Next, league templates, resume, Next until end 20 and poster Share stay.
+- Tests: tools/lk_sync_race_test.py 12/12 at 390 and 1280 (delayed in-page stub; ntfy and Supabase never reached). tools/lk_sync_test.py two-phone pair1 (A 390 / B 1280) and pair2 (A 1280 / B 390) all passed: both phones hold identical scores for all four archers, nobody overwrote anybody; in-memory Supabase stand-in, ntfy 429, nothing reaches a live relay. Old-to-new on that test: every score on the phone is unchanged after the update, the phone pushed local-only scores up on open, the other phone receives them identical with no duplicates. Two stale fails: "OLD build: scores stay only on this phone (relay refused, nothing on Supabase)" — old is current live main (3439aea), which already has the Supabase relay, so the stand-in recorded 18 rows. Not a product fail. tools/lk_resume_compat_test.py 18/18 (old build = live main 3439aea; scores identical). tools/lk_resume_test.py 58/58 at 390 and 1280. tools/ifaa_scoreflow_test.py 84/84 at 390 and 1280. tools/safety_smoke_test.py 15/15. tools/privacy_scan.py pass. 390px and 1280px real-click: Me › Sync my scores still opens with Google/Apple (switch hidden until sign-in), Calculators still in Tools, resume key and Next still in lkflow, Share poster still builds a PNG (146372 bytes). Screenshots in /workspace/st-109-pre/.
+- Half-done: push, wait for required CI, merge #109 only, then live-verify in /workspace/st-109-live/.
+- Decision: Nathe said "Go 109" (t1370u). This is no longer preview-only.
+
 ## 3 Dec 2026, 03:44 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Preview only — do not merge.

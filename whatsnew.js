@@ -3,6 +3,7 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
+  {v:'v2026-12-03-1347-lksyncrace',d:'2026-12-03',items:[['people',"A last end typed while scores are sending still goes up","Lingkana scores typed while another send is already going up are kept and sent on the next tick, so the last end of a fast burst is not lost. A send that never answers is dropped after 10 seconds so later sends can go out."]]},
   {v:'v2026-12-03-0339-coachcalc',d:'2026-12-03',items:[
    ['clip',"Send my coach a link","Me, Coaches & parents (or the Diary) now has Send my coach a link. Pick a date range and what goes in: notes, diary, setup changes. Your coach opens a view-only page with your scores, averages and trends by round, your notes and your diary, without ScoreTool or an account. The link holds a copy as it was when you made it."],
    ['clip',"Calculators are back in Tools","Tools, Calculators: arrow speed, kinetic energy, momentum and FOC, plus a unit converter and a score average that shows what you need an arrow to reach a score."]]},
