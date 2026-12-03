@@ -2,12 +2,20 @@
    line), or load a PDF, CSV or text file with range and mark columns. Everything is read on the phone (works offline, nothing is
    uploaded). A preview shows every row before anything is saved, into the bow setup and arrow set picked on the import screen.
    Default: only empty marks are filled and the archer's own marks are kept. "Replace existing marks" is a separate choice and
-   asks before it overwrites anything. Marks are stored exactly as written (text, no rounding). */
+   asks before it overwrites anything. Marks are stored exactly as written (text, no rounding). Distances can be metres or yards: the sheet is checked for "yd" or "yards", and you can switch the unit before saving. Numbers are never converted. */
 (function(){
 const NUM=/^[+-]?\d+(?:\.\d+)?$/;
 /* ---------- text / CSV ---------- */
 function unitOf(u){u=(u||'').toLowerCase();return /^(y|yd|yds|yard|yards)$/.test(u)?'yd':'m'}
 function distKey(n,u){const v=parseFloat(n);if(!(v>0)||v>300)return null;return String(+v)+unitOf(u)}
+/* Guess the sheet's unit from headings like Range (yd) or "distances in yards". "85 m density altitude" does not count. Missing or unclear = metres. */
+function guessUnit(txt){
+  const t=String(txt||'');
+  const head=[...t.matchAll(/range\s*\(\s*(yds?|yards?|m|metres?|meters?)\s*\)/ig)].map(m=>m[1]);
+  if(head.length){const last=head[head.length-1];return /yd|yard/i.test(last)?'yd':'m'}
+  if(/\b(distances?|ranges?)\s+(in\s+)?(yards?|yds?)\b|\bin\s+yards\b|\b(yards?|yds?)\s+(range|distance|sight marks?)\b/i.test(t))return 'yd';
+  return 'm'}
+window.sightImportGuessUnit=guessUnit;
 /* CSV cells. A line with ; or a tab is split on those only, so a comma there is a decimal comma (18,5 = 18.5, as spreadsheets set to a
    comma-decimal region save it). A comma line splits on commas outside quotes; a quoted "18,5" is a decimal comma too. */
 function splitCSV(line){const semi=/[;\t]/.test(line),out=[];let cur='',q=false,wq=false;
@@ -15,26 +23,27 @@ function splitCSV(line){const semi=/[;\t]/.test(line),out=[];let cur='',q=false,
  for(const ch of line){if(ch=='"'){q=!q;wq=true;continue}if(!q&&(semi?(ch==';'||ch=='\t'):ch==',')){push();continue}cur+=ch}
  push();return out}
 /* one line -> [[dist,v,h?],...]. Lines that start with a word (headings, "Sight Height 3.93in", "Mark 1 38.15") are skipped. */
-function parseLine(line){
+function parseLine(line,u0){
+ u0=unitOf(u0||'m');
  line=line.replace(/\u00a0/g,' ').trim();if(!line)return[];
+ const dk=x=>{const m=String(x).match(/^(\d+(?:\.\d+)?)([a-z]*)$/i);return m?distKey(m[1],m[2]||u0):null};
+ const pairs=a=>{const o=[];for(let i=0;i+1<a.length;i+=2){if(!NUM.test(a[i+1]))break;o.push([dk(a[i]),a[i+1],''])}return o};
  if(/[,;\t]/.test(line)){ /* CSV / spreadsheet: distance, vertical, horizontal (empty cells kept in place) */
   const c=splitCSV(line);
   const m0=c[0].match(/^(\d+(?:\.\d+)?)\s*(m|y|yd|yds|yards?|metres?|meters?)?$/i);if(!m0)return[];
   if(c.length>=4&&c.every((x,i)=>i%2?NUM.test(x):/^\d+(?:\.\d+)?\s*(m|yd)?$/i.test(x)))return pairs(c); /* several columns of pairs */
   const v=c[1]||'',h=c[2]||'';if(v&&!NUM.test(v))return[];if(h&&!NUM.test(h))return[];if(!v&&!h)return[];
-  return[[distKey(m0[1],m0[2]),v,h]]}
+  return[[distKey(m0[1],m0[2]||u0),v,h]]}
  /* text: leading run of numbers; "18m", "18 m" and "18:" all mean the distance */
  const t=line.replace(/(\d)\s*(m|yd|yds|y|metres?|meters?|yards?)\b\.?/gi,'$1$2').split(/[\s:=|]+/).filter(Boolean),run=[];
  for(const x of t){if(/^\d+(?:\.\d+)?(m|yd|yds|y|metres?|meters?|yards?)?$/i.test(x)||NUM.test(x))run.push(x);else break}
  if(run.length<2)return[];
  if(run.length==3&&!/[a-z]/i.test(run[1])&&!/[a-z]/i.test(run[2]))return[[dk(run[0]),run[1],run[2]]];
  return pairs(run)}
-function dk(x){const m=String(x).match(/^(\d+(?:\.\d+)?)([a-z]*)$/i);return m?distKey(m[1],m[2]):null}
-function pairs(a){const o=[];for(let i=0;i+1<a.length;i+=2){if(!NUM.test(a[i+1]))break;o.push([dk(a[i]),a[i+1],''])}return o}
-function parseText(txt){const rows={},notes=[];let skipped=0;
- for(const line of String(txt||'').split(/\r?\n/)){const r=parseLine(line);if(!r.length){if(/\d/.test(line)&&!/^[^\d]*$/.test(line))skipped++;continue}
+function parseText(txt,u0){u0=u0||guessUnit(txt);const rows={},notes=[];let skipped=0;
+ for(const line of String(txt||'').split(/\r?\n/)){const r=parseLine(line,u0);if(!r.length){if(/\d/.test(line)&&!/^[^\d]*$/.test(line))skipped++;continue}
   for(const [d,v,h] of r){if(!d){skipped++;continue}if(rows[d])notes.push(`${d} was listed twice; the last one is used.`);rows[d]={v:v||'',h:h||''}}}
- return{rows,notes,skipped}}
+ return{rows,notes,skipped,unit:unitOf(u0)}}
 /* ---------- PDF (small offline text reader: enough for sight mark sheets made on a phone: range and mark columns) ---------- */
 async function inflate(bytes){const ds=new DecompressionStream('deflate');const s=new Blob([bytes]).stream().pipeThrough(ds);return new Uint8Array(await new Response(s).arrayBuffer())}
 const L1=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return s};
@@ -110,7 +119,7 @@ async function pdfText(buf){const objs=await pdfObjects(buf),pages=Object.entrie
   for(const r of R){const g=G.find(g=>Math.abs(g.y-r.y)<Math.max(2,r.h*0.4));if(g)g.r.push(r);else G.push({y:r.y,r:[r]})}
   G.sort((a,b)=>b.y-a.y).forEach(g=>lines.push(g.r.sort((a,b)=>a.x-b.x).map(r=>r.t.trim()).join('   ')))}
  return lines.join('\n')}
-window.sightImportParse=parseText;window.sightImportPdfText=pdfText;
+window.sightImportParse=parseText;window.sightImportPdfText=pdfText;window.sightImportGuessUnit=guessUnit;
 /* ---------- screen ---------- */
 let st=null;
 function close(){const d=document.getElementById('simpov');if(d)d.remove();removeEventListener('keydown',onKey);if(typeof gearRedraw=='function')gearRedraw()}
@@ -129,11 +138,16 @@ function draw(){const d=document.getElementById('simpov');if(!d)return;const B=m
  <label for="simpbow">Bow setup</label><select id="simpbow">${B.map(x=>`<option value="${esc(x.id)}" ${x.id==st.bow?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
  <label for="simpset" style="margin-top:8px">Arrow set</label><select id="simpset">${A.map(x=>`<option value="${esc(x.id)}" ${x.id==st.set?'selected':''}>${esc(x.name)}</option>`).join('')}<option value="__new">+ New arrow set</option></select>
  <label for="simptxt" style="margin-top:10px">Paste marks</label>
- <textarea id="simptxt" rows="6" style="width:100%;font:inherit;box-sizing:border-box" placeholder="One per line: distance, vertical mark (horizontal optional)&#10;18m 32.35&#10;20, 33.10, 1.5">${esc(st.text||'')}</textarea>
+ <textarea id="simptxt" rows="6" style="width:100%;font:inherit;box-sizing:border-box" placeholder="One per line: distance, vertical mark (horizontal optional)&#10;18m 32.35&#10;20yd 33.10">${esc(st.text||'')}</textarea>
  <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn" id="simpread" type="button">Read pasted marks</button>
  <label class="btn ghost" for="simpfile" style="margin:0;cursor:pointer">Load PDF or CSV</label><input id="simpfile" type="file" accept=".csv,.txt,.pdf,text/csv,text/plain,application/pdf" style="position:absolute;opacity:0;width:1px;height:1px"></div>
  ${st.msg?`<p class="small" id="simpmsg" role="status" style="margin:8px 0 0;font-weight:700">${esc(st.msg)}</p>`:''}
  ${P?`<h3 style="margin:14px 0 4px">Preview: ${P.rows.length} distance${P.rows.length==1?'':'s'}${st.src?` from ${esc(st.src)}`:''}</h3>
+ <fieldset style="border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:6px 0"><legend class="small" style="font-weight:700">Distances are in</legend>
+ <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0 6px">
+  <button type="button" id="simpum" class="btn${st.unit=='m'?'':' ghost'}" style="padding:8px 14px;min-height:44px${st.unit=='m'?';background:var(--blue);border-color:var(--blue);color:#fff':''}">Metres</button>
+  <button type="button" id="simpuyd" class="btn${st.unit=='yd'?'':' ghost'}" style="padding:8px 14px;min-height:44px${st.unit=='yd'?';background:var(--blue);border-color:var(--blue);color:#fff':''}">Yards</button></div>
+ <p class="small muted" id="simpuguess" style="margin:0 0 4px">${st.guessed=='yd'?"This sheet looks like yards (it says yd or yards). Switch to metres if that is wrong.":st.guessed=='m'&&/range\s*\(\s*(m|metres?|meters?)\s*\)/i.test(st.raw||'')?"This sheet looks like metres. Switch to yards if the distances are actually in yards.":"No unit was found on the sheet, so metres is assumed. Switch to yards if this sheet is in yards."} The numbers themselves are not converted.</p></fieldset>
  <fieldset style="border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:6px 0"><legend class="small" style="font-weight:700">Marks you already have</legend>
  <label style="display:flex;gap:10px;align-items:center;font-weight:400;margin:6px 0;text-align:left"><input type="radio" name="simpmode" value="keep" style="width:22px;height:22px;min-height:0;flex:0 0 auto;margin:0;accent-color:var(--blue)" ${st.replace?'':'checked'}> Keep mine, only fill empty marks</label>
  <label style="display:flex;gap:10px;align-items:center;font-weight:400;margin:6px 0;text-align:left"><input type="radio" name="simpmode" value="replace" style="width:22px;height:22px;min-height:0;flex:0 0 auto;margin:0;accent-color:var(--blue)" ${st.replace?'checked':''}> Replace existing marks</label></fieldset>
@@ -144,29 +158,36 @@ function draw(){const d=document.getElementById('simpov');if(!d)return;const B=m
  </tbody></table></div>
  <div class="row" style="gap:6px;margin-top:10px"><button class="btn" id="simpsave" type="button" ${P.fill+P.rep?'':'disabled'}>Save ${P.fill+P.rep} mark${P.fill+P.rep==1?'':'s'}</button><button class="btn ghost" id="simpclear" type="button">Start again</button></div>`:''}`;
  bind()}
-function setRows(r,src){st.rows=Object.keys(r.rows).length?r.rows:null;st.src=src||'';const n=Object.keys(r.rows).length;
- st.msg=n?`Found ${n} distance${n==1?'':'s'}.${r.notes.length?' '+r.notes[0]:''}`:'No marks found. Each line needs a distance and a mark, like 18m 32.35.';draw()}
+function applyUnit(){if(!st.raw)return;const r=parseText(st.raw,st.unit);st.rows=Object.keys(r.rows).length?r.rows:null}
+function setRows(r,src,raw){st.raw=raw==null?st.raw||st.text||'':raw;st.guessed=guessUnit(st.raw);st.unit=r&&r.unit?unitOf(r.unit):st.guessed;st.rows=r&&Object.keys(r.rows).length?r.rows:null;st.src=src||'';
+ const n=st.rows?Object.keys(st.rows).length:0;
+ st.msg=n?`Found ${n} distance${n==1?'':'s'} in ${st.unit=='yd'?'yards':'metres'}.${r.notes.length?' '+r.notes[0]:''}`:'No marks found. Each line needs a distance and a mark, like 18m 32.35.';draw()}
+function switchUnit(u){if(st.unit==u)return;st.unit=u;applyUnit();
+ const n=st.rows?Object.keys(st.rows).length:0;st.msg=n?`Showing ${n} distance${n==1?'':'s'} in ${u=='yd'?'yards':'metres'}. The numbers were not converted.`:st.msg;draw()}
 function bind(){const d=document.getElementById('simpov');
  d.querySelector('#simpback').onclick=close;
  d.querySelector('#simpbow').onchange=e=>{st.bow=e.target.value;draw()};
  d.querySelector('#simpset').onchange=e=>{if(e.target.value=='__new'){const n=prompt('Name this arrow set (e.g. ACE)');if(n&&n.trim()){const id='as'+Date.now();S.arrowSets=S.arrowSets||[];S.arrowSets.push({id,archer:S.profile,name:n.trim()});save();st.set=id}draw();return}st.set=e.target.value;draw()};
  d.querySelector('#simptxt').oninput=e=>{st.text=e.target.value};
- d.querySelector('#simpread').onclick=()=>{st.text=d.querySelector('#simptxt').value;setRows(parseText(st.text),'pasted text')};
+ d.querySelector('#simpread').onclick=()=>{st.text=d.querySelector('#simptxt').value;setRows(parseText(st.text), 'pasted text', st.text)};
  d.querySelector('#simpfile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;st.msg='Reading '+f.name+' \u2026';draw();
   try{let txt;if(/\.pdf$/i.test(f.name)||f.type=='application/pdf'){if(typeof DecompressionStream=='undefined')throw new Error('This phone cannot read PDFs here. Paste the marks or use a CSV.');txt=await pdfText(await f.arrayBuffer())}else txt=await f.text();
-   const r=parseText(txt);setRows(r,f.name);if(!Object.keys(r.rows).length&&/\.pdf$/i.test(f.name)){st.msg='No marks found in this PDF. It needs a column of ranges and a column of marks; otherwise paste the marks or use a CSV.';draw()}}
+   const r=parseText(txt);setRows(r,f.name,txt);if(!Object.keys(r.rows).length&&/\.pdf$/i.test(f.name)){st.msg='No marks found in this PDF. It needs a column of ranges and a column of marks; otherwise paste the marks or use a CSV.';draw()}}
   catch(err){st.rows=null;st.msg=(err&&/phone/.test(err.message))?err.message:'Could not read this file. Paste the marks or use a CSV.';draw()}};
  d.querySelectorAll('[name=simpmode]').forEach(r=>r.onchange=()=>{st.replace=r.value=='replace'&&r.checked;draw()});
- const c=d.querySelector('#simpclear');if(c)c.onclick=()=>{st.rows=null;st.msg='';st.text='';st.replace=false;draw()};
+ const um=d.querySelector('#simpum');if(um)um.onclick=()=>switchUnit('m');
+ const uyd=d.querySelector('#simpuyd');if(uyd)uyd.onclick=()=>switchUnit('yd');
+ const c=d.querySelector('#simpclear');if(c)c.onclick=()=>{st.rows=null;st.msg='';st.text='';st.raw='';st.unit='m';st.guessed='m';st.replace=false;draw()};
  const s=d.querySelector('#simpsave');if(s)s.onclick=()=>{const P=plan();if(!P.b||!P.a)return;
   if(P.rep&&!confirm(`Replace ${P.rep} mark${P.rep==1?'':'s'} you already have on ${P.b.name}, ${P.a.name}? This cannot be undone.`))return;
   const MM=marksOf(P.b,P.a);let n=0;
   for(const r of P.rows)for(const [k] of r.act){MM[r.d]=MM[r.d]||{};MM[r.d][k]=k=='v'?r.nv:r.nh;n++}
-  S.setup=S.setup||[];S.setup.push({id:'sm'+Date.now(),archer:S.profile,date:today(),cat:'Sight',change:`${P.a.id!='arrows1'?P.a.name+', ':''}imported ${n} sight mark${n==1?'':'s'}${st.src?' from '+st.src:''}${P.fill?`: ${P.fill} new`:''}${P.rep?`, ${P.rep} replaced`:''}${P.kept?`, ${P.kept} of mine kept`:''}`,reason:'',noticed:'',bow:P.b.name,...(P.a.id!='arrows1'?{arrows:P.a.name}:{})});
+  if(typeof writeMarkUnit=='function')writeMarkUnit(P.b,P.a,st.unit||'m');
+  S.setup=S.setup||[];S.setup.push({id:'sm'+Date.now(),archer:S.profile,date:today(),cat:'Sight',change:`${P.a.id!='arrows1'?P.a.name+', ':''}imported ${n} sight mark${n==1?'':'s'} in ${st.unit=='yd'?'yards':'metres'}${st.src?' from '+st.src:''}${P.fill?`: ${P.fill} new`:''}${P.rep?`, ${P.rep} replaced`:''}${P.kept?`, ${P.kept} of mine kept`:''}`,reason:'',noticed:'',bow:P.b.name,...(P.a.id!='arrows1'?{arrows:P.a.name}:{})});
   S.bowSel=S.bowSel||{};S.bowSel[S.profile]=P.b.id;S.arrowSel=S.arrowSel||{};S.arrowSel[S.profile]=P.a.id;save();
-  st.rows=null;st.text='';st.replace=false;st.msg=`Saved ${n} mark${n==1?'':'s'} to ${P.b.name}, ${P.a.name}.`;draw()}}
+  st.rows=null;st.text='';st.raw='';st.replace=false;st.msg=`Saved ${n} mark${n==1?'':'s'} to ${P.b.name}, ${P.a.name} (${st.unit=='yd'?'yards':'metres'}).`;draw()}}
 window.openSightImport=function(){const b=curBow();if(!b){alert('Add a bow setup first.');return}
- st={bow:b.id,set:curSet().id,rows:null,text:'',msg:'',replace:false,src:''};
+ st={bow:b.id,set:curSet().id,rows:null,text:'',raw:'',msg:'',replace:false,src:'',unit:'m',guessed:'m'};
  const d=document.createElement('div');d.className='calov';d.id='simpov';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Import sight marks');
  d.innerHTML='<div class="calov-in"></div>';document.body.appendChild(d);addEventListener('keydown',onKey);draw()};
 })();
