@@ -6,6 +6,22 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 
 
+## 4 Dec 2026, 04:53 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1375u "110 go".
+- Done: Preparing PR #110 (`sight-yards`) to go live. Already on current main (`72d62b3`, #109). Cache `v2026-12-04-0453-sightyd`. Sight marks: metres or yards on each bow + arrow set. Import checks the sheet for yd or yards and pre-selects yards, with a switch before Save. Numbers are never converted. Existing metre marks stay as metres. Nothing else is removed. Cloud sync, coach link, Calculators, IFAA stay-until-Next, league templates, resume, Next until end 20, poster Share and the mid-send sync fix stay.
+- Tests: tools/sight_yards_test.py 44/44 at 390 and 1280 (parser, yards fixture PDF, ACE metres PDF still metres, old-to-new metre marks and casual/session scores identical including opening old-build storage on this build, import switch, editor labels). tools/safety_smoke_test.py 15/15. tools/privacy_scan.py pass. Screenshots in /workspace/st-110-pre/. Live Lingkana score check (Snooky N1 636, Joseph Snook N1 613, all other names) is in the post-merge live verify.
+- Half-done: push, wait for required CI, merge #110 only, then live-verify in /workspace/st-110-live/.
+- Decision: Nathe said "110 go" (t1375u). This is no longer preview-only.
+
+## 3 Dec 2026, 18:56 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1374u asked for yards on sight marks after loading a yards PDF that showed as metres.
+- Done: Preview only — do not merge. Cache `v2026-12-03-1856-sightyd`. Sight marks now have a metres or yards choice on each bow + arrow set. Import checks the sheet for "yd" or "yards" (for example Range (yd)) and pre-selects yards, with an easy switch. Distances are stored and labelled as `20yd` or `18m`. Numbers are never converted. Existing saved marks with no unit stay as metres and unchanged. Nothing else is removed.
+- Tests: tools/sight_yards_test.py 44/44 at 390 and 1280 (parser, yards fixture PDF, ACE metres PDF still metres, old-to-new marks and scores identical, import switch, editor labels). tools/safety_smoke_test.py 15/15. tools/privacy_scan.py pass. Screenshots in /workspace/st-sightyards/. Nathe's just-loaded yards PDF was not on the box; used a Range (yd) fixture plus the existing ACE Range (m) sheet. /workspace/nathe-ace-sightmarks.pdf is metres.
+- Half-done: open a preview PR and leave it unmerged.
+- Decision: Nathe asked for yards on sight marks (t1374u). Preview only.
+
 ## 3 Dec 2026, 13:47 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1370u "Go 109".

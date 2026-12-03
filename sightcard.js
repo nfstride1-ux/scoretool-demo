@@ -93,8 +93,8 @@ function draw(){const d=document.getElementById('scardov');if(!d)return;const b=
   const r=build(b,a,{from:st.from,to:st.to,u:st.u,only:st.only,est:st.est});if(!r.n){st.msg='No marks in that range.';draw();return}
   st.blob=r.doc.output('blob');if(st.url)URL.revokeObjectURL(st.url);st.url=URL.createObjectURL(st.blob);st.file=r.name;st.msg=`Ready: ${r.n} distance${r.n==1?'':'s'}.`;draw()};
  const sh=$('#scshare');if(sh)sh.onclick=async()=>{const f=new File([st.blob],st.file,{type:'application/pdf'});if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Sight card'})}catch(e){}}else window.open(st.url,'_blank')}}
-window.openSightCard=function(){const b=curBow();if(!b)return;const a=curSet(),M=peekMarks(b,a),u=unitOf(M);
- st={u,from:5,to:60,only:false,est:true,msg:''};
+window.openSightCard=function(){const b=curBow();if(!b)return;const a=curSet(),M=peekMarks(b,a),u=(typeof markUnit=='function'?markUnit(b,a):unitOf(M));
+ st={u,from:u=='yd'?20:5,to:u=='yd'?80:60,only:false,est:true,msg:''};
  const d=document.createElement('div');d.className='calov';d.id='scardov';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Print sight card');
  d.innerHTML='<div class="calov-in"></div>';document.body.appendChild(d);addEventListener('keydown',onKey);draw();lib().catch(()=>{})};
 const _rg=window.renderGear;if(typeof _rg!='function')return;
