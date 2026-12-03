@@ -3,6 +3,7 @@
    To add a release: put a new entry at the TOP with v = the version written to version.json by tools/build_sw.py.
    The Home card shows once when WHATSNEW[0].v is newer than the one this phone has seen (key scoretool.whatsnew.seen). */
 window.WHATSNEW=[
+  {v:'v2026-12-04-0453-sightyd',d:'2026-12-04',items:[['clip',"Sight marks can be metres or yards","Setups & sight marks now lets each arrow set use metres or yards. Load PDF or CSV checks the sheet for yd or yards and pre-selects yards, and you can switch before you save. The numbers are not converted. Marks you already have stay in metres."]]},
   {v:'v2026-12-03-1856-sightyd',d:'2026-12-03',items:[['clip',"Sight marks can be metres or yards","Setups & sight marks now lets each arrow set use metres or yards. Load PDF or CSV checks the sheet for yd or yards and pre-selects yards, and you can switch before you save. The numbers are not converted. Marks you already have stay in metres."]]},
   {v:'v2026-12-03-1347-lksyncrace',d:'2026-12-03',items:[['people',"A last end typed while scores are sending still goes up","Lingkana scores typed while another send is already going up are kept and sent on the next tick, so the last end of a fast burst is not lost. A send that never answers is dropped after 10 seconds so later sends can go out."]]},
   {v:'v2026-12-03-0339-coachcalc',d:'2026-12-03',items:[
