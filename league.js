@@ -310,9 +310,9 @@ async function lgTick(force){if(window.ADMIN_VIEW){window.avSkip&&avSkip('league
      but at most once every 30 minutes per league (a send of new scores does not count), so opening the app again and again no longer floods the relay. */
   if(typeof lkIs==='function'&&lkIs(lg)&&!lg.sbSeed&&window.lgSbOn&&lgSbOn())lg.dirty=1;/* first open on this version: send everything once to the Supabase relay */
   const dty=lg.dirty,reo=!dty&&!lgOpened[lg.code]&&Date.now()-lgOpGet(lg.code)>=LG_REOPEN;if(!lgOpened[lg.code]&&!reo&&!dty)lgOpened[lg.code]=1;
-  if(lg.dirty||reo||Date.now()-(lg.posted||0)>LG_SNAP){if(!lgRelayReady(lg)){if(window._lgRelayNote)window._lgRelayNote('hold',lg.code);continue}if(window._lgRelayNote)window._lgRelayNote('post',lg.code);let ok=true;for(const o of lgSnapParts(lg))if(!await window.h2hPost(lgTopic(lg.code),o)){ok=false;break}
+  if(lg.dirty||reo||Date.now()-(lg.posted||0)>LG_SNAP){if(!lgRelayReady(lg)){if(window._lgRelayNote)window._lgRelayNote('hold',lg.code);continue}if(window._lgRelayNote)window._lgRelayNote('post',lg.code);let ok=true;const _snap=lgSnapParts(lg);lg.dirty=0;/* 2 Dec 2026: clear the flag BEFORE sending, so an end saved while the send is in flight keeps the league dirty and goes up on the next tick instead of being wiped when the send finishes */for(const o of _snap)if(!await window.h2hPost(lgTopic(lg.code),o)){ok=false;break}
    /* a re-send on open only stamps its own key and leaves the saved record untouched */
-   if(ok&&reo&&!dty&&!lg.qfail){lgOpSet(lg.code);lgOpened[lg.code]=1}else{if(ok){if(reo&&!dty)lgOpSet(lg.code);lg.posted=Date.now();lg.dirty=0;lg.qfail=0;lgOpened[lg.code]=1;if(window._lgSbLastOk&&Date.now()-window._lgSbLastOk<60000&&!lg.sbSeed)lg.sbSeed=Date.now()}else lg.qfail=1;save()}}
+   if(ok&&reo&&!dty&&!lg.qfail){lgOpSet(lg.code);lgOpened[lg.code]=1}else{if(ok){if(reo&&!dty)lgOpSet(lg.code);lg.posted=Date.now();lg.qfail=0;lgOpened[lg.code]=1;if(window._lgSbLastOk&&Date.now()-window._lgSbLastOk<60000&&!lg.sbSeed)lg.sbSeed=Date.now()}else{lg.qfail=1;if(dty)lg.dirty=1}save()}}
   if(lgT(lg)&&lgT(lg).bn.img&&lg.host==h2hMe())await lgImgSend(lg)}}
  finally{lgBusy=false}if(ch){if($('#lkselect')&&typeof lkFlowSelect==='function'){lkFlowSelect()}else if(($('#lgentry')||$('#lksheet'))&&typeof lkFlowScore==='function'&&window._lkScoreIds){lkFlowScore()}else if($('#lgview')&&window._lgv&&!(($('#lgtedit')||{}).querySelector&&$('#lgtedit details').open)){window._lgKeep=1;lgView(window._lgv)}else if($('#lgcard')&&!cur&&view=='score'&&!($('#lgnew')||{}).open&&!($('#h2hnew')||{}).open&&!($('#lgtnew')||{}).open)score()}}
 setInterval(()=>{if(!document.hidden)lgTick()},30000);setTimeout(()=>lgTick(true),2500);addEventListener('online',()=>lgTick(true));
@@ -548,8 +548,8 @@ function lgSbOn(){return Date.now()>=lgSbOff}window.lgSbOn=lgSbOn;
 const lgSbCurK=t=>'scoretool.sbrelay.'+t;
 function lgSbCur(t){try{return +localStorage.getItem(lgSbCurK(t))||0}catch(e){return 0}}
 function lgSbSetCur(t,n){try{if(n>lgSbCur(t))localStorage.setItem(lgSbCurK(t),String(n))}catch(e){}}
-async function lgSbRpc(fn,body){if(!lgSbOn())return null;try{const r=await fetch(LG_SBU+fn,{method:'POST',headers:{apikey:LG_SBK,Authorization:'Bearer '+LG_SBK,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
- if(!r.ok){if(r.status==404||r.status==401||r.status==403||r.status>=500)lgSbOff=Date.now()+10*6e4;return null}window._lgSbLastOk=Date.now();return await r.json()}catch(e){return null}}
+async function lgSbRpc(fn,body){if(!lgSbOn())return null;let to=0;try{/* 10s limit: a fetch that never answers must not hold lgBusy forever and stop every later send and poll */const ac=typeof AbortController==='function'?new AbortController():null;if(ac)to=setTimeout(()=>ac.abort(),10000);const r=await fetch(LG_SBU+fn,{method:'POST',headers:{apikey:LG_SBK,Authorization:'Bearer '+LG_SBK,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal:ac?ac.signal:undefined});
+ if(!r.ok){if(r.status==404||r.status==401||r.status==403||r.status>=500)lgSbOff=Date.now()+10*6e4;return null}window._lgSbLastOk=Date.now();return await r.json()}catch(e){return null}finally{if(to)clearTimeout(to)}}
 {const _post=h2hPost,_poll=h2hPoll;
  h2hPost=async function(topic,o){if(!lgIsLgTopic(topic))return _post(topic,o);
   const [a,b]=await Promise.all([_post(topic,o),lgSbRpc('lk_relay_post',{p_topic:topic,p_body:o})]);return !!a||b!=null};
