@@ -128,7 +128,80 @@ with sync_playwright() as p:
         g['xRun']['day']==32 and g['xRun']['xday']==3, g['xRun'])
     ctx.close()
 
+    # ---- Fix a target: change a 5 to an X on targets 1 and 2 of a pre-change card ----
+    def pos(pg):
+        return pg.evaluate("""()=>{
+          const d=(S.ifaa&&S.ifaa.days||[]).find(x=>x.id==='if-old-mid')||(S.ifaa&&S.ifaa.days||[])[0];
+          const who=document.querySelector('#ifaawho');
+          return {at:d&&d.at, hold:d&&d.hold, sheet:!!(d&&d.sheet),
+            cur:(d&&d.a[0]&&d.a[0].ends[4])||[],
+            who:who?who.textContent.trim():'',
+            next:!!document.querySelector('#ifaanext')};
+        }""")
+    for W in (390, 1280):
+        ctx = b.new_context(viewport={'width':W,'height':844 if W<600 else 900}, is_mobile=W<600, has_touch=W<600,
+                            service_workers='block', locale='en-AU', timezone_id='Australia/Perth')
+        pg = open_app(ctx, with_old=True)
+        pg.evaluate("()=>{if(typeof ifaaView==='function')ifaaView('if-old-mid')}")
+        pg.wait_for_timeout(600)
+        before = pos(pg)
+        chk(f'{W} fix: mid-round starts on Nathe target 5 with two 5s still to finish',
+            before['who'].startswith('Nathe') and before['cur']==['5','5'] and before['at']==0 and before['hold'] is None, before)
+        fo=pg.locator('#ifaafixopen').first
+        chk(f'{W} fix: Fix a target button is on the card', fo.count()>0)
+        fo.scroll_into_view_if_needed(); fo.click(); pg.wait_for_timeout(300)
+        chk(f'{W} fix: Fix a target panel opens', pg.locator('#ifaafix').count()==1)
+        # Nathe should already be selected (current archer)
+        pg.locator('[data-ifaafxt="0"]').first.scroll_into_view_if_needed()
+        pg.locator('[data-ifaafxt="0"]').first.click(); pg.wait_for_timeout(200)
+        # Target 1 arrows: 5,5,4,3 — tap first 5, then X
+        pg.locator('[data-ifaafxa="0"]').first.click(); pg.wait_for_timeout(150)
+        pg.locator('[data-ifaafxk="X"]').first.click(); pg.wait_for_timeout(250)
+        s1=snap_card(pg); n1=next(x for x in s1 if x['nm']=='Nathe')
+        chk(f'{W} fix: target 1 first 5 is now X, total still 64, X count 1',
+            n1['ends'][0]==['X','5','4','3'] and n1['day']==64 and n1['xday']==1, n1)
+        pg.locator('[data-ifaafxt="1"]').first.click(); pg.wait_for_timeout(200)
+        # Target 2: 5,4,3,M — the only 5 is arrow 0
+        pg.locator('[data-ifaafxa="0"]').first.click(); pg.wait_for_timeout(150)
+        pg.locator('[data-ifaafxk="X"]').first.click(); pg.wait_for_timeout(250)
+        s2=snap_card(pg); n2=next(x for x in s2 if x['nm']=='Nathe'); l2=next(x for x in s2 if x['nm']=='Lesley')
+        chk(f'{W} fix: targets 1 and 2 each have 1 X, Nathe total still 64, X count 2',
+            n2['ends'][0]==['X','5','4','3'] and n2['ends'][1]==['X','4','3','M']
+            and n2['day']==64 and n2['xday']==2 and l2['day']==59 and l2['xday']==0, n2)
+        mid=pos(pg)
+        chk(f'{W} fix: current target and scorer were not reset',
+            mid['who'].startswith('Nathe') and mid['cur']==['5','5'] and mid['at']==0 and mid['hold'] is None, mid)
+        pg.screenshot(path=str(OUT/f'{W}-fix-targets.png'), full_page=True)
+        pg.locator('#ifaafixdone').click(); pg.wait_for_timeout(300)
+        chk(f'{W} fix: Done returns to scoring the current target',
+            pg.locator('#ifaafix').count()==0 and pg.locator('#ifaascore').count()==1)
+        after=pos(pg)
+        chk(f'{W} fix: still on Nathe, target 5 still has 5, 5 and no Next yet',
+            after['who'].startswith('Nathe') and after['cur']==['5','5'] and after['at']==0 and after['next'] is False, after)
+        # stay-until-Next still works
+        pg.locator('#ifaascore [data-ifaak="4"]').first.click(); pg.wait_for_timeout(80)
+        pg.locator('#ifaascore [data-ifaak="3"]').first.click(); pg.wait_for_timeout(200)
+        chk(f'{W} fix: after last arrow, stays on Nathe until Next',
+            pg.locator('#ifaanext').count()==1 and pos(pg)['who'].startswith('Nathe'))
+        nxt=pg.locator('#ifaanext').inner_text()
+        chk(f'{W} fix: Next is Lesley, not wrap', 'Lesley' in nxt and 'Score Sheet' not in nxt, nxt)
+        # opening Fix during the Next hold must not clear hold
+        pg.locator('#ifaafixopen').first.click(); pg.wait_for_timeout(250)
+        chk(f'{W} fix: opening Fix during Next hold keeps the hold',
+            pos(pg)['hold']==0 and pg.locator('#ifaafix').count()==1, pos(pg))
+        pg.locator('#ifaafixdone').click(); pg.wait_for_timeout(250)
+        chk(f'{W} fix: Done still shows Next for Lesley',
+            pg.locator('#ifaanext').count()==1 and 'Lesley' in pg.locator('#ifaanext').inner_text())
+        pg.locator('#ifaanext').click(); pg.wait_for_timeout(300)
+        chk(f'{W} fix: Next still goes to Lesley', pos(pg)['who'].startswith('Lesley'), pos(pg))
+        # totals still show 2X after the extra target (64+17=81, 2X)
+        s3=snap_card(pg); n3=next(x for x in s3 if x['nm']=='Nathe')
+        chk(f'{W} fix: after finishing target 5, X count is still 2 and those past Xs remain',
+            n3['xday']==2 and n3['ends'][0][0]=='X' and n3['ends'][1][0]=='X' and n3['day']==81, n3)
+        ctx.close()
+
     # ---- load a pre-change mid-round card, then 390 / 1280 real-click ----
+
     for W in (390, 1280):
         ctx = b.new_context(viewport={'width':W,'height':844 if W<600 else 900}, is_mobile=W<600, has_touch=W<600,
                             service_workers='block', locale='en-AU', timezone_id='Australia/Perth')

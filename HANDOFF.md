@@ -6,6 +6,17 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 
 
+## 5 Dec 2026, 12:19 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1389u: "My first 2 scores had 1 x each."
+- Done: Still preview only, do not merge. PR #112 now has **Fix a target**. Cache `v2026-12-05-1219-ifaax`.
+  - On the IFAA card, tap Fix a target (blue button), pick a finished target, tap the 5 that was an X, tap X, then Done.
+  - The day total stays the same; the X count goes up. Works on a card saved before this update.
+  - Does not move you off the target you are scoring now, and does not break stay-until-Next.
+- Tests: tools/ifaa_x_test.py 71/71 at 390 and 1280 (pre-change mid-round card: one 5 changed to X on targets 1 and 2, total still 64, X count 2, current target unchanged). tools/safety_smoke_test.py 16/16. tools/privacy_scan.py pass. Screenshots /workspace/st-ifaax/390-fix-targets.png and 1280-fix-targets.png.
+- Half-done: push and update the lab preview. Do not merge.
+- Decision: Nathe t1389u. Preview only until he says go 112.
+
 ## 5 Dec 2026, 12:10 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1387u (JAC-52): IFAA needs an X button. He is on Peel IFAA Day 1 now.
