@@ -30,7 +30,7 @@ function estimate(b,a){const M=peekMarks(b,a),R=real(M);if(R.length<MIN)return{e
  const f=fit(R.map(([,x,v])=>[x,v]));if(!f)return{err:'These marks could not be fitted. Check them for typing errors.'};
  const lo=Math.min(...R.map(r=>r[1])),hi=Math.max(...R.map(r=>r[1]));
  const dp=Math.min(2,Math.max(...R.map(([d])=>((String(M[d].v).split('.')[1]||'').length))));
- const out={},far=[];bowDists(b,M).forEach(d=>{const m=M[d];if(m&&String(m.v||'').trim())return;const x=metres(d);if(!isFinite(x)||x<lo||x>hi*FAR+1e-9)return;
+ const out={},far=[];bowDists(b,M,a).forEach(d=>{const m=(typeof markAt==='function'?markAt(M,d,markUnit(b,a)):M[d]);if(m&&String(m.v||'').trim())return;const x=metres(d);if(!isFinite(x)||x<lo||x>hi*FAR+1e-9)return;
   const v=f(x);if(!isFinite(v))return;out[d]=v.toFixed(dp);if(x>hi)far.push(d)});
  return{marks:out,n:R.length,far,hi:R.find(r=>r[1]==hi)[0],at:new Date().toLocaleDateString('en-CA')}}
 window.sightEstimate=estimate;

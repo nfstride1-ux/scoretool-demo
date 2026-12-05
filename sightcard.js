@@ -15,8 +15,12 @@ let st=null;
 function unitOf(M){let m=0,y=0;for(const d in M){const p=metres(d);if(p&&M[d]&&M[d].v)p.u=='m'?m++:y++}return y>m?'yd':'m'}
 /* rows for the card: [label, mark, est] in the chosen unit and range */
 function rows(b,a,o){const M=peekMarks(b,a),u=o.u,E=((((S.sightEst||{})[b.id])||{})[a.id]||{}).marks||{},out=[];
- const real={},est={};for(const d in M){const p=metres(d);if(p&&p.u==u&&String((M[d]||{}).v||'').trim())real[p.n]=String(M[d].v).trim()}
- if(o.est){for(const d in E){const p=metres(d);if(p&&p.u==u&&real[p.n]==null)est[p.n]=E[d]}
+ const real={},est={};
+ const take=(src,into,onlyEmpty)=>{for(const d in src){const p=metres(d);if(!p||!String((src[d]&&(src[d].v!=null)?src[d].v:src[d])||'').trim())continue;
+  /* Follow the set unit: a 19m row on a yards set is 19yd. Prefer a key that already matches u when both exist. */
+  const val=String((src[d]&&src[d].v!=null)?src[d].v:src[d]).trim();if(onlyEmpty&&into[p.n]!=null)continue;if(into[p.n]==null||p.u==u)into[p.n]=val}}
+ take(M,real,false);
+ if(o.est){take(E,est,true);
   /* gaps with no saved estimate: the same fit and limits as 'Estimate other marks' (shortest real mark to 1.5 x the longest) */
   const P=Object.keys(real).map(n=>[u=='m'?+n:n*0.9144,num(real[n])]).filter(r=>isFinite(r[1]));const f=window.sightFit&&P.length>=3?sightFit(P):null;
   if(f&&!o.only){const lo=Math.min(...P.map(r=>r[0])),hi=Math.max(...P.map(r=>r[0]));const dp=Math.min(2,Math.max(...Object.values(real).map(v=>(v.split('.')[1]||'').length)));
@@ -66,7 +70,7 @@ function build(b,a,o){const J=window.jspdf;const doc=new J.jsPDF({unit:'mm',form
  doc.setProperties({title:'Sight card '+nm+set});
  for(const y of YS){marksCard(doc,X0,y,R,T1);crop(doc,X0,y)}foot(doc);doc.addPage();
  for(const y of YS){setCard(doc,X0,y,ST,up);crop(doc,X0,y)}foot(doc);return{doc,n:R.length,name:('sight-card-'+nm+set).replace(/[^\w-]+/g,'-').replace(/-+/g,'-')+'.pdf'}}
-window.sightCardLogo=logo;window.sightCardPDF=(o)=>{const b=curBow(),a=curSet();return build(b,a,o)};
+window.sightCardLogo=logo;window.sightCardRows=(o)=>{const b=curBow(),a=curSet();return rows(b,a,o)};window.sightCardPDF=(o)=>{const b=curBow(),a=curSet();return build(b,a,o)};
 function logo(){return LOGO?Promise.resolve():fetch('vendor/ac-icon.png').then(r=>r.ok?r.blob():Promise.reject()).then(b=>new Promise(ok=>{const f=new FileReader();f.onload=()=>{LOGO=f.result;ok()};f.readAsDataURL(b)})).catch(()=>{})}
 function lib(){return window.jspdf?logo():logo().then(()=>new Promise((ok,no)=>{const s=document.createElement('script');s.src='vendor/jspdf.umd.min.js';s.onload=ok;s.onerror=()=>no(new Error('PDF maker not loaded'));document.head.appendChild(s)}))}
 function close(){const d=document.getElementById('scardov');if(d)d.remove();removeEventListener('keydown',onKey);if(st&&st.url)URL.revokeObjectURL(st.url);st=null}
