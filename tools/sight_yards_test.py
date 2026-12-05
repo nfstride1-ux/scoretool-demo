@@ -183,13 +183,15 @@ with sync_playwright() as p:
         chk(f'{W} casual and session scores untouched',
             any(c.get('id')=='c-old' and c.get('total')==650 for c in (S2.get('casual') or []))
             and any(c.get('id')=='s-old' and c.get('score')==642 for c in (S2.get('sessions') or [])))
-        # switch the imported set back to metres in the editor: numbers stay, keys stay yd (no silent convert)
-        keys_before = list((bt.get('setMarks') or {}).get('as-x') or {})
+        # switch the imported set back to metres: every label becomes m, numbers stay, no 20yd left
         pg.click('#smunitm'); pg.wait_for_timeout(400)
         S3=nathe(pg)
         marks3=(( [x for x in S3['bows'] if x['id']=='bt'][0].get('setMarks') or {}).get('as-x') or {})
-        chk(f'{W} editor unit switch does not convert or retag saved mark numbers',
-            marks3.get('20yd',{}).get('v')=='28.10' and '20m' not in marks3, marks3)
+        chk(f'{W} editor unit switch retags every key to m and keeps the same numbers',
+            marks3.get('20m',{}).get('v')=='28.10' and '20yd' not in marks3
+            and all(k.endswith('m') for k in marks3) and '28.10' in [x.get('v') for x in marks3.values()], marks3)
+        labs=pg.evaluate("()=>[...document.querySelectorAll('#gearcard .smk[data-k=v]')].map(i=>i.dataset.d)")
+        chk(f'{W} after switch to Metres, every visible row is m', labs and all(x.endswith('m') for x in labs) and '20m' in labs and '20yd' not in labs, labs)
         pg.screenshot(path=str(OUT/f'{W}-editor-yards.png'), full_page=True)
         ctx.close()
 

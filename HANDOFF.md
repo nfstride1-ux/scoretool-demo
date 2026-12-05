@@ -6,6 +6,21 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 
 
+
+## 5 Dec 2026, 13:09 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1391u (JAC-53): the Distances in Yards toggle only added a couple of yard rows and left the rest in metres.
+- Done: Preview only, do not merge. Cache `v2026-12-05-1309-allyards`. Branch `sight-yd-all`.
+  - Tapping Yards or Metres relabels every distance on that set. 19m 31.45 becomes 19yd 31.45. Mark numbers are not converted.
+  - A 20m row and an empty 20yd row are merged; the value is kept. If both have values, both are kept (the other is stored, not dropped).
+  - A set already saved as Yards with metre keys (Nathe's live set after PR #110) is relabelled when Sight marks is opened.
+  - Help line and Help text say every distance switches. Sight card print and the scoring-screen sight hint follow the set unit.
+  - Tools calculators do not list this set's distances; the unit converter is unchanged.
+  - Existing metre sets with no unit choice stay metres. Other bows and saved scores are not touched.
+- Tests: tools/sight_allyards_test.py 41/41 at 390 and 1280 (pre-change set: toggle both ways, edit 22yd, reload, print card). tools/sight_yards_test.py 46/46. tools/safety_smoke_test.py 16/16. tools/privacy_scan.py pass. Screenshots /workspace/st-allyards/390-his-yards.png, 390-toggled-metres.png, 390-print-yards.png and the same at 1280.
+- Half-done: push and open a PR with a lab preview. Do not merge.
+- Decision: Nathe t1391u. Preview only until he says go.
+
 ## 5 Dec 2026, 12:19 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1389u: "My first 2 scores had 1 x each."
