@@ -115,15 +115,8 @@ function lgTplSheet(lg,w,ids,keepY){
   const I=lgInfo(lg,w),NE=I.ends,done=ids.every(id=>lgDoneE(lgEnt(lg,id,w))),half=halfOf(lg);
   const shotAny=ids.some(id=>nEnds(lgEnt(lg,id,w))||(((lgEnt(lg,id,w)||{}).e||[]).some(z=>z&&z.length)));
   const one=(id)=>{const x=lgEnt(lg,id,w)||{e:[]},ends=(x.e||[]).filter(z=>z&&z.length);
-    const es=i=>lgTot([ends[i]],x);
-    const rows=ends.map((z,i)=>{const start=typeof halfRunStart==='function'?halfRunStart(i,half):0;let run=0;for(let k=start;k<=i;k++)run+=es(k);
-      return`<tr><td>${i+1}</td><td>${z.map((a,j)=>`<span class="adb ${col(a)}" role="button" tabindex="0" data-lgtfix="${E(id)},${i},${j}" aria-label="fix end ${i+1} arrow ${E(a)}">${E(a)}</span>`).join('')}</td><td>${es(i)}</td><td>${run}</td></tr>`}).join('');
-    let halves='';
-    if(half&&ends.length){const subs=[];for(let h=0;h<Math.ceil((NE||ends.length)/half);h++){const seg=ends.slice(h*half,(h+1)*half);if(!seg.length)break;subs.push(seg.reduce((t,_,k)=>t+es(h*half+k),0))}
-      if(subs.length>1||(subs.length===1&&ends.length>=half))halves=`<div class="ad-sum small">${subs.map((v,i)=>`Round ${i+1} score: <b>${v}</b>`).join(' &nbsp; ')}${subs.length>1?` &nbsp; Total: <b>${lgTot(ends,x)}</b>`:''}</div>`}
-    return`<div class="ad-sheet" data-lgsid="${E(id)}"><div class="ad-name">${E(lgName(id))}${id==h2hMe()?' (you)':''}</div><div class="ad-band">${E(I.title)} · ${E(I.face)} · ${E(I.dist)}</div>
-      <table class="ad-tab"><thead><tr><th>#</th><th>Scores</th><th>End</th><th>Prog</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No ends yet.</td></tr>'}</tbody></table>
-      ${halves}<div class="ad-sum"><b class="big">${lgTot(ends,x)}</b><span class="small muted"> · ${lgXs(ends)} X · ${nEnds(x)}/${NE} ends</span></div></div>`};
+    return stOneSheet({sidAttr:'data-lgsid',id,name:lgName(id),you:id==h2hMe(),band:`${E(I.title)} · ${E(I.face)} · ${E(I.dist)}`,ends,esOf:i=>lgTot([ends[i]],x),fixAttr:'data-lgtfix',colFn:col,half,NE,empty:'No ends yet.',
+      sum:`<b class="big">${lgTot(ends,x)}</b><span class="small muted"> · ${lgXs(ends)} X · ${nEnds(x)}/${NE} ends</span>`})};
   const maxN=Math.max(1,...ids.map(id=>nEnds(lgEnt(lg,id,w))||1));
   app.innerHTML=`<div class="ad" id="lgtsheet"><div class="ad-title">Score Sheet</div>
     ${done?'':`<button type="button" class="ad-go" id="lgtadd" style="position:sticky;top:0;z-index:5;width:100%">Add Scores</button>`}
@@ -167,7 +160,6 @@ function lgTplEntry(lg,w,ids,keepY){
   const endTot=lgTot([cur],e);
   const before=Eends.filter((z,k)=>z&&z.length===3&&k>=start&&k<ei);
   const prog=lgTot(before,e)+endTot;
-  const chips=Array.from({length:3},(_,j)=>cur[j]!=null?`<span class="adb ${col(cur[j])}" role="button" tabindex="0" data-lgtfix2="${ei},${j}" aria-label="fix arrow ${E(cur[j])}"${fx&&fx.j===j?' style="outline:3px solid #3b82f6;outline-offset:2px"':''}>${E(cur[j])}</span>`:'<span class="adb adb-empty"></span>').join('');
   const lock=lgLockedBy(lg,w,id);
   const hint=lock?`Being scored on ${E(lgName(lock))}'s phone.`
     :fx?'Tap a score to fix this arrow.'
@@ -175,21 +167,12 @@ function lgTplEntry(lg,w,ids,keepY){
     :endDone?(done?(I.done||'Finished')+'.':'End complete. Tap Next when you are ready.')
     :'Tap a score.';
   const keysOn=!(lock||(endDone&&!fx&&!(rng&&!(hd&&hd.id===id&&cur.length===3))));
-  app.innerHTML=`<div class="ad" id="lgtentry">
-    <div class="ad-title">Score End</div>
-    <div class="ad-head"><div class="ad-left">
-      <div class="ad-box ad-line"><b>${E(lgName(id))}</b>${id==h2hMe()?' (you)':''}</div>
-      <div class="ad-box ad-line"><b id="lgtendno">${done&&!fx&&!rng?(I.done||'Finished'):`End ${Math.min(NE,ei+1)} of ${NE}`}</b> · <span>${E(I.title)}</span>${I.dist?' · '+E(I.dist):''}</div>
-    </div>
-    <div class="ad-right"><div class="ad-num"><span>End</span><b id="lgtendtot">${endTot}</b></div><div class="ad-num"><span>Prog</span><b id="lgtprog">${prog}</b></div></div></div>
-    <div class="ad-chips" aria-label="Arrows this end">${chips}
-      <button class="ad-small" id="lgundo" ${(!Eends.some(x=>x&&x.length)||lock||fx)?'disabled':''}>↶ Undo</button>
-      ${fx?`<button class="ad-small" id="lgtfixdone">Done</button>`:''}
-    </div>
-    <p class="small muted" id="lgtendmsg" style="margin:2px 12px">${hint}</p>
-    ${keysOn?`<div class="ad-pad lc-pad" style="--cols:${keys.length>8?6:keys.length}">${keys.map(k=>`<button type="button" class="${col(k)}" data-lgk="${k}" aria-label="score ${k}">${k}</button>`).join('')}</div>`:''}
-    <div class="ad-foot"><button class="ad-back" id="lgtback">‹ Back</button><button class="ad-go" id="lgnextarcher" ${endDone&&!lock&&!fx?'':'disabled'}>Next ›</button></div>
-  </div>`;
+  app.innerHTML=stEndScreen({id:'lgtentry',name:lgName(id),you:id==h2hMe(),
+    line2:`<b id="lgtendno">${done&&!fx&&!rng?(I.done||'Finished'):`End ${Math.min(NE,ei+1)} of ${NE}`}</b> · <span>${E(I.title)}</span>${I.dist?' · '+E(I.dist):''}`,
+    endTot,prog,endId:'lgtendtot',progId:'lgtprog',chips:stEndChips({ape:3,cur,colFn:col,chipAttr:j=>`data-lgtfix2="${ei},${j}"`,fxJ:fx?fx.j:null}),
+    undoId:'lgundo',undoOff:!Eends.some(x=>x&&x.length)||lock||fx,extra:fx?`<button class="ad-small" id="lgtfixdone">Done</button>`:'',
+    hintId:'lgtendmsg',hint,pad:keysOn?stKeys({keys,attr:'data-lgk',colFn:col,cols:keys.length>8?6:keys.length}):'',
+    backId:'lgtback',nextId:'lgnextarcher',nextOff:!(endDone&&!lock&&!fx)});
   const toSheet=()=>{window._csFx=null;window._lgHold=null;window._lgFixRange=null;window._lgFixRet=null;window._lgScoreMode='sheet';lgView(lg.code)};
   document.getElementById('lgtback').onclick=toSheet;
   const nxt=document.getElementById('lgnextarcher');

@@ -1308,7 +1308,7 @@
     el.innerHTML=`<div class="lkf" id="lkreglist">
       <h1>Registered archers</h1>
       <p>${esc(lg?lg.name:LK_NAME)} · Night ${w}</p>
-      <div class="lk-list"><table><thead><tr><th>Target</th><th>Archer</th><th>Round</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="lk-list"><!--st-ok: target list, not a score table--><table><thead><tr><th>Target</th><th>Archer</th><th>Round</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${bar(btn('lkreglback','Back','grey'),btn('lkaddarch','Add Archer','green'))}
     </div>`;
     $id('lkreglback').onclick=()=> (typeof lkAuthed==='function'&&lg&&lkAuthed(lg)?selectArchers():home());
@@ -1378,27 +1378,9 @@
     const tot=typeof lgTot==='function'?lgTot(ends,e):arrowsAll.reduce((t,a)=>t+(a==='X'?11:a==='M'?0:(+a||0)),0);
     const shot=arrowsAll.length,early=ends.length<(info.ends||20),fullMax=660,per=11;
     const stats=typeof hiStats==='function'?hiStats(arrowsAll,s):'';
-    const rows=ends.map((end,i)=>{
-      const es=esOf(i);
-      const start=typeof halfRunStart==='function'?halfRunStart(i,half):0;
-      let run=0;for(let k=start;k<=i;k++)run+=esOf(k);
-      return `<tr><td>${i+1}</td><td>${end.map((a,j)=>`<span class="adb ${typeof col==='function'?col(a):''}" role="button" tabindex="0" data-lkfix="${esc(id)},${i},${j}" aria-label="fix end ${i+1} arrow ${a}">${esc(a)}</span>`).join('')}</td><td>${es}</td><td>${run}</td></tr>`;
-    }).join('');
-    let halvesHtml='';
-    if(half&&ends.length){
-      const nHalves=Math.ceil((info.ends||ends.length)/half);
-      const subs=[];
-      for(let h=0;h<nHalves;h++){
-        const segEnds=ends.slice(h*half,(h+1)*half);
-        if(!segEnds.length)break;
-        subs.push(segEnds.reduce((t,_,k)=>t+esOf(h*half+k),0));
-      }
-      if(subs.length>1||(subs.length===1&&ends.length>=half))halvesHtml=`<div class="ad-sum small">${subs.map((v,i)=>`Round ${i+1} score: <b>${v}</b>`).join(' &nbsp; ')}${subs.length>1?` &nbsp; Total: <b>${subs.reduce((a,b)=>a+b,0)}</b>`:''}</div>`;
-    }
-    return `<div class="ad-sheet" data-lksid="${esc(id)}"><div class="ad-name">${esc((typeof lgName==='function'&&lgName(id))||id)}</div><div class="ad-band">${esc(info.title||'Lancaster 660')}</div>
-      <table class="ad-tab"><thead><tr><th>#</th><th>Scores<div style="font-weight:400">${esc(faceSub(s,info))}</div></th><th>End</th><th>Prog</th></tr></thead><tbody>${rows}</tbody></table>
-      ${halvesHtml}
-      <div class="ad-sum">${stats}&nbsp; <b class="big">${tot}</b><span class="small muted">&nbsp;/ ${early?shot*per+' <span class="small">('+shot+' arrows shot)</span>':fullMax}</span></div></div>`;
+    return stOneSheet({sidAttr:'data-lksid',id,name:(typeof lgName==='function'&&lgName(id))||id,band:esc(info.title||'Lancaster 660'),
+      head:`<div style="font-weight:400">${esc(faceSub(s,info))}</div>`,ends,esOf,fixAttr:'data-lkfix',colFn:a=>typeof col==='function'?col(a):'',half,NE:info.ends||ends.length,empty:'No ends yet.',
+      sum:`${stats}&nbsp; <b class="big">${tot}</b><span class="small muted">&nbsp;/ ${early?shot*per+' <span class="small">('+shot+' arrows shot)</span>':fullMax}</span>`});
   }
   function finishLater(){
     window._lkScoreMode=null;window._csFx=null;window._lgHold=null;
@@ -1509,26 +1491,17 @@
     const el=appEl();if(!el)return;
     rSave(lg,w,ids);
     const ape=3;
-    const chips=Array.from({length:ape},(_,j)=>cur[j]!=null?`<span class="adb ${typeof col==='function'?col(cur[j]):''}" role="button" tabindex="0" data-lkfix="${esc(id)},${ei},${j}" aria-label="fix arrow ${esc(cur[j])}"${fx&&fx.i===ei&&fx.j===j?' style="outline:3px solid #3b82f6;outline-offset:2px"':''}>${esc(cur[j])}</span>`:'<span class="adb adb-empty"></span>').join('');
     const hint=lock?`Being scored on ${esc((typeof lgName==='function'&&lgName(lock))||lock)}'s phone.`
       :fx?'Tap a score to fix this arrow.'
       :endDone?(done?(info.done||'Finished')+'.':'End complete. Tap an arrow to fix it, or press Next.')
       :'Tap a score.';
-    el.innerHTML=`<div class="ad" id="lgentry">
-      <div class="ad-title"><button type="button" class="labfl" id="labfl" title="Every arrow is already saved. Carry on later from Select Archers.">Finish later</button>Score End</div>
-      <div class="ad-head"><div class="ad-left">
-        <div class="ad-box ad-line" title="${esc((typeof lgName==='function'&&lgName(id))||id)}"><b>${esc((typeof lgName==='function'&&lgName(id))||id)}</b></div>
-        <div class="ad-box ad-line"><b id="endno">${done?(info.done||'Finished'):`End ${Math.min(NE,ei+1)} of ${NE}`}</b> · <span id="roundname">${esc(info.title||'Lancaster 660')}</span>${info.dist?` · <b id="enddist">${esc(info.dist)}</b>`:''} · <span id="facesize">${esc(info.face||'triangular 40 cm 3-spot')}</span></div>
-      </div>
-      <div class="ad-right"><div class="ad-num"><span>End</span><b>${endTot}</b></div><div class="ad-num"><span>Prog</span><b>${prog}</b></div></div></div>
-      <div class="ad-chips" aria-label="Arrows this end">${chips}
-        <button class="ad-small" id="lgundo" ${(!E.some(x=>x&&x.length)||lock||fx)?'disabled':''}>↶ Undo</button>
-        ${fx?`<button class="ad-small" id="delarrow">✕ Delete arrow</button><button class="ad-small" id="fixcancel">Done</button>`:''}
-      </div>
-      <p class="small muted" id="lkendmsg" style="margin:2px 12px">${hint}</p>
-      ${lock||(done&&!fx)?'':`<div class="ad-pad lc-pad" style="--cols:${keys.length}">${keys.map(k=>`<button type="button" class="${typeof col==='function'?col(k):''}" data-lgk="${k}" aria-label="score ${k}" ${endDone&&!fx?'disabled':''}>${k}</button>`).join('')}</div>`}
-      <div class="ad-foot"><button class="ad-back" id="eback">‹ Back</button><button class="ad-go" id="enext" ${endDone&&!fx?'':'disabled'}>Next ›</button></div>
-    </div>`;
+    el.innerHTML=stEndScreen({id:'lgentry',titlePre:'<button type="button" class="labfl" id="labfl" title="Every arrow is already saved. Carry on later from Select Archers.">Finish later</button>',
+      name:(typeof lgName==='function'&&lgName(id))||id,nameTitle:(typeof lgName==='function'&&lgName(id))||id,
+      line2:`<b id="endno">${done?(info.done||'Finished'):`End ${Math.min(NE,ei+1)} of ${NE}`}</b> · <span id="roundname">${esc(info.title||'Lancaster 660')}</span>${info.dist?` · <b id="enddist">${esc(info.dist)}</b>`:''} · <span id="facesize">${esc(info.face||'triangular 40 cm 3-spot')}</span>`,
+      endTot,prog,chips:stEndChips({ape,cur,colFn:a=>typeof col==='function'?col(a):'',chipAttr:j=>`data-lkfix="${esc(id)},${ei},${j}"`,fxJ:fx&&fx.i===ei?fx.j:null}),
+      undoId:'lgundo',undoOff:!E.some(x=>x&&x.length)||lock||fx,extra:fx?`<button class="ad-small" id="delarrow">✕ Delete arrow</button><button class="ad-small" id="fixcancel">Done</button>`:'',
+      hintId:'lkendmsg',hint,pad:(lock||(done&&!fx))?'':stKeys({keys,attr:'data-lgk',colFn:k=>typeof col==='function'?col(k):'',cols:keys.length,off:endDone&&!fx}),
+      backId:'eback',nextId:'enext',nextOff:!(endDone&&!fx)});
     $id('labfl').onclick=()=>finishLater();
     $id('eback').onclick=()=>{window._csFx=null;window._lgHold=null;window._lkFixRet=null;window._lkScoreMode='sheet';groupSheet()};
     if($id('enext'))$id('enext').onclick=()=>goNext(lg,w,ids,id);
@@ -1749,6 +1722,15 @@
   /* Expose for tests and relay refresh */
   window.lkFlowHome=home;
   window.lkFlowEnter=enterFromApp;
+  /* Read-only look at the resume record for the shared "Resume scoring" card (resume.js). Does not sign anyone in or create a league. */
+  window.lkFlowResumeInfo=function(){
+    try{
+      const r=rGet();if(!r||typeof lgGet!=='function')return null;
+      const lg=lgGet(r.code);if(!lg||allDone(lg,+r.w,r.ids.map(String)))return null;
+      const nm=typeof lgName==='function'?lgName(r.act||r.ids[0]):'';
+      return {t:+r.t||0,label:(lg.name||'League')+' · Night '+r.w,pos:(nm?nm+' · ':'')+(r.mode==='sheet'?'Score Sheet':'target '+((+r.target||0)+1))};
+    }catch(e){return null}
+  };
   window.lkFlowResume=resumeScoring;
   window.lkFlowList=list;
   /* A relay update (a new PIN, a new registration) redraws whichever login screen is open, not

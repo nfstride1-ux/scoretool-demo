@@ -127,7 +127,7 @@ function abaScore(R){const A=st(),i=targetIdx(),fin=i>=R.ends||cur.finished,W=fi
  <div class="zbar" style="justify-content:flex-start;margin:8px 0"><button class="zb${window._abaView=='score'?' on':''}" data-abv="score">Score</button><button class="zb${window._abaView=='sheet'?' on':''}" data-abv="sheet">Score sheet</button><button class="zb" id="abaexit" style="margin-left:auto">${fin?'✓ Close':'✕ Exit round'}</button></div>`;
  const pad=fin?`<p><b>Round complete: ${tot}</b> · avg ${S3.avg!=null?S3.avg.toFixed(1):'–'} per target · first-arrow hits ${S3.firstN}/${S3.n} · kills (A) ${S3.kill}</p><button class="btn full" id="abadone">Done</button>`:`
  <p style="margin:4px 0" id="abaarrow"><b>Arrow ${k}</b>${n>1?(k==1?'':` · arrow ${k-1} missed`):''}</p>
- <div class="aba-pad" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${ZN.map(z=>`<button class="aba-z" data-z="${z}" style="min-height:64px;font-size:22px;font-weight:800;border-radius:12px;border:0;background:${z=='A'?'#ffd84d':z=='B'?'#3b82f6':'#334155'};color:${z=='A'?'#111':'#fff'}">${abaPts(n,k,z)}<div style="font-size:11px;font-weight:700">${ZL[z]} ${z}</div></button>`).join('')}<button class="aba-z" data-z="M" style="min-height:64px;font-size:18px;font-weight:800;border-radius:12px;border:0;background:#64748b;color:#fff">Miss<div style="font-size:11px;font-weight:700">${k<n?'arrow '+(k+1):'0 · next'}</div></button></div>
+ ${stPad({cols:4,h:64,keys:[...ZN.map(z=>({attr:`data-z="${z}"`,html:`${abaPts(n,k,z)}<div style="font-size:11px;font-weight:700">${ZL[z]} ${z}</div>`,bg:z=='A'?'#ffd84d':z=='B'?'#3b82f6':'#334155',fg:z=='A'?'#111':'#fff',type:false})),{attr:'data-z="M"',html:`Miss<div style="font-size:11px;font-weight:700">${k<n?'arrow '+(k+1):'0 · next'}</div>`,bg:'#64748b',fg:'#fff',fs:18,type:false}]})}
  ${last}`;
  const head=`<details style="margin-top:8px"><summary class="small">Sheet details (name, ABA #, grade, division, target)</summary>${[['name','Name',S.profile||''],['no','ABA #',''],['grade','Grade',''],['div','Division',''],['target','Target','']].map(([k2,l,ph])=>`<label class="small" for="abh-${k2}">${l}</label><input id="abh-${k2}" data-abh="${k2}" value="${escA(hd[k2]||'')}" placeholder="${escA(ph)}">`).join('')}</details>`;
  /* no distance input: ABA 3D distances are unmarked and Nathe doesn't want them estimated. Old sessions may still carry a .d value; it is ignored. */
@@ -142,7 +142,9 @@ function abaScore(R){const A=st(),i=targetIdx(),fin=i>=R.ends||cur.finished,W=fi
  const x=$('#abaexit');if(x)x.onclick=()=>{if(cur.finished){cur=null;sv='sheet';window._abaView='score';save();score()}else leaveScoring()};
  const shb=$('#shsheet');if(shb)shb.onclick=()=>shareSheet(cur);
  const shl=$('#shlink');if(shl)shl.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(shareLink(cur));shl.textContent='Copied ✓'};
- const d=$('#abadone');if(d)d.onclick=()=>{cur=null;sv='sheet';window._abaView='score';score()}}
+ const d=$('#abadone');if(d)d.onclick=()=>{cur=null;sv='sheet';window._abaView='score';score()};
+ /* remembers this target for "Resume scoring" (resume.js) */
+ if(window.stRs)stRs.noteCur()}
 window.abaScore=abaScore;
 /* Event card: tie this score to an Archery Calendar event on its date (list from archerycalendars.com).
    ABA scorecards (Just me and casual) list only ABA events: the same tag the calendar uses

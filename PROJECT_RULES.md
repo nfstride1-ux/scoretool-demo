@@ -31,6 +31,8 @@ These already work. A change that breaks one of them is not finished.
 - **Scorecards (Nathe t1302u, 2 Dec 2026):** on every scorecard, entering the last arrow of an end stays on that archer until they tap Next. After the last archer of the end, Next goes back to the Score Sheet. Do not auto-advance to the next archer. Casual and Lingkana already work this way; new league templates must match them.
 - **League scores (Nathe t1303u):** a league Score Sheet has Back, Finished and Add Scores, the same as a normal Score Sheet, but never a Delete score option. A league score is corrected by fixing an end (tap an arrow) or by entering or re-entering several pulled ends (Fix ends). The whole night's score is not deleted.
 
+- **One set of scoring screens (Nathe t1394u, 5 Dec 2026):** every round type (IFAA, ABA and the Peel group card, WA, casual, leagues including Lingkana, test pages) draws its Score Sheet, Score End screen, key pad, archer chips and totals table from `shared.js` (`stTot`, `stSheetTable`, `stOneSheet`, `stEndScreen`, `stEndChips`, `stKeys`, `stChips`, `stHead`, `stNext`, `stPad`). A new round type passes config (targets or ends, units or days, an X column, its keys) and never gets its own layout. A fix to the shared code fixes every round. The totals table keeps each name on one line and shows X in its own column only when the round has X's. `tools/shared_layout_test.py` (run by `safety-smoke`) fails if a round file builds its own table, sheet, end screen or pad.
+- **Resume where you left off (Nathe t1392u, 5 Dec 2026):** leaving a scorecard (Score Sheet, Fix a target, another tab, app closed) and coming back opens the same archer, target or end, and arrow. One module does it for every round: `resume.js` (position kept in `S._rs`, phone-only, never synced; a card saved before this resumes from its own scores). Never reset to target 1 or archer 1.
 - Stripe tiers stay off until Nathe says to turn them on.
 - Keep pull requests small. Checks stay green.
 - **Dropdowns (Nathe t1385u, 5 Dec 2026):** every dropdown, `<details>` and accordion starts closed, including rules, help guides, league rules, settings sections and tool panels. Only a tap by the user, or a deep link to that one section, opens one. A section the user opened may stay open across a re-render. Any line that sets `open` needs an `allow-open:` comment. `tools/dropdowns_closed_check.py` runs in safety-smoke and enforces this.
@@ -40,6 +42,8 @@ These already work. A change that breaks one of them is not finished.
 
 | File | What it is |
 |---|---|
+| `shared.js` | The one Score Sheet, Score End screen, key pad, chips and totals table every round type uses |
+| `resume.js` | Resume where you left off, for every scorecard |
 | `app.js` | Phone shell, Just me scoring, and the round maths (X value, end total, round total) |
 | `casual.js` | A one-off casual shoot with friends. It is not a league |
 | `league.js` | League weeks, groups, and the scoring card |
