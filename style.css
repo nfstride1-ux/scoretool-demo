@@ -210,8 +210,16 @@ body.cb .up{color:#5ab0ff}body.cb .dn{color:#ff9f1a}body.cb .ad-go{background:#2
 .pg-tab{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .pg-tab th,.pg-tab td{padding:5px 3px;text-align:right;border-bottom:1px solid var(--line)}
 .pg-tab th:first-child,.pg-tab td:first-child{text-align:left;overflow-wrap:anywhere}
-.ifaa-tot th,.ifaa-tot td{white-space:nowrap}
-.ifaa-tot th:first-child,.ifaa-tot td:first-child{white-space:normal}
+/* The one totals table for every round (shared.js stTot): name on one line, numbers right-aligned, X in its own column */
+.st-tot-wrap{overflow-x:auto}
+.st-tot{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.st-tot th,.st-tot td{padding:6px 5px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+.st-tot th{vertical-align:bottom;font-size:12px}
+.st-tot th small{display:block;font-weight:400;opacity:.7;font-size:10px}
+.st-tot .st-nm{text-align:left;width:40%;min-width:84px;max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-tot tr.lead td:first-child{font-weight:800;box-shadow:inset 3px 0 0 #ffd84d;padding-left:7px}
+@media(max-width:480px){.st-tot th,.st-tot td{padding:6px 3px}.st-tot{font-size:12px}.st-tot .st-nm{min-width:64px}}
+.st-tot .pg-sh{padding:4px 8px;min-height:0;font-size:12px}
 .pg-tab tr.lead td:first-child{font-weight:800;box-shadow:inset 3px 0 0 #ffd84d;padding-left:7px}
 .pg-tab .pg-sh{padding:4px 8px;min-height:0;font-size:12px}
 .pg-chip .small{opacity:.85}

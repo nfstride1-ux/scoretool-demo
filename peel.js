@@ -207,6 +207,7 @@ function pgView(id){const E=pgEv();if(!E.days.length)return pgSetup();const d=pg
  <button class="btn${pgSavedCur(d)?' ghost':''} full" id="pgsave" style="margin-top:8px;min-height:52px;font-size:17px">${pgSavedCur(d)?'Saved. Tap to save again':'Save Day '+pgDayNo(d)}</button></div>`:''}
  ${sheet}
  <div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start">${E.days.length<pgND()?'<button class="btn" id="pgnew">Start Day '+(E.days.length+1)+'</button>':''}<button class="btn${E.days.length<pgND()?' ghost':''}" id="pgcomp">Competition complete</button><button class="btn ghost" id="pgdel">Delete Day ${pgDayNo(d)}</button></div><p class="small muted" style="margin:8px 0 0" id="pgcnote">${pgND()>1?'This is a 2-day event. Tap Competition complete after Day 1 or after Day 2: it merges the days into a results record and offers Share. Your saved days are not changed.':'This is a 1-day event. Tap Competition complete when the day is done: it makes a results record and offers Share. Your saved day is not changed.'}</p></div></div>`;
+ if(window.stBack)stBack.note('pg',d.id);
  const rr=()=>pgView(d.id);
  app.querySelectorAll('[data-pga]').forEach(b=>b.onclick=()=>{d.at=+b.dataset.pga;delete d.hold;save();rr();pgAlign()});
  const nb=$('#pgnext');if(nb)nb.onclick=()=>{delete d.hold;save();rr();pgAlign()};
