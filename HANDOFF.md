@@ -6,6 +6,25 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 
 
+## 5 Dec 2026, 12:10 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1387u (JAC-52): IFAA needs an X button. He is on Peel IFAA Day 1 now.
+- Done: Preview only, do not merge. Cache `v2026-12-05-1210-ifaax`. Branch `ifaa-x`.
+  - X button before 5 on Field, Hunter (and their 14-target units), Expert Field, International, Flint Indoor and IFAA Indoor.
+  - Animal and 3-D have no X (no X-ring in Art. V C / E / F).
+  - X is stored as the string "X" in the ends array. Old arrows saved as "5" stay 5 and are not counted as X. Totals stay the same. No migration of saved data.
+  - X scores 5. The X count is shown on the archer chips, day total, score sheet, totals table, saved line and 2-day event table. Day 1 and Day 2 X counts add together.
+  - When two scores are tied, the higher X count ranks first.
+  - Stay-until-Next and Undo work with X. X button is royal blue (#2563eb), no purple.
+- Rule cited in ifaa.js: IFAA Book of Rules 2021-2022 (Rev 04 April 2021), Art. V H 3 (Expert Field) and Art. V J 2 a (Indoor): the X in the centre of the 5-spot is for tie-breakers only and still scores 5. Art. V A 3 / V B 3: Field and Hunter spot scores 5; the printed X in that spot is recorded the same way. Art. IV I 1 f: a shoot-off follows as the tournament rules require.
+- Tests:
+  - tools/ifaa_x_test.py 43/43 at 390 and 1280, including a mid-round card saved in the pre-X format (Nathe 64 and Lesley 59, old 5s unchanged), enter X/5/4/3/M, Undo an X, Next, reload, and Day 2 X adding up.
+  - tools/safety_smoke_test.py 16/16.
+  - tools/privacy_scan.py pass.
+- Screenshots: /workspace/st-ifaax/
+- Half-done: open the PR and lab preview. Do not merge; Nathe has in-progress Day 1 scores.
+- Decision: Nathe t1387u asked for the X option. Preview only until he says go.
+
 ## 5 Dec 2026, 08:36 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1385u: all dropdowns start closed (JAC-51).
