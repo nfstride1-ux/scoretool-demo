@@ -21,7 +21,8 @@ function fit(P){if(P.length<MIN)return null;const B4=[x=>1,x=>x,x=>x*x,x=>1/x],B
  let B=B3,c=null;if(P.length>=4){c=run(B4);if(c&&c[2]>=0)B=B4;else c=null}if(!c)c=run(B3);if(!c||c.some(x=>!isFinite(x)))return null;
  return d=>B.reduce((s,f,i)=>s+c[i]*f(d/30),0)}
 window.sightFit=fit;
-const real=M=>Object.entries(M||{}).map(([d,m])=>[d,metres(d),num(m&&m.v)]).filter(([,x,v])=>isFinite(x)&&isFinite(v));
+const used=m=>typeof markVal==='function'?markVal(m):String((m&&(m.act||m.v))||'').trim();
+const real=M=>Object.entries(M||{}).map(([d,m])=>[d,metres(d),num(used(m))]).filter(([,x,v])=>isFinite(x)&&isFinite(v));
 const store=(b,a,make)=>{if(make){S.sightEst=S.sightEst||{};const B=S.sightEst[b.id]=S.sightEst[b.id]||{};return B}return((S.sightEst||{})[b.id])};
 const estOf=(b,a)=>{const B=store(b,a);return B&&B[a.id]||null};
 function clearEst(b,a){const B=store(b,a);if(!B||!B[a.id])return;delete B[a.id];if(!Object.keys(B).length)delete S.sightEst[b.id];if(!Object.keys(S.sightEst).length)delete S.sightEst}
@@ -29,8 +30,8 @@ function clearEst(b,a){const B=store(b,a);if(!B||!B[a.id])return;delete B[a.id];
 function estimate(b,a){const M=peekMarks(b,a),R=real(M);if(R.length<MIN)return{err:`Add at least ${MIN} real marks first (you have ${R.length}).`};
  const f=fit(R.map(([,x,v])=>[x,v]));if(!f)return{err:'These marks could not be fitted. Check them for typing errors.'};
  const lo=Math.min(...R.map(r=>r[1])),hi=Math.max(...R.map(r=>r[1]));
- const dp=Math.min(2,Math.max(...R.map(([d])=>((String(M[d].v).split('.')[1]||'').length))));
- const out={},far=[];bowDists(b,M,a).forEach(d=>{const m=(typeof markAt==='function'?markAt(M,d,markUnit(b,a)):M[d]);if(m&&String(m.v||'').trim())return;const x=metres(d);if(!isFinite(x)||x<lo||x>hi*FAR+1e-9)return;
+ const dp=Math.min(2,Math.max(...R.map(([d])=>((String(used(M[d])).split('.')[1]||'').length))));
+ const out={},far=[];bowDists(b,M,a).forEach(d=>{const m=(typeof markAt==='function'?markAt(M,d,markUnit(b,a)):M[d]);if(m&&(String(m.v||'').trim()||String(m.act||'').trim()))return;const x=metres(d);if(!isFinite(x)||x<lo||x>hi*FAR+1e-9)return;
   const v=f(x);if(!isFinite(v))return;out[d]=v.toFixed(dp);if(x>hi)far.push(d)});
  return{marks:out,n:R.length,far,hi:R.find(r=>r[1]==hi)[0],at:new Date().toLocaleDateString('en-CA')}}
 window.sightEstimate=estimate;

@@ -16,9 +16,10 @@ function unitOf(M){let m=0,y=0;for(const d in M){const p=metres(d);if(p&&M[d]&&M
 /* rows for the card: [label, mark, est] in the chosen unit and range */
 function rows(b,a,o){const M=peekMarks(b,a),u=o.u,E=((((S.sightEst||{})[b.id])||{})[a.id]||{}).marks||{},out=[];
  const real={},est={};
- const take=(src,into,onlyEmpty)=>{for(const d in src){const p=metres(d);if(!p||!String((src[d]&&(src[d].v!=null)?src[d].v:src[d])||'').trim())continue;
-  /* Follow the set unit: a 19m row on a yards set is 19yd. Prefer a key that already matches u when both exist. */
-  const val=String((src[d]&&src[d].v!=null)?src[d].v:src[d]).trim();if(onlyEmpty&&into[p.n]!=null)continue;if(into[p.n]==null||p.u==u)into[p.n]=val}}
+ const take=(src,into,onlyEmpty)=>{for(const d in src){const p=metres(d);if(!p)continue;const raw=src[d];
+  const val=String((raw&&typeof raw==='object')?((typeof markVal==='function'&&markVal(raw))||raw.v||''):raw||'').trim();if(!val)continue;
+  /* Follow the set unit: a 19m row on a yards set is 19yd. Prefer a key that already matches u when both exist. Prefer Actual over Vertical. */
+  if(onlyEmpty&&into[p.n]!=null)continue;if(into[p.n]==null||p.u==u)into[p.n]=val}}
  take(M,real,false);
  if(o.est){take(E,est,true);
   /* gaps with no saved estimate: the same fit and limits as 'Estimate other marks' (shortest real mark to 1.5 x the longest) */
@@ -103,7 +104,7 @@ window.openSightCard=function(){const b=curBow();if(!b)return;const a=curSet(),M
  d.innerHTML='<div class="calov-in"></div>';document.body.appendChild(d);addEventListener('keydown',onKey);draw();lib().catch(()=>{})};
 const _rg=window.renderGear;if(typeof _rg!='function')return;
 window.renderGear=renderGear=function(){_rg();const el=document.getElementById('gearcard'),b=curBow();if(!el||!b)return;const M=peekMarks(b,curSet());
- if(!Object.values(M).some(m=>m&&String(m.v||'').trim()))return;const at=el.querySelector('#simpopen')||el.querySelector('#ndist')&&el.querySelector('#ndist').closest('.row');if(!at)return;
+ if(!Object.values(M).some(m=>m&&(String(m.v||'').trim()||String(m.act||'').trim())))return;const at=el.querySelector('#simpopen')||el.querySelector('#ndist')&&el.querySelector('#ndist').closest('.row');if(!at)return;
  at.insertAdjacentHTML('afterend',`<button class="btn ghost" id="scprint" type="button" style="margin-top:8px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px">${(window.icon&&icon('card'))||''}Print sight card</button>`);
  el.querySelector('#scprint').onclick=()=>openSightCard()};
 })();
