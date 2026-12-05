@@ -355,7 +355,7 @@ function cutHTML(st){const c=st.contact,cut=cutOf(st),fing=st.bow!='compound';le
   <p class="small" id="accutcalc" style="margin:4px 0 0">At ${fmtN(cut)}": spine from the charts ${sp||'shows once draw weight and draw length are filled in'}${isFinite(B2.foc)?`; FOC ${f1(B2.foc)}% (${B2.meas?'moved from your measured balance point':'an estimate from the arrow parts'}); total arrow weight ${Math.round(B2.tw)} gr`:'; FOC shows once a shaft and point weight are filled in'}.</p>
   ${short?`<div class="acwarn" role="note" id="accutshort">${ic('warn')}Your arrow length (${fmtN(st.lenIn)}") is shorter than this. Easton's extra 1" allows for small changes in your draw length, so the arrow does not fall behind the rest.</div>`:''}
   <button class="btn alt" id="accutuse" type="button"${st.lenIn===cut?' disabled':''} style="margin-top:8px">${st.lenIn===cut?`${fmtN(cut)}" is your arrow length`:`Use ${fmtN(cut)}" as my arrow length`}</button>`}
- return`<details class="acmore" id="accut"${OPEN=='cut'?' open':''}><summary>Shortest safe cut (helper)</summary><div>
+ return`<details class="acmore" id="accut"${OPEN=='cut'/* allow-open: only a section the user opened */?' open':''}><summary>Shortest safe cut (helper)</summary><div>
   <ol class="small" style="padding-left:18px;margin:0 0 6px">
   <li>Nock an extra-long arrow and come to full draw.</li>
   <li>Have someone mark the arrow where it touches the most forward point of your launcher or rest.</li>
@@ -373,7 +373,7 @@ function fletchHTML(st){const cmp=st.bow=='compound',u=st.use,out=u=='target'||u
  const outdoor=`<li id="acfl_out"><b>Outdoor:</b> short, low-profile vanes for less drag and wind drift. Compound: typically 1.87"-2.00" long and just over 1/4" high. Recurve plastic vanes: about 1.75", a little taller. Outdoor vanes are usually 1.75"-2.25" (spin vanes too). A longer arrow may need a longer vane: a 1.75" vane that suits a 28" arrow may not steady a 31" one. Easton: on light arrows, keep drag down with a smaller or less angled fletching. <span class="labsrc">${cite('biVanes')} · ${cite('biVaneQA')} · ${cite('eastonClr')}</span></li>`;
  const launcher=cmp?`<li id="acfl_launch"><b>Launcher rest (compound, release):</b> the support arm must be narrow enough for the two lower vanes to pass over it without touching; small-diameter shafts, with less room between vanes, may need a much narrower launcher blade. Shoot-through rest: adjust the arm width so the fletching passes cleanly. Shoot-around rest: turn the nock to index the vanes for the most clearance. <span class="labsrc">${cite('eastonClr')}</span></li>`:'';
  const which=ind?indoor:out?outdoor:u=='3d'?`<li id="acfl_3d"><b>3D:</b> these sources give no 3D-only fletching. For reference:</li>${indoor}${outdoor}`:`<li id="acfl_hunt"><b>Hunting:</b> these sources do not cover hunting fletching or broadheads.</li>`;
- return`<details class="acmore" id="acfletch"${OPEN=='fletch'?' open':''}><summary>Fletching suggestion</summary><div>
+ return`<details class="acmore" id="acfletch"${OPEN=='fletch'/* allow-open: only a section the user opened */?' open':''}><summary>Fletching suggestion</summary><div>
   <p class="small" style="margin:0 0 6px"><b>Not from Dr Park.</b> These suggestions come from Easton's Tuning Guide and Bow International's vane guides (Adrian Tippins), as shown on each line.</p>
   <ul style="padding-left:18px;margin:0" class="small">${which}${launcher}
   <li id="acfl_clr"><b>Check clearance</b> with dry powder spray on the last quarter of the shaft, the fletching and the rest${cmp?'':' (Bow International: clearance is especially a problem for recurve)'}. If the fletching touches: turn the nock 1/32 of a turn at a time, then try a lower-profile fletching. <span class="labsrc">${cite('eastonClr')}${cmp?'':' · '+cite('biVanes')}</span></li></ul>
@@ -405,7 +405,7 @@ E.lab_chooser=function(){css();const{R,st}=parsed();R0=()=>R;BAD=st.bad||{};cons
  const pickKey=s=>s.brand+'|'+s.model+'|'+s.spine;const pk=st.pick?pickKey(st.pick):'';
  const nearHTML=b=>{if(!b.near||!b.near.length)return'';const cmp=st.bow=='compound';
   const lab=n=>n.side=='weaker'?(n.al?'next chart cell on the weaker side':'one size weaker than the chart range'):(n.al?'next chart cell on the stiffer side':'one size stiffer than the chart range');
-  return`<details class="acnear"${st.use=='indoor'||st.use=='3d'?' open':''}><summary>Sizes just outside the chart range</summary>
+  return`<details class="acnear"><summary>Sizes just outside the chart range</summary>
   <p class="small muted" style="margin:4px 0">${st.use=='indoor'||st.use=='3d'?'The next size either side of the chart range for each shaft listed for this use.':'Listed because no size of these shafts falls inside the range above.'} They are outside the maker's chart, so tune before buying a set.</p>
   ${b.near.map(n=>{const w=isFinite(n.gpi)&&isFinite(st.len)?Math.round(n.gpi*st.len):NaN;const id='p'+Math.random().toString(36).slice(2,8);
    return`<label class="acshaft" for="${id}"><input type="radio" name="acpick" id="${id}" data-pick='${h(JSON.stringify({brand:'Easton',model:n.model,spine:n.spine,gpi:isFinite(n.gpi)?n.gpi:null}))}' ${pickKey({brand:'Easton',model:n.model,spine:n.spine})==pk?'checked':''}><span><b>${h(n.model)} ${h(n.spine)}</b> <small>${lab(n)}${isFinite(n.gpi)?` · ${n.gpi} gr/in · shaft about ${w} gr at ${st.len}"`:''}</small></span></label>`}).join('')}
@@ -456,7 +456,7 @@ E.lab_chooser=function(){css();const{R,st}=parsed();R0=()=>R;BAD=st.bad||{};cons
   ${inp('len',R,'Arrow length','inches, optional','same as draw length','Easton: draw an extra-long arrow and mark it about 1" in front of where it touches the rest. Leave blank to use your draw length.')}
   ${cutHTML(st)}
   ${inp('pt',R,'Point weight','grains',st.fromP.includes('pt')?fmtN(st.pt)+' (Easton part)':'e.g. 100')}
-  <details class="acmore" id="acfoc"${OPEN=='foc'?' open':''}><summary>Arrow parts for FOC (optional)</summary><div>
+  <details class="acmore" id="acfoc"${OPEN=='foc'/* allow-open: only a section the user opened */?' open':''}><summary>Arrow parts for FOC (optional)</summary><div>
   ${partsHTML(st)}
   <div class="labgrid2"><div>${inp('gpiU',R,'Shaft weight','grains per inch',st.pick&&isFinite(st.pick.gpi)?String(st.pick.gpi):'from the shaft you pick below')}
    ${inp('ins',R,'Insert, pin or collar','grains',st.fromP.includes('ins')?fmtN(st.ins)+' (Easton part)':'0',(st.ep?'Counted at the point end. Pins, collars and bushings for an Easton shaft are chosen in Easton parts above and counted at the nock end. ':'')+'Easton 2026: 4MM Pin 9 gr; nock collar 3 gr; one-piece points need none.'+(st.use=='hunting'?' Easton hunting chart: inserts or outserts over 25 gr add 3 lb per 25 gr.':''))}
@@ -481,7 +481,7 @@ E.lab_chooser=function(){css();const{R,st}=parsed();R0=()=>R;BAD=st.bad||{};cons
   ${focWarn(st,B)}
   <details class="acmore"><summary>FOC ranges</summary><div>${focRanges}<p class="small muted">The Calculators page has the same FOC formula for a measured balance point. "Use this arrow" sends the length and balance point there.</p></div></details>
   <p class="labsrc">${cite('eastonTM')} · ${cite('eastonFOC')}</p></div>
-  <details class="acmore" id="acpt"${OPEN=='pt'?' open':''}><summary>Point weight</summary><div>
+  <details class="acmore" id="acpt"${OPEN=='pt'/* allow-open: only a section the user opened */?' open':''}><summary>Point weight</summary><div>
   <ul style="padding-left:18px;margin:0">
   <li><b>Heavier point = acts weaker. Lighter point = acts stiffer.</b> Easton: "If your arrow is too weak, go to a lighter insert/point. If your arrow is too stiff, try a heavier insert/point." Dr Park's modelling shows the same trade-off: two A/C/E spines (620 and 670) could both be tuned to one bow, with the weaker 670 needing a much lighter point. <span class="labsrc">${cite('parkFly')}</span></li>
   <li><b>FOC:</b> more weight at the front moves the balance point forward, so FOC goes up. ${dP.p?`For this arrow: +25 gr → ${f1(dP.p.to)}%, −25 gr → ${f1(dP.m.to)}% (now ${f1(dP.p.from)}%).`:'Pick a shaft and fill in the arrow parts to see the numbers.'}</li>
@@ -491,7 +491,7 @@ E.lab_chooser=function(){css();const{R,st}=parsed();R0=()=>R;BAD=st.bad||{};cons
   <p class="small" style="margin:8px 0 0">Change point weight within Easton's 7-16% FOC range while tuning, and confirm with a bare-shaft tune.</p>
   <p class="labsrc">${cite('eastonTM')} · ${cite('eastonFOC')} · ${cite('easton')} · ${cite('gt')} · ${cite('skylonB')}</p></div></details>
   ${fletchHTML(st)}
-  <details class="acmore" id="acpark"${OPEN=='park'?' open':''}><summary>Dr James Park: what his research says</summary><div>
+  <details class="acmore" id="acpark"${OPEN=='park'/* allow-open: only a section the user opened */?' open':''}><summary>Dr James Park: what his research says</summary><div>
   <p class="small" style="margin:0 0 6px">Dr Park (Monash University) publishes measurements and models, not a spine chart or formula. So the spine numbers above come from the makers' charts, and nothing here is a formula of our own. Where his work is clear, the page follows it:</p>
   <ul style="padding-left:18px;margin:0" class="small">
   <li><b>Diameter by use.</b> ${parkUse}</li>
@@ -529,7 +529,7 @@ E.lab_chooser=function(){css();const{R,st}=parsed();R0=()=>R;BAD=st.bad||{};cons
 const GO={dw:'ac_dw',res:'acres',cut:'accut',pt:'ac_pt',foc:'acfoc',parts:'acparts acfoc',fletch:'acfletch',len:'ac_len'},GOOPEN={cut:'cut',foc:'foc',parts:'foc',fletch:'fletch'};
 window.acGo=function(k){if(!GO[k])return;if(GOOPEN[k])OPEN=GOOPEN[k];nav('lab_chooser');let n=0;
  (function t(){const el=GO[k].split(' ').map(x=>document.getElementById(x)||document.querySelector('#app .'+x)).find(Boolean);if(!el){if(n++<20)setTimeout(t,50);return}
-  if(el.tagName=='DETAILS')el.open=true;const d=el.parentElement&&el.parentElement.closest('details');if(d&&!d.open)d.open=true;
+  if(el.tagName=='DETAILS')el.open=true;const d=el.parentElement&&el.parentElement.closest('details');if(d&&!d.open)d.open=true;  /* allow-open: Help deep link to this one section */
   el.scrollIntoView({block:'center'});if(el.matches('input,select'))el.focus({preventScroll:true})})()};
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-acgo]');if(a){e.preventDefault();window.acGo(a.dataset.acgo)}});
 })();

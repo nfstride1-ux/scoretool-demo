@@ -151,7 +151,7 @@ function h2hViewG(m){const b=h2hBoard(m),R=b.R,s=h2hSess(m),me=h2hMe(),res=h2hGR
  h2hBindDel();const bk=$('#h2hback');if(bk)bk.onclick=()=>{if(s){cur=s;sv='entry';fix=null;score()}else h2hStart(m)};
  $('#h2hcp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(h2hJoinLink(m.code));$('#h2hcp').textContent='Copied'};
  const cl=$('#h2hclose');if(cl)cl.onclick=()=>{if(!confirm('Close the match and show final results?'))return;m.closed=true;save();h2hPost(h2hTopic(m.code),{k:'cl',code:m.code,by:me,t:Date.now()});h2hView(m.code)};
- app.querySelectorAll('.h2hrow').forEach(d=>{if((window._h2hOpen||{})[d.dataset.h2hid])d.open=true;d.ontoggle=()=>{window._h2hOpen=window._h2hOpen||{};window._h2hOpen[d.dataset.h2hid]=d.open}});
+ app.querySelectorAll('.h2hrow').forEach(d=>{if((window._h2hOpen||{})[d.dataset.h2hid])d.open=true;d.ontoggle=()=>{window._h2hOpen=window._h2hOpen||{};window._h2hOpen[d.dataset.h2hid]=d.open}});  /* allow-open: keeps rows the user opened */
  $('#h2hrf').onclick=()=>h2hTick(true);$('#h2hout').onclick=()=>{cur=null;sv='sheet';if(view!='score')nav('score');else score()}}
 /* #join=CODE link: wait until a tester is signed in, then join */
 const _h2hRender=render;render=function(){const j=/^#join=([A-Za-z0-9-]+)/.exec(location.hash);

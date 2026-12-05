@@ -52,6 +52,9 @@ def dismiss(page):
         page.locator('#wnx').click()
 
 def main():
+    import dropdowns_closed_check  # standing rule: every dropdown starts closed
+    h = dropdowns_closed_check.hits()
+    chk('dropdowns start closed (no <details open> or auto-open)', not h, ', '.join(h[:12]))
     port = free_port()
     base = f'http://127.0.0.1:{port}'
     srv = subprocess.Popen(

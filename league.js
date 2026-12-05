@@ -379,7 +379,7 @@ function lgRulesCard(lg){const T=lgT(lg),F=lgF(lg);if(!T)return'';const wk=d=>ne
  <span class="muted">Targets</span><span id="lgttargets">${T.lanes} targets, up to ${T.per} archers each (${h2hCap(lg)} archers)</span>
  <span class="muted">Entry</span><span id="lgtfee">${T.fee?esc(T.fee):'Free'}</span>
  <span class="muted">Shoot-up</span><span>${T.su>=2?'Top '+T.su+' after the last night':'None'}</span></div>
- <details style="margin-top:8px" ${T.rules?'open':''}><summary class="small"><b>Rules</b></summary>${T.rules?`<p class="small" style="white-space:pre-wrap;margin:6px 0" id="lgtrules">${esc(T.rules)}</p>`:''}
+ <details style="margin-top:8px"><summary class="small"><b>Rules</b></summary>${T.rules?`<p class="small" style="white-space:pre-wrap;margin:6px 0" id="lgtrules">${esc(T.rules)}</p>`:''}
  <p class="small muted" style="margin:6px 0 0">Round rules: ${esc(F.rule)} Source: <a href="${F.url}" target="_blank" rel="noopener">${esc(F.src)}</a>.</p></details></div>
  ${lgPaidCard(lg)}${window.lgTplEditHTML?lgTplEditHTML(lg):''}`}
 /* entry fees: the host ticks who has paid for the current night (sent to the league like the rest of the host's settings) */
