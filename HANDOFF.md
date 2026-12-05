@@ -7,6 +7,14 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 
 
+## 6 Dec 2026, 06:25 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1407u (JAC-55): "add a shareable score card to IFAA, make it look like the working ABA shared score card". Preview only, do not merge. Cache `v2026-12-06-0633-ifaashare` (rebased onto main after PR #116 / `v2026-12-06-0624-sightact`).
+- Done: new `ifaashare.js` draws one PNG per archer in the same style as the ABA share sheet in `share.js` (dark background, gold ScoreTool and band, name and date, bordered target columns with arrows, target score in large gold when it is the maximum, running total, gold column totals, unit totals, X count where the round has X's, ROUND TOTAL). Works for every IFAA round (Field, Hunter, Expert, units, Animal, 3-D, International, Flint, Indoor). It shares through the same `shareCanvas()` as every other sheet. A **Share sheet** button sits at the top of each archer's card on the IFAA Score Sheet, and per archer on the Day complete card. `ifaa.js` changed only to add those buttons and their click handler.
+- Not touched: `share.js`, the ABA sheet (checked pixel-identical to the old build), any saved card, any score or calculation. Sight marks table is unchanged here; this branch now sits on top of #116 (Actual column).
+- Tests: `tools/ifaa_share_test.py` (390 and 1280): every number drawn is compared, in order, with the rules recomputed independently from the arrows for all 12 IFAA rounds; saved Peel, Lingkana and an older IFAA card are byte-identical after.
+- Decision: Nathe t1395u still stands, layout and code only. Preview only until he says go.
+
 ## 6 Dec 2026, 06:24 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1408u (JAC-56): "Instead of horizontal. Make that the actual setting. Sometimes they are wrong."

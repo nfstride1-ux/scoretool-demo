@@ -276,9 +276,10 @@ function ifaaView(id){const E=ifaaEv();if(!E.days.length)return ifaaSetup();cons
  const ticks=`<div class="row" style="gap:10px;flex-wrap:wrap;flex-direction:column;align-items:stretch;margin-top:8px"><label class="small ifaa-tick" style="display:flex;gap:10px;align-items:center;flex:1 1 100%;margin:0;font-weight:600"><input type="checkbox" id="ifaat1" style="width:22px;height:22px;min-width:22px;min-height:22px;margin:0;padding:0;flex:none;accent-color:#2563eb" ${d.tick1?'checked':''}> Scorer confirms${d.scorer?' ('+ifaaEsc(d.scorer)+')':''}</label>
  <label class="small ifaa-tick" style="display:flex;gap:10px;align-items:center;flex:1 1 100%;margin:0;font-weight:600"><input type="checkbox" id="ifaat2" style="width:22px;height:22px;min-width:22px;min-height:22px;margin:0;padding:0;flex:none;accent-color:#2563eb" ${d.tick2?'checked':''}> Counter-scorer confirms${d.counter?' ('+ifaaEsc(d.counter)+')':''}</label></div>
  <p class="small muted">Optional. A day can be saved without ticks. Clearing a tick does not delete scores.</p>`;
+ const ifaaShareBtn=(q,y)=>(y.ends||[]).some(e=>(e||[]).length)?`<div class="row" style="justify-content:flex-start;margin:8px 0"><button type="button" class="btn alt" data-ifaashare="${q}" style="min-height:48px">Share sheet</button></div>`:'';
  const sheetRows=d.a.map((y,q)=>{const r=ifaaRun(y.ends,R),ends=y.ends||[];
   const lines=ends.map((E,i)=>{const t=r.tgt(i);return`<button type="button" class="row ifaa-fixrow" data-ifaafxs="${q},${i}" style="gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0;width:100%;text-align:left;background:transparent;border:0;padding:6px 0;min-height:44px"><span class="small muted" style="min-width:42px">${W} ${i+1}</span>${(E||[]).map(k=>`<span class="chip" style="min-width:28px;text-align:center">${ifaaEsc(String(k))}</span>`).join('')}${t!=null?`<b style="margin-left:auto">${t}</b>`:''}</button>`}).join('')||'<p class="small muted">No scores yet</p>';
-  return`<div class="card" style="margin:8px 0;padding:10px 12px"><b>${ifaaEsc(y.nm)}</b> <span class="small muted">${r.day} / ${r.dayMax}${R.xs?` · ${r.xday}X`:''} · ${ifaaN(y,R)}/${R.ends} ${W.toLowerCase()}s</span>${lines}</div>`}).join('');
+  return`<div class="card" style="margin:8px 0;padding:10px 12px"><b>${ifaaEsc(y.nm)}</b> <span class="small muted">${r.day} / ${r.dayMax}${R.xs?` · ${r.xday}X`:''} · ${ifaaN(y,R)}/${R.ends} ${W.toLowerCase()}s</span>${ifaaShareBtn(q,y)}${lines}</div>`}).join('');
 
  const canFix=(y,i)=>{const E=(y.ends||[])[i];return!!(E&&E.length&&(R.first?E.length>=1:E.length===ape))};
  const fixBtn=`<button class="btn full" id="ifaafixopen" style="margin-top:10px;min-height:52px;background:#2563eb;border:0;color:#fff;font-weight:800">Fix a target</button><p class="small muted" style="margin:6px 0 0">Turn a 5 into an X on a target you already finished, without leaving the one you are scoring now.</p>`;
@@ -316,11 +317,13 @@ function ifaaView(id){const E=ifaaEv();if(!E.days.length)return ifaaSetup();cons
  ${d.ev?`<div class="card"><span class="kicker">Event total · ${SC_NAME}</span>${ifaaEvTable(d.ev)}${evDays.length<Math.max(evDays.length,d.nd||2)&&dq==evDays.length-1?`<button class="btn alt full" style="margin-top:8px" data-ifaenew="${ifaaEsc(d.ev)}" data-ifaq="${evDays.length}" id="ifaaday2">Start Day ${evDays.length+1}</button>`:''}</div>`:''}
  ${ifaaAllDone(d)?`<div class="card" id="ifaasavecard"><span class="kicker">Day complete</span><h3 style="margin:2px 0 6px">All targets are scored</h3>
  ${d.saved?`<div class="list-item" style="border-left:4px solid #ffd84d;padding-left:8px"><b>Saved.</b> ${d.saved.a.map(y=>ifaaEsc(y.nm)+' '+y.tot+(y.xs?(' '+y.xs+'X'):'')).join(', ')} on this phone.${(d.saved.pb||[]).map(p=>`<div class="small">${ifaaEsc(p.nm)}: ${ifaaEsc(p.line)}</div>`).join('')}</div>`:`<p class="small">Scores are kept on this phone as you go. Tap Save to confirm the day. A personal best is only offered after you save, and only for a name that already has a profile on this phone.</p>`}
+ <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start;margin:8px 0">${d.a.map((y,q)=>`<button type="button" class="btn alt" data-ifaashare="${q}" style="min-height:48px">Share sheet${d.a.length>1?' · '+ifaaEsc(y.nm):''}</button>`).join('')}</div>
  ${ticks}
  <button class="btn${d.saved?' ghost':''} full" id="ifaasave" style="margin-top:8px;min-height:52px">${d.saved?'Saved. Tap to save again':'Save this day'}</button></div>`:`<div class="card">${ticks}</div>`}
  <div class="card"><button class="btn ghost" id="ifaadel">Delete this card</button></div></div>`;
  if(window.stBack)stBack.note('ifaa',d.id);
  const rr=()=>ifaaView(d.id);
+ app.querySelectorAll('[data-ifaashare]').forEach(b=>b.onclick=()=>{const y=d.a[+b.dataset.ifaashare];if(y&&window.ifaaShareSheet)ifaaShareSheet(d,y)});
  const fo=$('#ifaafixopen');if(fo)fo.onclick=()=>{ifaaFixOpen(j,null);rr();const el=$('#ifaafix');if(el)el.scrollIntoView({block:'start'})};
  const fd=$('#ifaafixdone');if(fd)fd.onclick=()=>{ifaaFixClose();rr()};
  app.querySelectorAll('[data-ifaafxj]').forEach(b=>b.onclick=()=>{ifaaFixOpen(+b.dataset.ifaafxj,null);rr()});
