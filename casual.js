@@ -372,22 +372,21 @@ function csFxPut(en,ape,fx,k,xy){const E=en.e&&en.e[fx.i];if(!E||fx.j>=E.length)
  if(E.length==ape){const[E2,P2]=csSorted(E,en.p&&en.p[fx.i]);E.splice(0,E.length,...E2);if(en.p)en.p[fx.i]=P2}return true}
 /* delete one arrow of the end being shot (the last end only) */
 function csFxDel(en,fx){const E=en.e&&en.e[fx.i];if(!E||fx.i!=en.e.length-1)return false;E.splice(fx.j,1);if(en.p&&en.p[fx.i])en.p[fx.i].splice(fx.j,1);if(!E.length){en.e.pop();if(en.p)en.p.length=Math.min(en.p.length,en.e.length)}return true}
-function csAdTable(o){const E=(o.en.e||[]),fx=o.fx;let run=0;
- const rows=E.map((x,i)=>{x=x||[];if(!x.length)return'';run+=endSum(x);return`<tr><td>${i+1}</td><td>${x.map((a,j)=>`<span class="adb ${o.kcol(a)}" role="button" tabindex="0" data-csfix="${i},${j}" aria-label="fix arrow ${esc(a)}"${fx&&fx.i==i&&fx.j==j?' style="outline:3px solid #3b82f6;outline-offset:2px"':''}>${esc(a)}</span>`).join('')}</td><td>${endSum(x)}</td><td>${run}</td></tr>`}).join('');
- return rows?`<div class="ad-sheet" id="csadtab"><table class="ad-tab"><thead><tr><th>#</th><th>Scores</th><th>End</th><th>Prog</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}
+function csAdTable(o){const E=(o.en.e||[]).filter(x=>x&&x.length),fx=o.fx;
+ return E.length?`<div class="ad-sheet" id="csadtab">${stSheetTable({ends:E,esOf:i=>endSum(E[i]),fixAttr:'data-csfix',fixVal:(i,j)=>i+','+j,colFn:o.kcol,styleFn:(a,i,j)=>fx&&fx.i==i&&fx.j==j?'outline:3px solid #3b82f6;outline-offset:2px':''})}</div>`:''}
 function csAdCard(o){const{en,ape,ends,FR,R}=o,E=en.e||[],fx=o.fx,last=E[E.length-1],cur=last&&last.length<ape;
  const ei=fx?fx.i:cur?E.length-1:Math.min(E.length,ends-1),e=E[ei]||[],prog=E.slice(0,ei+1).reduce((t,y)=>t+endSum(y||[]),0),total=E.reduce((t,y)=>t+endSum(y||[]),0);
  const attrs=`id="csad" data-ns="${esc(o.ns)}"`;
  if(o.done&&!fx)return{pl:null,html:`<div ${attrs}><p style="margin:8px 0 4px">${o.info(ei,true)}</p>${csAdTable(o)}<div class="ad-sheet"><div class="ad-sum">${hiStats(E.filter(x=>x&&x.length).flat(),{round:o.round})} <b class="big">${total}</b><span class="small muted"> / ${R.max}</span></div></div><div class="row" style="gap:6px;justify-content:flex-start;align-items:center;padding:0 10px"><button class="ad-small" id="${o.uid}" style="margin-left:0">\u21b6 Undo</button><span class="small muted">Tap an arrow in the table to fix it.</span></div></div>`};
  const pts=((en.p||[])[ei]||[]).map((p,j)=>p&&j<e.length&&{...p,k:e[j],sel:!!(fx&&fx.j==j)}).filter(Boolean);
- const chips=Array.from({length:ape},(_,j)=>e[j]!=null?`<span class="adb ${o.kcol(e[j])}" role="button" tabindex="0" data-csfix="${ei},${j}" aria-label="fix arrow ${esc(e[j])}"${fx&&fx.j==j?' style="outline:3px solid #3b82f6;outline-offset:2px"':''}>${esc(e[j])}</span>`:'<span class="adb adb-empty"></span>').join('');
+ const chips=stEndChips({ape,cur:e,colFn:o.kcol,chipAttr:j=>`data-csfix="${ei},${j}"`,fxJ:fx?fx.j:null});
  const canUndo=E.some(x=>x&&x.length);
  const plotted=(en.p||[]).some(x=>(x||[]).some(Boolean)),szNow=window.arrowNow?arrowNow(en,o.ns):null,szHtml=!window.arrowPick||S.hideFace?'':(plotted&&en.lcT?arrowSizeTxt(en):(!plotted?arrowPick(en,o.ns):''));
- const html=`<div ${attrs}><div class="ad-head"><div class="ad-left"><div class="ad-box ad-line">${o.info(ei,false)}</div></div><div class="ad-right"><div class="ad-num"><span>End</span><b>${endSum(e)}</b></div><div class="ad-num"><span>Prog</span><b>${prog}</b></div></div></div>
+ const html=`<div ${attrs}><!--st-ok: the face-plot card shared by casual and league--><div class="ad-head"><div class="ad-left"><div class="ad-box ad-line">${o.info(ei,false)}</div></div><div class="ad-right"><div class="ad-num"><span>End</span><b>${endSum(e)}</b></div><div class="ad-num"><span>Prog</span><b>${prog}</b></div></div></div>
  <div class="ad-chips">${chips}<button class="ad-small" id="${o.uid}" ${canUndo&&!fx?'':'disabled'}>\u21b6 Undo</button>${fx?`${fx.i==E.length-1?'<button class="ad-small" id="csdelarrow">Delete arrow</button>':''}<button class="ad-small" id="csfxdone">Done</button>`:''}<button class="ad-small" id="cshide" aria-pressed="${!!S.hideFace}">${S.hideFace?'Show target':'Hide target'}</button>${szHtml}</div>
  <p class="small muted" style="margin:4px 10px">${o.sub?esc(o.sub)+'. ':''}${fx?'Fixing arrow '+(fx.j+1)+' of end '+(fx.i+1)+'. Tap the face or a score to replace it.':'Tap the face or a score. Tap an arrow to fix it.'}</p>
  ${csFaceHtml(FR,pts,false,{noHide:1,zk:o.ns+'|'+ei,d:szNow&&szNow.lcT&&window.arrowMM?arrowMM(szNow):0})}
- <div class="ad-pad lc-pad" style="--cols:${o.keys.length}">${o.keys.map(k=>`<button class="${o.kcol(k)}" ${o.kattr}="${k}" aria-label="score ${k}">${k}</button>`).join('')}</div>
+ ${stKeys({keys:o.keys,attr:o.kattr,colFn:o.kcol,cols:o.keys.length})}
  ${csAdTable(o)}</div>`;
  return{html,pl:{FR,R,pts,zk:o.ns+'|'+ei,keepZ:!!spots3(FR)&&!isBug(FR),sess:en,sid:o.ns,d:szNow&&szNow.lcT&&window.arrowMM?arrowMM(szNow):0}}}
 /* chips and the fix buttons; the caller binds the keys, the face, Undo and Delete (they write the data) */
@@ -432,37 +431,15 @@ function csWavePick(cs,ids){const R=csR(cs);const part=(ids||[]).find(id=>{if(cs
 /* Group two-screen flow (end-based rounds only -- 3D/ABA keeps csEntryCard below): a Score Sheet
    overview with every archer's card and Add Scores pinned at the top, and a Score End screen that
    cycles one archer at a time through the current end, same pattern as Lingkana's groupSheet()/
-   entryScreen() in lkflow.js (built first there; this mirrors it for a casual group, not a shared
-   function, since the two data models -- cs.sc/csKey vs lg.sc/lgKey, no per-device archer lock here
-   -- differ enough that sharing code risked the already-working League flow for no real gain). */
+   entryScreen() in lkflow.js. The Score Sheet block and the Score End screen are the SHARED ones in shared.js
+   (stOneSheet / stEndScreen), the same for every round type: this file only supplies the data and the config. */
 function csOneSheet(cs,id){
-  const R=csR(cs),e=csEnt(cs,id)||{e:[]},ends=(e.e||[]).filter(z=>z&&z.length);
-  /* See app.js's halfRunStart comment: a round with R.halfEnds (Lancaster 660) restarts Prog at the
-     start of each half; the saved total (r.tot, via csTotal/csRow) is unaffected, a flat sum either
-     way. */
-  const half=R.halfEnds||0;
-  const esOf=i=>csTotal([ends[i]],cs);
-  const rows=ends.map((z,i)=>{
-    const es=esOf(i);
-    const start=typeof halfRunStart==='function'?halfRunStart(i,half):0;
-    let run=0;for(let k=start;k<=i;k++)run+=esOf(k);
-    return`<tr><td>${i+1}</td><td>${z.map((a,j)=>`<span class="adb ${csKcol(cs,a)}" role="button" tabindex="0" data-cssfix="${esc(id)},${i},${j}" aria-label="fix arrow ${esc(a)}">${esc(a)}</span>`).join('')}</td><td>${es}</td><td>${run}</td></tr>`;
-  }).join('');
-  let halvesHtml='';
-  if(half&&ends.length){
-    const nHalves=Math.ceil((R.ends||ends.length)/half),subs=[];
-    for(let h=0;h<nHalves;h++){
-      const segEnds=ends.slice(h*half,(h+1)*half);
-      if(!segEnds.length)break;
-      subs.push(segEnds.reduce((t,_,k)=>t+esOf(h*half+k),0));
-    }
-    if(subs.length>1||(subs.length===1&&ends.length>=half))halvesHtml=`<div class="ad-sum small">${subs.map((v,i)=>`Round ${i+1} score: <b>${v}</b>`).join(' &nbsp; ')}${subs.length>1?` &nbsp; Total: <b>${subs.reduce((a,b)=>a+b,0)}</b>`:''}</div>`;
-  }
-  const r=csRow(cs,id);
-  return`<div class="ad-sheet" data-cssid="${esc(id)}"><div class="ad-name">${esc(r.nm)}${id==csMe()?' (you)':''}</div><div class="ad-band">${esc((ROUNDS[cs.round]||{}).clout?csCloutName(cs,id):cs.round)}${R.custom?' · practice':''}</div>
-    <table class="ad-tab"><thead><tr><th>#</th><th>Scores</th><th>End</th><th>Prog</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No ends yet.</td></tr>'}</tbody></table>
-    ${halvesHtml}
-    <div class="ad-sum">${hiStats(ends.flat(),{round:cs.round})} <b class="big">${r.tot}</b><span class="small muted"> / ${R.max||R.ends*R.ape*11}</span></div></div>`;
+  const R=csR(cs),e=csEnt(cs,id)||{e:[]},ends=(e.e||[]).filter(z=>z&&z.length),r=csRow(cs,id);
+  /* the sheet block itself is shared (shared.js stOneSheet): Lingkana, league, casual and IFAA all draw it the same way.
+     See app.js's halfRunStart comment: a round with R.halfEnds (Lancaster 660) restarts Prog at the start of each half. */
+  return stOneSheet({sidAttr:'data-cssid',id,name:r.nm,you:id==csMe(),band:esc((ROUNDS[cs.round]||{}).clout?csCloutName(cs,id):cs.round)+(R.custom?' · practice':''),
+    ends,esOf:i=>csTotal([ends[i]],cs),fixAttr:'data-cssfix',colFn:a=>csKcol(cs,a),half:R.halfEnds||0,NE:R.ends,
+    empty:'No ends yet.',sum:`${hiStats(ends.flat(),{round:cs.round})} <b class="big">${r.tot}</b><span class="small muted"> / ${R.max||R.ends*R.ape*11}</span>`});
 }
 function csGroupSheet(code){
   const cs=csGet(code);if(!cs)return;
@@ -509,21 +486,13 @@ function csEntryScreen(code){
   const endTot=csTotal([curEnd],cs),before=E.filter((z,k)=>z&&z.length===R.ape&&k>=halfFrom&&k<ei),prog=csTotal(before,cs)+endTot;
   const keys=csKeys(cs,ei,id);
   const r=csRow(cs,id);
-  const chips=Array.from({length:R.ape},(_,j)=>curEnd[j]!=null?`<span class="adb ${csKcol(cs,curEnd[j])}" role="button" tabindex="0" data-cssfix2="${ei},${j}" aria-label="fix arrow ${esc(curEnd[j])}"${fx&&fx.i===ei&&fx.j===j?' style="outline:3px solid #3b82f6;outline-offset:2px"':''}>${esc(curEnd[j])}</span>`:'<span class="adb adb-empty"></span>').join('');
-  app.innerHTML=`<div class="ad" id="csentryscreen">
-    <div class="ad-title">Score End</div>
-    <div class="ad-head"><div class="ad-left">
-      <div class="ad-box ad-line"><b>${esc(r.nm)}</b>${id==csMe()?' (you)':''}</div>
-      <div class="ad-box ad-line"><b id="csendno">${done?'Finished':`End ${Math.min(R.ends,ei+1)} of ${R.ends}`}</b> · <span id="csendround">${esc((ROUNDS[cs.round]||{}).clout?csCloutName(cs,id):cs.round)}</span></div>
-    </div>
-    <div class="ad-right"><div class="ad-num"><span>End</span><b>${endTot}</b></div><div class="ad-num"><span>Prog</span><b>${prog}</b></div></div></div>
-    <div class="ad-chips" aria-label="Arrows this end">${chips}
-      <button class="ad-small" id="csentundo" ${(!E.some(x=>x&&x.length)||fx)?'disabled':''}>↶ Undo</button>
-      ${fx?`<button class="ad-small" id="csentdelarrow">✕ Delete arrow</button><button class="ad-small" id="csentfixdone">Done</button>`:''}
-    </div>
-    ${(done&&!fx)?'':`<div class="ad-pad lc-pad" style="--cols:${keys.length>8?Math.ceil(keys.length/2):keys.length}">${keys.map(k=>`<button type="button" class="${csKcol(cs,k)}" data-csentk="${k}" aria-label="score ${k}" ${endDone&&!fx?'disabled':''}>${k}</button>`).join('')}</div>`}
-    <div class="ad-foot"><button class="ad-back" id="csentback">‹ Back</button><button class="ad-go" id="csentnext" ${endDone&&!fx?'':'disabled'}>Next ›</button></div>
-    </div>`;
+  app.innerHTML=stEndScreen({id:'csentryscreen',name:r.nm,you:id==csMe(),
+    line2:`<b id="csendno">${done?'Finished':`End ${Math.min(R.ends,ei+1)} of ${R.ends}`}</b> · <span id="csendround">${esc((ROUNDS[cs.round]||{}).clout?csCloutName(cs,id):cs.round)}</span>`,
+    endTot,prog,chips:stEndChips({ape:R.ape,cur:curEnd,colFn:a=>csKcol(cs,a),chipAttr:j=>`data-cssfix2="${ei},${j}"`,fxJ:fx&&fx.i===ei?fx.j:null}),
+    undoId:'csentundo',undoOff:!E.some(x=>x&&x.length)||fx,
+    extra:fx?`<button class="ad-small" id="csentdelarrow">✕ Delete arrow</button><button class="ad-small" id="csentfixdone">Done</button>`:'',
+    pad:(done&&!fx)?'':stKeys({keys,attr:'data-csentk',colFn:k=>csKcol(cs,k),off:endDone&&!fx}),
+    backId:'csentback',nextId:'csentnext',nextOff:!(endDone&&!fx)});
   $('#csentback').onclick=()=>{window._csFx=null;window._csHold=null;window._csScoreMode='sheet';csGroupSheet(code)};
   if($('#csentnext'))$('#csentnext').onclick=()=>csGoNext(code,id);
   app.querySelectorAll('[data-csentk]').forEach(b=>b.onclick=()=>{
@@ -585,9 +554,7 @@ function csEntryCard(cs){const R=csR(cs),ids=cs.ppl.map(p=>p.id).filter(id=>csCa
    const list=closed.map((z,i)=>({n:i+1,z}));
    if(openEnd)list.push({n:closed.length+1,z:openEnd});
    if(!list.length)return'';
-   let rt=0;
-   const trs=list.map(r=>{rt+=add(r.z);return`<tr><td>${r.n}</td><td>${esc((r.z||[]).join(' '))}</td><td>${add(r.z)}</td><td>${rt}</td></tr>`}).join('');
-   return`<div class="ad-sheet" id="csentryends"><table class="ad-tab"><thead><tr><th>#</th><th>Scores</th><th>End</th><th>Prog</th></tr></thead><tbody>${trs}</tbody></table></div>`;
+   return`<div class="ad-sheet" id="csentryends">${stSheetTable({ends:list.map(r=>r.z||[]),numFn:i=>list[i].n,esOf:i=>add(list[i].z),plain:true})}</div>`;
  })();
  return`<div class="card" id="csentry"><span class="kicker">Score card</span>${ids.length>1?`<div class="row lc-chips" style="gap:6px;flex-wrap:wrap;justify-content:flex-start">${ids.map(id=>{const r=csRow(cs,id);return`<button class="lc-chip${id==a?' on':''}" data-csid="${esc(id)}">${esc(r.nm)} <span class="small">${r.done?'finished':r.n+'/'+R.ends}</span></button>`}).join('')}</div>`:''}
  ${csSplit(cs)&&!done&&!nA?csFaceRow(cs,a):''}
@@ -597,7 +564,7 @@ function csEntryCard(cs){const R=csR(cs),ids=cs.ppl.map(p=>p.id).filter(id=>csCa
  ${nA?csAbaTotHtml(cs,a):''}
  ${PL&&!done?csFaceHtml(F,[],false):''}
  ${done?'':`<div class="vg-slots">${Array.from({length:R.ape},(_,j)=>`<span class="vg-slot${cur3[j]?' on':''}">${cur3[j]?esc(cur3[j]):''}</span>`).join('')}</div>
- <div class="ad-pad lc-pad" style="--cols:${K.length>8?Math.ceil(K.length/2):K.length};margin-top:8px">${K.map(k=>`<button class="${csKcol(cs,k)}" data-csk="${k}" aria-label="score ${k}">${k=='M'&&nA?(sg<nA-1?'Miss':'Miss (0)'):k}</button>`).join('')}</div>`}
+ ${stKeys({keys:K,attr:'data-csk',colFn:k=>csKcol(cs,k),mt:8,labFn:k=>k=='M'&&nA?(sg<nA-1?'Miss':'Miss (0)'):k})}`}
  <button class="btn ghost" id="csundo" style="margin-top:6px" ${csEnds(cs,a).length||sg?'':'disabled'}>${nA?'Undo':'Undo last arrow'}</button>`}</div>`}
 /* analysis straight under the score once my own card is finished (the same summary and group analysis Just me shows) */
 function csAnCard(cs){try{const me=csMe();if(!csP(cs,me)||!csDoneP(cs,me)||!window.roundSummary)return'';const s=S.sessions.find(x=>x.id=='cs-'+cs.code);if(!s)return'';return`<div id="csan">${roundSummary(s)}${window.shootCompareHTML?shootCompareHTML(s):''}</div>`}catch(e){console.error(e);return''}}
@@ -616,7 +583,7 @@ function csView(code){const cs=csGet(code);if(!cs)return;
  if(cs.status=='invite'){app.innerHTML=`<div id="csview"><div class="card dark"><span class="kicker">Casual shoot</span><h1>${esc(cs.name)}</h1><p class="small">${esc(testerName(cs.host))} added you. Tap Join on your Score tab.</p></div></div>`;return}
  const canMp=csMpDisc(cs.disc),mpLive=!!(cs.mp&&cs.mp.on),mpOk=cs.ppl.length>=2,seedsN=csSeeds(cs).length,lad=m&&window.suLadder?suLadder(m):[],mpDone=lad.length&&lad[lad.length-1].res.winner;
  const ask=canMp&&host&&fin&&mpOk&&!mpLive&&!(cs.mp&&cs.mp.ask)&&seedsN>=2;
- const tab=`<table class="ad-tab cs-tab" style="width:100%"><thead><tr>${fin?'<th>#</th>':''}<th>Archer</th><th>${R.d3?'Targets':'Ends'}</th><th>Score</th><th>${csTB(cs)[0]+'s'}</th><th>${csTB(cs)[1]==='X'?'X':csTB(cs)[1]+'s'}</th></tr></thead><tbody>${sortedRows.map((r,ri)=>{const p=csP(cs,r.id);return`<tr data-csrow="${esc(r.id)}">${fin?`<td class="small muted">${ri+1}</td>`:''}<td>${esc(r.nm)}${r.id==me?' (you)':''}${p&&!p.tid?' <span class="small muted">name only</span>':''}${csMixed(cs)?` <span class="small muted">${csAF(cs,r.id)=='single'?'single face':'3-spot'}</span>`:''}${csCloutDist(cs,r.id)?` <span class="small muted">${csCloutDist(cs,r.id)} m</span>`:''}${p&&p.tid&&p.tid!=cs.host&&!(cs.seen||{})[p.tid]&&!csEnds(cs,r.id).length&&host?' <span class="small muted">invited</span>':''}</td><td>${r.n}/${R.ends}</td><td><b>${r.tot}</b></td><td>${r.t10}</td><td>${r.x}</td></tr>`}).join('')}</tbody></table>
+ const tab=`${stTot({id:'cstab',nm:fin?1:0,cols:[...(fin?[{h:'#'}]:[]),{h:'Archer'},{h:R.d3?'Targets':'Ends'},{h:'Score'},{h:csTB(cs)[0]+'s'},{h:csTB(cs)[1]==='X'?'X':csTB(cs)[1]+'s'}],rows:sortedRows.map((r,ri)=>{const p=csP(cs,r.id);return{nm:r.nm,nmHtml:`${esc(r.nm)}${r.id==me?' (you)':''}${p&&!p.tid?' <span class="small muted">name only</span>':''}${csMixed(cs)?` <span class="small muted">${csAF(cs,r.id)=='single'?'single face':'3-spot'}</span>`:''}${csCloutDist(cs,r.id)?` <span class="small muted">${csCloutDist(cs,r.id)} m</span>`:''}${p&&p.tid&&p.tid!=cs.host&&!(cs.seen||{})[p.tid]&&!csEnds(cs,r.id).length&&host?' <span class="small muted">invited</span>':''}`,attr:` data-csrow="${esc(r.id)}"`,cells:[...(fin?[ri+1]:[]),'',r.n+'/'+R.ends,`<b>${r.tot}</b>`,r.t10,r.x]}})})}
  ${csMixed(cs)?`<p class="small muted" id="csfacenote" style="margin:4px 0 0">Different faces: each archer shoots their own, scored on the same ${ROUNDS[cs.round]&&ROUNDS[cs.round].wa18?'10 to M':'X, 10 to M'} scale.</p>`:''}
  <p class="small muted" style="margin:4px 0 0">${fin?'This shoot\'s scores only, highest to lowest.':'This shoot\'s scores only, in the order people were added.'} Not counted in any league.</p>`;
  const ends=`<details id="csends"><summary class="small">${R.d3?'Targets':'Ends'} for each archer</summary>${rows.map(r=>`<div class="small" style="margin:6px 0"><b>${esc(r.nm)}</b>: ${r.E.length?r.E.map((e,i)=>`${R.d3?'T':'E'}${i+1} ${esc(e.join(' '))} (${csTotal(e,cs)})`).join(' · '):'no ends yet'}</div>`).join('')}</details>`;

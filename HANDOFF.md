@@ -7,6 +7,19 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 
 
+## 5 Dec 2026, 14:16 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1392u (resume where you left off) and t1394u (one shared score screen and totals table, "we fix one, get it perfect"). Task JAC-54.
+- Done: Preview only, do not merge. Cache `v2026-12-05-1416-sharedscreens`.
+  - **Shared screens.** New `shared.js` holds the one Score Sheet block, Score End screen, key pad, archer chips and totals table. IFAA, the ABA group card (Peel), casual, leagues (templates and the older card) and Lingkana now build from it. IFAA's own totals table, event table, sheet, chips, header, Next button and pad are deleted.
+  - **Totals table.** One `stTot`: the name stays on one line (ellipsis, full name on hold), numbers are right-aligned, max scores are in the column headers, X has its own column only when the round has X's. This fixes the letter-by-letter "Nathaniel Stride" on the IFAA totals.
+  - **Resume.** New `resume.js` plus note calls in IFAA, Peel, Just me, casual and league. Position (archer, target or end, arrow, screen, the stay-until-Next hold) is kept in its own localStorage key `scoretool.rs.v1`, never inside saved scores and never synced. Home and Score show a Resume scoring card. A card saved before this has no record and resumes at its first unscored arrow. Lingkana reuses its own record (`scoretool.lk.resume.v1`).
+  - **Rule.** `tools/shared_layout_test.py` (run by safety-smoke) fails if a round file builds its own table, sheet, end screen or pad. Added to PROJECT_RULES.md.
+  - No scoring data, calculation or saved card is touched or migrated.
+- Left alone on purpose: app.js Just me end screen (the single-archer original, with the plotted face), Lingkana standings tables, and the staged `/test/` folder (its own older copy).
+- Tests: see the PR.
+- Decision: Nathe t1395u: leave the scores alone, layout and code only. Preview only until he says go.
+
 ## 5 Dec 2026, 13:09 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1391u (JAC-53): the Distances in Yards toggle only added a couple of yard rows and left the rest in metres.

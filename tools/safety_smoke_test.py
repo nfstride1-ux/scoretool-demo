@@ -55,6 +55,7 @@ def main():
     import dropdowns_closed_check  # standing rule: every dropdown starts closed
     h = dropdowns_closed_check.hits()
     chk('dropdowns start closed (no <details open> or auto-open)', not h, ', '.join(h[:12]))
+    chk('every round type uses the shared score screens (shared.js)', subprocess.run([sys.executable, str(ROOT / 'tools' / 'shared_layout_test.py')], capture_output=True, text=True).returncode == 0, 'run tools/shared_layout_test.py')
     port = free_port()
     base = f'http://127.0.0.1:{port}'
     srv = subprocess.Popen(
