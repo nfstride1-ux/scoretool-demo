@@ -6,6 +6,27 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 
 
+## 5 Dec 2026, 08:36 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1385u: all dropdowns start closed (JAC-51).
+- Done: Preview only, do not merge (Peel IFAA shoot day). Cache `v2026-12-05-0832-closed`. These now start closed:
+  - Help guides (the "start" guide used to open by default).
+  - League Rules (opened whenever rules existed).
+  - Stats Outdoor rating breakdown.
+  - Arrow chooser "Sizes just outside the chart range" (opened for indoor/3D).
+  - Root and test/ were both changed. test/ cache was bumped too.
+- Kept on purpose, marked `allow-open:`: sections the user opened that stay open across a re-render (arrow chooser, FOC parts, arrow setup, fix a score, create squad, h2h rows, help guide the user opened, arrow details after an edit, more names after Add), the Help > Build an arrow deep link, and print (opens all guides, restores after).
+- New check: `tools/dropdowns_closed_check.py` runs inside `tools/safety_smoke_test.py`.
+- Tests:
+  - tools/safety_smoke_test.py 16/16 (includes the new check).
+  - tools/privacy_scan.py pass.
+  - tools/lk_resume_compat_test.py 18/18 (old build = live main 2d13210; scores identical).
+  - tools/ifaa_scoreflow_test.py 84/84.
+  - tools/ac6_test.py times out waiting for `[data-tester=nathe]` on main too (stale test, not this change).
+  - Screenshots in /workspace/st-closed-shots/.
+- No score entry flow or saved data changed.
+- Next: Nathe reviews the preview. Merge only on his own words.
+
 ## 4 Dec 2026, 04:53 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1375u "110 go".

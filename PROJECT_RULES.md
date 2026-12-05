@@ -33,6 +33,7 @@ These already work. A change that breaks one of them is not finished.
 
 - Stripe tiers stay off until Nathe says to turn them on.
 - Keep pull requests small. Checks stay green.
+- **Dropdowns (Nathe t1385u, 5 Dec 2026):** every dropdown, `<details>` and accordion starts closed, including rules, help guides, league rules, settings sections and tool panels. Only a tap by the user, or a deep link to that one section, opens one. A section the user opened may stay open across a re-render. Any line that sets `open` needs an `allow-open:` comment. `tools/dropdowns_closed_check.py` runs in safety-smoke and enforces this.
 - **Who can ship.** Jarvis is the lead and the default builder. Claude, OpenAI, and Grok Bot may also ship code. Every change goes through a pull request that passes `safety-smoke` and `privacy-scan`, and the person who did the work adds a signed entry to [HANDOFF.md](HANDOFF.md) using `[Jarvis]`, `[Claude]`, `[OpenAI]`, or `[Grok Bot]`. Nothing goes live without Nathe's own OK. Do not merge a pull request unless Nathe has approved that merge.
 
 ## File map

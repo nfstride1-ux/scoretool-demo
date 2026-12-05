@@ -28,7 +28,7 @@ function form(){const s=EDIT.s,b=window.arrowBuild?arrowBuild(s):null;
  ${F('name','Name','','e.g. Outdoor X10s',1)}
  <div class="labgrid2"><div>${F('shaft','Shaft','make and model','e.g. Easton X10',1)}${F('spine','Spine','','e.g. 500',1)}${F('len','Length','inches, nock throat to end','e.g. 28.5')}</div>
  <div>${F('pt','Point weight','grains','e.g. 110')}${F('wt','Total weight','grains, weighed','e.g. 405')}${F('fletch','Fletching','','e.g. 3 x Spin Wing 1.75',1)}</div></div>
- <details class="acmore" id="mafocd"${EDIT.focOpen?' open':''}><summary>Parts for FOC (optional)</summary><div class="labgrid2"><div>
+ <details class="acmore" id="mafocd"${EDIT.focOpen/* allow-open: only a section the user opened */?' open':''}><summary>Parts for FOC (optional)</summary><div class="labgrid2"><div>
   ${F('gpi','Shaft weight','grains per inch','e.g. 5.7')}${F('ins','Insert, pin or collar','grains','0')}${F('nock','Nock','grains','e.g. 6')}</div><div>
   ${F('vanes','All vanes together','grains','')}${F('vpos','Vane middle from the nock throat','inches','blank = at the nock')}${F('bp','Measured balance point','inches from the nock throat','')}</div></div></details>
  <p id="mafoc" style="margin:10px 0 0">FOC <span class="labout">${b&&isFinite(b.foc)?f1(b.foc)+'%':'-'}</span> <span class="small muted">${b&&isFinite(b.foc)?(b.meas?'from your measured balance point':'worked out from the part weights (an estimate)'):'add length, point and shaft weight, or a measured balance point'}</span>${b&&isFinite(b.tw)&&!b.missing.length?`<br><span class="small">Worked-out total weight <b>${Math.round(b.tw)} gr</b></span>`:''}</p>
