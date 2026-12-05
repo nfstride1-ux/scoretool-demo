@@ -69,6 +69,10 @@ def banner(P):
 def resume(P):
     tap(P, '#rsgo'); P.wait_for_timeout(500)
 
+def maybe_resume(P):
+    if banner(P): resume(P)
+    else: P.wait_for_timeout(300)
+
 def jstr(P, js): return P.evaluate(js)
 
 def shot(P, name): P.screenshot(path=os.path.join(SHOTS, name + '.png'))
@@ -126,11 +130,9 @@ def run_ifaa(b, W):
     i = ifaa_info(P)
     chk(f'{t}: Alex on target 1 with 2 arrows shot', i['who'] == 'Alex' and i['ends'][1] == '54' and i['tgt'] == 1, i)
     before = P.evaluate("JSON.stringify(S.ifaa)")
-    tab(P, 'score'); bn = banner(P)
-    chk(f'{t}: Score tab offers Resume (Alex, target 1, arrow 3)', bn is not None and 'Alex' in bn['pos'] and 'arrow 3' in bn['pos'], bn)
-    shot(P, f'{W}-ifaa-banner-score')
-    resume(P); i = ifaa_info(P)
-    chk(f'{t}: Resume from Score tab lands on Alex, target 1, third arrow (nothing re-shot)', i['who'] == 'Alex' and i['tgt'] == 1 and i['ends'][1] == '54' and not i['sheet'], i)
+    tab(P, 'score'); P.wait_for_timeout(500); i = ifaa_info(P)
+    chk(f'{t}: Score tab (live scoreback.js) drops straight in on Alex, target 1, third arrow', i['who'] == 'Alex' and i['tgt'] == 1 and i['ends'][1] == '54' and not i['sheet'], i)
+    shot(P, f'{W}-ifaa-score-straight-in')
     chk(f'{t}: resuming changed no scores', P.evaluate("JSON.stringify(S.ifaa)") == before)
     # reload (app closed)
     reload(P); tab(P, 'home'); bn = banner(P)
@@ -146,9 +148,7 @@ def run_ifaa(b, W):
     tap(P, '#ifaanext'); i = ifaa_info(P)
     chk(f'{t}: Next after the last archer goes to the Score Sheet', i['sheet'] and i['who'] is None, i)
     # Score Sheet: leave to another tab, Resume lands on the Score Sheet, Add Scores = Sam target 2
-    tab(P, 'score'); bn = banner(P)
-    chk(f'{t}: Score tab banner says Score Sheet, 1 of 28 targets done', bn is not None and 'Score Sheet' in bn['pos'] and '1 of 28' in bn['pos'], bn)
-    resume(P); i = ifaa_info(P)
+    tab(P, 'score'); P.wait_for_timeout(500); maybe_resume(P); i = ifaa_info(P)
     chk(f'{t}: Resume lands on the Score Sheet', i['sheet'], i)
     shot(P, f'{W}-ifaa-sheet')
     tap(P, '#ifaaaddtop'); i = ifaa_info(P)
@@ -394,9 +394,7 @@ def run_peel(b, W):
     chk(f'{t}: Resume returns to Sam holding, Next is Alex', s['who'] == 'Sam' and s['next'] and 'Alex' in s['nexttxt'], s)
     tap(P, '#pgnext'); s = pg_state(P)
     chk(f'{t}: Next moves to Alex, target 1', s['who'] == 'Alex' and 'Target 1 ' in s['tg'] and s['zones'] > 0, s)
-    tab(P, 'score'); bn = banner(P)
-    chk(f'{t}: Score tab offers Resume (Alex, target 1)', bn is not None and 'Alex' in bn['pos'] and 'target 1 ' in bn['pos'], bn)
-    resume(P); s = pg_state(P)
+    tab(P, 'score'); P.wait_for_timeout(500); maybe_resume(P); s = pg_state(P)
     chk(f'{t}: Resume lands on Alex, target 1', s['who'] == 'Alex' and 'Target 1 ' in s['tg'] and s['zones'] > 0, s)
     tap(P, '#pgcardx [data-pgz="B"]'); s = pg_state(P)
     chk(f'{t}: Alex last in the group stays on Alex until Next', s['who'] == 'Alex' and s['next'], s)
@@ -406,7 +404,7 @@ def run_peel(b, W):
     chk(f'{t}: Resume after reload is on Alex holding, Next is Sam', s['who'] == 'Alex' and s['next'] and 'Sam' in s['nexttxt'], s)
     tap(P, '#pgnext'); s = pg_state(P)
     chk(f'{t}: Next goes to Sam target 2 (no wrap back to target 1)', s['who'] == 'Sam' and 'Target 2 ' in s['tg'], s)
-    reload(P); tab(P, 'score'); resume(P); s = pg_state(P)
+    reload(P); tab(P, 'score'); P.wait_for_timeout(500); maybe_resume(P); s = pg_state(P)
     chk(f'{t}: reload then Resume is Sam, target 2, scores kept (1 target each)', s['who'] == 'Sam' and 'Target 2 ' in s['tg'] and s['n'] == [1, 1], s)
     c.close()
 
