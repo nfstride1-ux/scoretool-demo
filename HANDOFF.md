@@ -7,6 +7,16 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 
 
+## 5 Dec 2026, 14:30 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1396u and t1397u (JAC-54, quick fix, mid-shoot). Preview only, do not merge. Cache `v2026-12-05-1430-ifaatotals`.
+- Done:
+  - **IFAA totals table** now uses the shared `stTot` (new `shared.js`): archer name on one line with an ellipsis, "Archer" never split, X in its own narrow column only when the round has X's, max scores under the headings, fits 390px. The Event total table uses it too. Layout only: no scoring code or saved data changed.
+  - **Back straight into scoring.** New `scoreback.js`: while an IFAA or ABA group card is on the scoring screen a UI marker is kept in its own localStorage key `scoretool.rs.back.v1` (never in saved scores, never synced). Tapping Score or Clubs after leaving (Sight marks, another tab, reload) reopens the card at the same archer, target and arrow, and still holding for Next if he was. The card's own Back button clears the marker.
+  - Rule for the follow-up PR: every round type draws its scoring screens from `shared.js`.
+- Tests: tools/ifaa_totals_back_test.py (2-archer IFAA card with X's, a card saved before this change, 390 and 1280).
+- Half-done: the full shared-layout and resume-everywhere work is branch `shared-screens-resume`, second PR.
+
 ## 5 Dec 2026, 13:09 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1391u (JAC-53): the Distances in Yards toggle only added a couple of yard rows and left the rest in metres.
