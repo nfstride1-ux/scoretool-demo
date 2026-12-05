@@ -7,6 +7,17 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 
 
+## 6 Dec 2026, 06:24 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1408u (JAC-56): "Instead of horizontal. Make that the actual setting. Sometimes they are wrong."
+- Done: Preview only, do not merge. Cache `v2026-12-06-0624-sightact`. Branch `sight-actual`.
+  - In Setups & sight marks the Horizontal column is now **Actual (what worked)**. Type the setting that really worked when the vertical / estimated mark was off.
+  - Where an Actual is typed, that is the value shown on the scoring-screen sight hint, on the printed sight card, and the value Estimate other marks uses (in preference to Vertical).
+  - Existing stored Horizontal values (`h`) are left in storage and are not shown. Actual is stored in a new `act` field. Saved scores are not touched. The Yards / Metres switch still carries Actual (and the hidden Horizontal) for every distance.
+- Tests: tools/sight_actual_test.py 35/35 at 390 and 1280 (scratch profile: type Actual, reload, switch yards/metres, estimate prefers Actual, scoring hint, print card; existing marks including hidden h and all scores byte-identical). tools/sight_yards_test.py 46/46. tools/sight_allyards_test.py 41/41. tools/safety_smoke_test.py 16/16. tools/privacy_scan.py pass. Screenshot /workspace/st-actual/390-actual.png.
+- Half-done: push, open a PR, publish the lab preview. Do not merge.
+- Decision: Nathe t1408u. Preview only until he says go.
+
 ## 5 Dec 2026, 14:30 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1396u and t1397u (JAC-54, quick fix, mid-shoot). Preview only, do not merge. Cache `v2026-12-05-1430-ifaatotals`.

@@ -12,9 +12,11 @@ function gearRedraw(){const y=scrollY;if(typeof view!='undefined'&&String(view).
 function parseDist(d){const m=String(d||'').trim().match(/^(\d+(?:\.\d+)?)\s*(m|yd|y)?$/i);if(!m)return null;const u=!m[2]?'':(m[2].toLowerCase()=='m'?'m':'yd');return{n:+m[1],s:Number.isInteger(+m[1])?String(Math.round(+m[1])):String(+m[1]),u}}
 function distKey(n,u){const s=Number.isInteger(+n)?String(Math.round(+n)):String(+n);return s+(u=='yd'?'yd':'m')}
 function asUnit(d,u){const p=parseDist(d);return p?distKey(p.n,u=='yd'?'yd':'m'):d}
-function markHas(m){return!!(m&&(String(m.v||'')||String(m.h||'')||String(m.vAlt||'')||String(m.hAlt||'')))}
+function markHas(m){return!!(m&&(String(m.v||'')||String(m.act||'')||String(m.h||'')||String(m.vAlt||'')||String(m.hAlt||'')||String(m.actAlt||'')))}
+/* Shown / used mark: Actual (what worked) if typed, otherwise the vertical mark. Horizontal (m.h) is kept in storage but is not shown. */
+function markVal(m){if(!m)return'';const a=String(m.act||'').trim();return a||String(m.v||'').trim()}
 /* merge two mark objects for the same distance: never drop a value. Prefer the first (destination unit) when both have the same field. */
-function mergeMark(a,b){if(!b)return a?Object.assign({},a):{};if(!a)return Object.assign({},b);const o=Object.assign({},a);for(const k of Object.keys(b)){const bv=b[k],av=o[k];if(bv==null||bv==='')continue;if(av==null||av===''){o[k]=bv;continue}if(String(av)===String(bv))continue;if((k==='v'||k==='h')&&!o[k+'Alt'])o[k+'Alt']=bv}return o}
+function mergeMark(a,b){if(!b)return a?Object.assign({},a):{};if(!a)return Object.assign({},b);const o=Object.assign({},a);for(const k of Object.keys(b)){const bv=b[k],av=o[k];if(bv==null||bv==='')continue;if(av==null||av===''){o[k]=bv;continue}if(String(av)===String(bv))continue;if((k==='v'||k==='h'||k==='act')&&!o[k+'Alt'])o[k+'Alt']=bv}return o}
 function relabelMarks(M,u){if(!M)return M;u=u=='yd'?'yd':'m';const keys=Object.keys(M),groups=new Map();
  for(const d of keys){const p=parseDist(d),g=p?p.s:d;if(!groups.has(g))groups.set(g,[]);groups.get(g).push(d)}
  const out={};
@@ -46,10 +48,10 @@ function markUnit(b,a){
   if(rec&&rec.id!=AS1&&rec.unit)return rec.unit=='yd'?'yd':'m';
   if(b&&b.markUnit&&(!a||a.id==AS1))return b.markUnit=='yd'?'yd':'m';
   const M=peekMarks(b,a)||{};
-  let m=0,y=0;for(const d in M){if(!(M[d]&&(String(M[d].v||'')||String(M[d].h||''))))continue;if(/yd$/i.test(d)||/y$/i.test(d))y++;else if(/m$/i.test(d))m++}
+  let m=0,y=0;for(const d in M){if(!markHas(M[d]))continue;if(/yd$/i.test(d)||/y$/i.test(d))y++;else if(/m$/i.test(d))m++}
   return y>m?'yd':'m'}
 function writeMarkUnit(b,a,u){u=u=='yd'?'yd':'m';if(!a||a.id==AS1){if(b)b.markUnit=u;return}setRec(a).unit=u}
-window.markUnit=markUnit;window.writeMarkUnit=writeMarkUnit;window.applyMarkUnit=applyMarkUnit;window.ensureMarkUnit=ensureMarkUnit;window.asUnit=asUnit;window.parseDist=parseDist;window.distKey=distKey;window.markAt=markAt;window.relabelMarks=relabelMarks;
+window.markUnit=markUnit;window.writeMarkUnit=writeMarkUnit;window.applyMarkUnit=applyMarkUnit;window.ensureMarkUnit=ensureMarkUnit;window.asUnit=asUnit;window.parseDist=parseDist;window.distKey=distKey;window.markAt=markAt;window.relabelMarks=relabelMarks;window.markVal=markVal;window.markHas=markHas;
 function mySets(){const gone=!!(S.arrowGone&&S.arrowGone[S.profile]&&S.arrowGone[S.profile][AS1]);const L=(S.arrowSets||[]).filter(a=>a.archer==S.profile);return L.some(a=>a.id==AS1)||gone?L:[{id:AS1,archer:S.profile,name:'Arrows 1'},...L]}
 function curSet(){const L=mySets();return L.find(a=>a.id==((S.arrowSel||{})[S.profile]))||L[0]}
 function setRec(a){S.arrowSets=S.arrowSets||[];let r=S.arrowSets.find(x=>x.id==a.id&&x.archer==S.profile);if(!r){r={...a};S.arrowSets.push(r)}return r}
@@ -59,7 +61,7 @@ function peekMarks(b,a){if(!b)return{};if(!a||a.id==AS1)return b.marks||{};retur
 function srcText(a){return a.id=='as-nathe-ace-20261023'?'Sight mark sheet, 23 Oct 2026 12:10 AWST (Concept x - Ace, 85 m density altitude)':a.src||''}
 function setDesc(a){return[a.shaft,a.spine,a.len?a.len+'"':'',a.pt?a.pt+' gr':'',a.wt?a.wt+' gr arrow':''].filter(Boolean).join(' · ')}
 window.arrowSets=()=>mySets().map(a=>({...a}));
-function sightFor(dist){const b=curBow();if(!b||!dist)return'';const a=curSet();const m=markAt(peekMarks(b,a),dist,markUnit(b,a));return m&&m.v?m.v+(m.h?' / '+m.h:''):''}
+function sightFor(dist){const b=curBow();if(!b||!dist)return'';const a=curSet();const m=markAt(peekMarks(b,a),dist,markUnit(b,a));return markVal(m)}
 function renderGear(){seedBows();const L=myBows(),b=curBow(),AL=mySets(),a=curSet();if(b&&ensureMarkUnit(b,a))save();const M=peekMarks(b,a),el=document.createElement('div');el.className='card';el.id='gearcard';
  el.innerHTML=`<span class="kicker">Gear</span><h2>Sight marks</h2>
  ${L.length?`<label for="bsel">Bow setup</label><select id="bsel">${L.map(x=>`<option value="${x.id}" ${x==b?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:'<p class="small muted">Add a bow setup to save its sight marks.</p>'}
@@ -75,8 +77,8 @@ function renderGear(){seedBows();const L=myBows(),b=curBow(),AL=mySets(),a=curSe
  <button type="button" id="smunitm" class="btn${markUnit(b,a)=='m'?'':' ghost'}" style="padding:8px 14px;min-height:44px${markUnit(b,a)=='m'?';background:var(--blue);border-color:var(--blue);color:#fff':''}">Metres</button>
  <button type="button" id="smunityd" class="btn${markUnit(b,a)=='yd'?'':' ghost'}" style="padding:8px 14px;min-height:44px${markUnit(b,a)=='yd'?';background:var(--blue);border-color:var(--blue);color:#fff':''}">Yards</button></div>
  <p class="small muted" id="smunitnote" style="margin:4px 0 0">This set is in ${markUnit(b,a)=='yd'?'yards':'metres'}. Switching Metres or Yards changes every distance on this list to that unit. The mark numbers stay the same.</p>
- <div class="smwrap"${bowDists(b,M,a).length>14?' style="max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin-top:10px"':''}><table style="width:100%;margin-top:${bowDists(b,M,a).length>14?0:10}px;border-collapse:collapse"><thead style="position:sticky;top:0;background:var(--card,#fff);z-index:1"><tr><th style="text-align:left">Distance</th><th>Vertical</th><th>Horizontal <span class="small muted">(optional)</span></th></tr></thead><tbody>
- ${bowDists(b,M,a).map(d=>{const m=M[d]||{};return`<tr><th scope="row" style="text-align:left;font-size:18px">${esc(d)}</th>${['v','h'].map(k=>`<td style="padding:4px"><input class="smk" data-d="${esc(d)}" data-k="${k}" value="${esc(m[k]||'')}" inputmode="decimal" aria-label="${esc(d)} ${k=='v'?'vertical':'horizontal'} mark" placeholder="–" style="width:100%;min-height:48px;font-size:18px;text-align:center"></td>`).join('')}</tr>`}).join('')}</tbody></table></div>${bowDists(b,M,a).length>14?`<p class="small muted" style="margin:4px 0 0">${bowDists(b,M,a).length} distances. Scroll the list.</p>`:''}
+ <div class="smwrap"${bowDists(b,M,a).length>14?' style="max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin-top:10px"':''}><table style="width:100%;margin-top:${bowDists(b,M,a).length>14?0:10}px;border-collapse:collapse"><thead style="position:sticky;top:0;background:var(--card,#fff);z-index:1"><tr><th style="text-align:left">Distance</th><th>Vertical</th><th>Actual <span class="small muted">(what worked)</span></th></tr></thead><tbody>
+ ${bowDists(b,M,a).map(d=>{const m=M[d]||{};return`<tr><th scope="row" style="text-align:left;font-size:18px">${esc(d)}</th>${[['v','vertical mark'],['act','actual mark, what worked']].map(([k,lab])=>`<td style="padding:4px"><input class="smk" data-d="${esc(d)}" data-k="${k}" value="${esc(m[k]||'')}" inputmode="decimal" aria-label="${esc(d)} ${lab}" placeholder="–" style="width:100%;min-height:48px;font-size:18px;text-align:center"></td>`).join('')}</tr>`}).join('')}</tbody></table></div>${bowDists(b,M,a).length>14?`<p class="small muted" style="margin:4px 0 0">${bowDists(b,M,a).length} distances. Scroll the list.</p>`:''}
  <div class="row" style="gap:6px;margin-top:8px"><input id="ndist" inputmode="decimal" placeholder="Add distance" aria-label="Add your own distance" style="flex:1;min-height:48px"><select id="nunit" aria-label="Unit" style="width:70px;min-height:48px"><option value="m"${markUnit(b,a)=='m'?' selected':''}>m</option><option value="yd"${markUnit(b,a)=='yd'?' selected':''}>yd</option></select><button class="btn" id="nadd">Add</button></div>
  ${window.openSightImport?'<button class="btn ghost" id="simpopen" type="button" style="margin-top:8px;width:100%">Load PDF or CSV</button>':''}
  <p class="small muted">Every change is saved to this bow and arrow set and logged in your setup diary.</p>`:''}`;
@@ -91,7 +93,7 @@ function renderGear(){seedBows();const L=myBows(),b=curBow(),AL=mySets(),a=curSe
  if($('#amyarr'))$('#amyarr').onclick=()=>nav('lab_myarrows');
  if($('#bren'))$('#bren').onclick=()=>{const n=prompt('New name',b.name);if(n&&n.trim()){b.name=n.trim();save();gearRedraw()}};
  el.querySelectorAll('.smk').forEach(i=>i.onchange=()=>{const d=i.dataset.d,k=i.dataset.k,MM=marksOf(b,a),m=MM[d]=MM[d]||{},old=m[k]||'',nv=i.value.trim();if(old==nv)return;m[k]=nv;
-  S.setup=S.setup||[];S.setup.push({id:'sm'+Date.now(),archer:S.profile,date:today(),cat:'Sight',change:`${a.id!=AS1?a.name+', ':''}${d}${k=='h'?' horizontal':''}: ${old||'none'} to ${nv||'cleared'}`,reason:'',noticed:'',bow:b.name,...(a.id!=AS1?{arrows:a.name}:{})});save();
+  S.setup=S.setup||[];S.setup.push({id:'sm'+Date.now(),archer:S.profile,date:today(),cat:'Sight',change:`${a.id!=AS1?a.name+', ':''}${d}${k=='act'?' actual':k=='h'?' horizontal':''}: ${old||'none'} to ${nv||'cleared'}`,reason:'',noticed:'',bow:b.name,...(a.id!=AS1?{arrows:a.name}:{})});save();
   i.style.outline='3px solid '+(CB()?'#5ab0ff':'#16a34a');setTimeout(()=>i.style.outline='',800)});
  if($('#smunitm'))$('#smunitm').onclick=()=>{if(markUnit(b,a)=='m')return;applyMarkUnit(b,a,'m');save();gearRedraw()};
  if($('#smunityd'))$('#smunityd').onclick=()=>{if(markUnit(b,a)=='yd')return;applyMarkUnit(b,a,'yd');save();gearRedraw()};
