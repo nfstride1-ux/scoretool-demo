@@ -7,6 +7,14 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 
 
+## 6 Dec 2026, 14:25 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1411u (JAC-58): IFAA Field totals half by half, Prog restarts at unit 2, score sheet should look like the main Score tab table, not the plain target list. Preview only, do not merge. Cache `v2026-12-06-1425-ifaasheet`. Same PR #117 (share sheet + this).
+- Done: the IFAA card's per-archer score sheet now draws the same `ad-tab` table the Score tab uses (`#`, Scores with the face sub-line `@ Unit 1` / `@ Unit 2`, End, Prog, `adb` chips). Prog restarts at 0 at the first target of each unit. Under the table: Unit 1 total, Unit 2 total, X count (when the round has X's), Grand total. Name / score / max / X / targets done, Share sheet and Fix a target stay. Display only: no saved score or calculation is touched. Other round types unchanged. The #117 share PNG already restarts its running totals each unit; left as-is.
+- Tests: tools/ifaa_share_test.py (card sheet + share) 87/0 at 390 and 1280 on a scratch profile. ifaa_totals_back 50/0, ifaa_scoreflow 84/84, ifaa_x 71/0, safety-smoke 16/0, privacy scan pass.
+- Decision: Preview only until Nathe says go. Do not merge.
+
+
 ## 6 Dec 2026, 06:25 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1407u (JAC-55): "add a shareable score card to IFAA, make it look like the working ABA shared score card". Preview only, do not merge. Cache `v2026-12-06-0633-ifaashare` (rebased onto main after PR #116 / `v2026-12-06-0624-sightact`).

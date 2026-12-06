@@ -93,6 +93,70 @@ def tokens(R, E, name_hdr_skip=True):
     day = sum(pts(a) for e in E if len(e) == ape for a in e)
     return out + ['ROUND TOTAL', str(day)]
 
+
+def card_sheet(P, q=0):
+    return P.evaluate("""(q)=>{
+      const root=document.querySelector('[data-ifaapaper="'+q+'"]');
+      if(!root)return null;
+      const units=[...root.querySelectorAll('table.ad-tab')].map(T=>{
+        const face=(T.querySelector('th:nth-child(2) div')||{}).textContent||'';
+        const heads=[...T.querySelectorAll('thead th')].map(th=>th.childNodes[0].textContent.trim());
+        const rows=[...T.querySelectorAll('tbody tr')].map(tr=>({
+          n:+tr.cells[0].textContent,
+          arrows:[...tr.cells[1].querySelectorAll('.adb')].map(sp=>sp.textContent),
+          cols:[...tr.cells[1].querySelectorAll('.adb')].map(sp=>([...sp.classList].find(c=>c.startsWith('k-'))||'')),
+          end:tr.cells[2].textContent.trim(),
+          prog:tr.cells[3].textContent.trim()
+        }));
+        return {unit:T.getAttribute('data-ifaaunit'), face, heads, rows};
+      });
+      const unitTots={};
+      root.querySelectorAll('[data-ifaaunitotal]').forEach(el=>{unitTots[el.getAttribute('data-ifaaunitotal')]=el.querySelector('b').textContent});
+      const x=root.querySelector('[data-ifaaxcount] b');
+      const g=root.querySelector('[data-ifaagrand] b');
+      return {band:(root.querySelector('.ad-band')||{}).textContent, units, unitTots, x:x&&x.textContent, grand:g&&g.textContent};
+    }""", q)
+
+def want_rows(ends, ape=4, unit=14, lo=0, hi=None):
+    if hi is None: hi = len(ends)
+    rows=[]; run=0
+    for i in range(lo, hi):
+        e=ends[i] if i < len(ends) else []
+        if len(e)==ape:
+            end=sum(pts(a) for a in e); run+=end
+            rows.append({'n':i+1,'arrows':e,'end':str(end),'prog':str(run)})
+        elif e:
+            rows.append({'n':i+1,'arrows':e,'end':'','prog':''})
+    return rows
+
+def check_card(P, t, ends, q, partial=False):
+    d=card_sheet(P,q)
+    chk(f'{t}: uses the Score tab table (# Scores End Prog) with a grey round band', bool(d) and d['band']=='IFAA Field Round' and d['units'] and d['units'][0]['heads']==['#','Scores','End','Prog'], d and d.get('band'))
+    if not d: return
+    tlist, u, day, xs = expect(ends, {'ape':4,'unit':14})
+    n_units=2 if any(i>=14 and i<len(ends) and len(ends[i])==4 for i in range(len(ends))) or len([e for e in ends if len(e)==4])>14 else (2 if len(ends)>14 else 1)
+    # unit tables present with @ Unit N and face line
+    for i,U in enumerate(d['units']):
+        chk(f'{t}: unit {i+1} table has the face sub-line @ Unit {i+1}', 'IFAA face' in U['face'] and f'@ Unit {i+1}' in U['face'], U['face'])
+    wr1=want_rows(ends, lo=0, hi=min(14,len(ends)))
+    got1=[{k:r[k] for k in ('n','arrows','end','prog')} for r in d['units'][0]['rows']]
+    chk(f'{t}: unit 1 End and Prog (running) match the arrows', got1==wr1, got1[:3])
+    if len(d['units'])>1:
+        wr2=want_rows(ends, lo=14, hi=len(ends))
+        got2=[{k:r[k] for k in ('n','arrows','end','prog')} for r in d['units'][1]['rows']]
+        chk(f'{t}: unit 2 Prog restarts at 0 (first Prog equals that End, not unit 1 total)', got2==wr2 and wr2 and wr2[0]['prog']==wr2[0]['end'], got2[:2])
+    chk(f'{t}: Unit 1 total {u.get(0,0)}, Unit 2 total {u.get(1,0)}, Grand total {day}, X {xs}',
+        d['unitTots'].get('1')==str(u.get(0,0)) and (d['unitTots'].get('2')==str(u.get(1,0)) if 1 in u or len(d['units'])>1 else True) and d['grand']==str(day) and d['x']==str(xs), d)
+    # chip colours like the Score tab IFAA sheet: X and 5 blue, 4 and 3 black, M grey
+    badc=[]
+    for U in d['units']:
+        for r in U['rows']:
+            for a,c in zip(r['arrows'], r['cols']):
+                want='k-m' if a=='M' else 'k-b' if a in ('X','x','5') else 'k-k' if a in ('4','3') else c
+                if c!=want: badc.append((a,c,want))
+    chk(f'{t}: arrow chips use the Score tab colours (X and 5 blue, 4 and 3 black, M grey)', not badc, badc[:6])
+
+
 def run(b, W):
     port, s2 = (None, None)
     c, P = phone(b, W, BASE)
@@ -118,6 +182,20 @@ def run(b, W):
     P.wait_for_timeout(400)
     sam0 = P.evaluate("id=>JSON.stringify(ifaaEv().days.find(y=>y.id==id).a.map(x=>x.ends))", idn)
     chk(f'{W} IFAA: Score Sheet shows a Share sheet button for each archer', P.locator('#ifaasheet [data-ifaashare]').count() == 2, P.locator('[data-ifaashare]').count())
+    check_card(P, f'{W} Sam card sheet (28 targets)', SAM, 0)
+    check_card(P, f'{W} Alex card sheet (20 of 28)', ALEX, 1)
+    # screenshot: unit 2 restart (target 15 Prog equals End, not 218) and the totals
+    P.evaluate("()=>{const t=document.querySelector('[data-ifaapaper=\"0\"] table[data-ifaaunit=\"2\"]');if(t)t.scrollIntoView({block:'start'})}")
+    P.wait_for_timeout(200)
+    P.screenshot(path=os.path.join(SHOTS, f'{W}-ifaa-card-sheet-unit2.png'))
+    P.evaluate("()=>{const t=document.querySelector('[data-ifaapaper=\"0\"] [data-ifaagrand]');if(t)t.scrollIntoView({block:'center'})}")
+    P.wait_for_timeout(200)
+    P.screenshot(path=os.path.join(SHOTS, f'{W}-ifaa-card-sheet-totals.png'))
+    # Fix a target still opens from a row, then Done
+    P.locator('#ifaasheet [data-ifaafxs="0,0"]').first.scroll_into_view_if_needed(); tap(P, '#ifaasheet [data-ifaafxs="0,0"]')
+    chk(f'{W} IFAA: tapping a target on the new sheet still opens Fix a target', P.locator('#ifaafix').count()==1)
+    tap(P, '#ifaafixdone')
+    chk(f'{W} IFAA: Fix Done returns to the Score Sheet, scores unchanged', P.locator('#ifaasheet').count()==1 and P.evaluate("id=>JSON.stringify(ifaaEv().days.find(y=>y.id==id).a.map(x=>x.ends))", idn)==sam0)
     P.locator('#ifaasheet [data-ifaashare="0"]').first.scroll_into_view_if_needed(); P.evaluate("()=>{const b=document.querySelector('#ifaasheet [data-ifaashare=\"0\"]');b.scrollIntoView({block:'center'})}"); P.wait_for_timeout(200)
     P.screenshot(path=os.path.join(SHOTS, f'{W}-ifaa-scoresheet-with-share.png'))
     # share Sam's sheet: real click, the PNG downloads; every drawn number checked against the rules

@@ -258,6 +258,26 @@ function ifaaSetupForm(title,round,date,slots,err,ev,q){
  const ev2=ev||(st.nd==2?'ifev-'+Date.now().toString(36):''),d=ifaaNewDay({names,styles,ages,round:st.rd,date:st.dt,ev:ev2,nd:2,scorer:st.sc,counter:st.ct});if(!d){$('#ifaaerr').hidden=false;$('#ifaaerr').textContent='Type at least one name, or tick I\'m shooting too.';return}window._ifaaSlots=null;window._ifaaNd=null;window._ifaaSelf=null;ifaaView(d.id);const sc=window.__scroller;if(sc)sc.scrollTop=0;scrollTo(0,0)};
  $('#ifaabk').onclick=()=>{window._ifaaSlots=null;window._ifaaNd=null;window._ifaaSelf=null;ifaaHome()};scrollTo(0,0)}
 
+
+/* Per-archer score sheet (Nathe t1411u): the same ad-tab / chip table the main Score tab uses
+   (#, Scores, End, Prog). Prog restarts at 0 at the first target of each unit. Display only:
+   it reads the saved ends, writes nothing. */
+function ifaaAdCol(a,round){const v=typeof val==='function'?val(a,{round:round}):(a=='X'||a=='x'?5:a=='M'||a==null||a===''?0:+a);
+ return v>=9?'k-y':v>=7?'k-r':v>=5?'k-b':v>=3?'k-k':v>=1?'k-w':'k-m'}
+function ifaaFaceLine(R,unitNo,two){const face=typeof faceName==='function'?faceName(R):(R.face||'IFAA face');return two?face+' @ Unit '+unitNo:face}
+function ifaaArcherSheet(y,d,q){const R=RD(d.round),ends=y.ends||[],r=ifaaRun(ends,R),u=R.unit||14,two=R.ends>u;
+ if(!ends.some(e=>(e||[]).length))return'<p class="small muted">No scores yet</p>';
+ const units=[];for(let a=0;a<R.ends;a+=u)units.push([a,Math.min(a+u,R.ends)]);
+ const tabs=units.map(([lo,hi],ui)=>{let run=0,any=false,rows='';
+  for(let i=lo;i<hi;i++){const E=ends[i]||[],t=r.tgt(i);if(!(E&&E.length)&&t==null)continue;any=true;if(t!=null)run+=t;
+   const chips=(E||[]).map(a=>`<span class="adb ${ifaaAdCol(a,d.round)}">${ifaaEsc(String(a))}</span>`).join('');
+   rows+=`<tr data-ifaafxs="${q},${i}" style="cursor:pointer"><td>${i+1}</td><td>${chips}</td><td>${t!=null?t:''}</td><td>${t!=null?run:''}</td></tr>`}
+  if(!any)return'';
+  const sub=`<div style="font-weight:400">${ifaaEsc(ifaaFaceLine(R,ui+1,two))}</div>`;
+  return`<table class="ad-tab" data-ifaaunit="${ui+1}"><thead><tr><th>#</th><th>Scores${sub}</th><th>End</th><th>Prog</th></tr></thead><tbody>${rows}</tbody></table>`}).join('');
+ const sums=units.map((_,ui)=>{const tot=ui===0?r.u1:r.u2;if(!two&&ui>0)return'';if(two||ui===0)return`<div class="ad-sum" data-ifaaunitotal="${ui+1}">Unit ${ui+1} total <b>${ui===0?r.u1:r.u2}</b></div>`;return''}).join('');
+ const xLine=R.xs?`<div class="ad-sum" data-ifaaxcount>X count <b>${r.xday}</b></div>`:'';
+ return`<div class="ad-sheet" style="margin:8px 0 0" data-ifaapaper="${q}"><div class="ad-band">${ifaaEsc(d.round)}</div>${tabs||'<p class="small muted">No scores yet</p>'}${sums}${xLine}<div class="ad-sum" data-ifaagrand>Grand total <b class="big">${r.day}</b></div></div>`}
 function ifaaView(id){const E=ifaaEv();if(!E.days.length)return ifaaSetup();const d=ifaaDay(id)||E.days[E.days.length-1];E.open=d.id;cur=null;window._ifaav=d.id;
  const R=RD(d.round),ape=R.ape||4,K=rKeys(R),W=rWord(R),hold=d.hold!=null&&d.a[d.hold]?d.hold:null,j=hold!=null?hold:Math.min(d.at||0,d.a.length-1),nxj=Math.min(d.at||0,d.a.length-1),x=d.a[j],run=ifaaRun(x.ends,R),fin=ifaaDone(x,R),sheetMode=!!(d.sheet&&hold==null);
  let ti=(x.ends||[]).findIndex(e=>(e||[]).length<ape);if(ti<0)ti=Math.min((x.ends||[]).length,R.ends-1);const e=(x.ends[ti]||[]),kind=R.ifaa||'field';
@@ -277,9 +297,8 @@ function ifaaView(id){const E=ifaaEv();if(!E.days.length)return ifaaSetup();cons
  <label class="small ifaa-tick" style="display:flex;gap:10px;align-items:center;flex:1 1 100%;margin:0;font-weight:600"><input type="checkbox" id="ifaat2" style="width:22px;height:22px;min-width:22px;min-height:22px;margin:0;padding:0;flex:none;accent-color:#2563eb" ${d.tick2?'checked':''}> Counter-scorer confirms${d.counter?' ('+ifaaEsc(d.counter)+')':''}</label></div>
  <p class="small muted">Optional. A day can be saved without ticks. Clearing a tick does not delete scores.</p>`;
  const ifaaShareBtn=(q,y)=>(y.ends||[]).some(e=>(e||[]).length)?`<div class="row" style="justify-content:flex-start;margin:8px 0"><button type="button" class="btn alt" data-ifaashare="${q}" style="min-height:48px">Share sheet</button></div>`:'';
- const sheetRows=d.a.map((y,q)=>{const r=ifaaRun(y.ends,R),ends=y.ends||[];
-  const lines=ends.map((E,i)=>{const t=r.tgt(i);return`<button type="button" class="row ifaa-fixrow" data-ifaafxs="${q},${i}" style="gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0;width:100%;text-align:left;background:transparent;border:0;padding:6px 0;min-height:44px"><span class="small muted" style="min-width:42px">${W} ${i+1}</span>${(E||[]).map(k=>`<span class="chip" style="min-width:28px;text-align:center">${ifaaEsc(String(k))}</span>`).join('')}${t!=null?`<b style="margin-left:auto">${t}</b>`:''}</button>`}).join('')||'<p class="small muted">No scores yet</p>';
-  return`<div class="card" style="margin:8px 0;padding:10px 12px"><b>${ifaaEsc(y.nm)}</b> <span class="small muted">${r.day} / ${r.dayMax}${R.xs?` · ${r.xday}X`:''} · ${ifaaN(y,R)}/${R.ends} ${W.toLowerCase()}s</span>${ifaaShareBtn(q,y)}${lines}</div>`}).join('');
+ const sheetRows=d.a.map((y,q)=>{const r=ifaaRun(y.ends,R);
+  return`<div class="card" style="margin:8px 0;padding:10px 12px" data-ifaarch="${q}"><b>${ifaaEsc(y.nm)}</b> <span class="small muted">${r.day} / ${r.dayMax}${R.xs?` · ${r.xday}X`:''} · ${ifaaN(y,R)}/${R.ends} ${W.toLowerCase()}s</span>${ifaaShareBtn(q,y)}${ifaaArcherSheet(y,d,q)}</div>`}).join('');
 
  const canFix=(y,i)=>{const E=(y.ends||[])[i];return!!(E&&E.length&&(R.first?E.length>=1:E.length===ape))};
  const fixBtn=`<button class="btn full" id="ifaafixopen" style="margin-top:10px;min-height:52px;background:#2563eb;border:0;color:#fff;font-weight:800">Fix a target</button><p class="small muted" style="margin:6px 0 0">Turn a 5 into an X on a target you already finished, without leaving the one you are scoring now.</p>`;
@@ -381,6 +400,6 @@ addEventListener('hashchange',()=>{if(ifaaFromHash()){try{history.replaceState(n
 
 Object.assign(window,{
  IFAA_KEYS:KEYS,IFAA_ALL,IFAA_GROUPS,ifaaEvMax,ifaaEvents,ifaaVals,IFAA_EV_ID:EV_ID,IFAA_EV_NAME:EV_NAME,IFAA_DAYS:DAYS,IFAA_ROUNDS,IFAA_UNIT:UNIT,
- isIfaaRound:isIfaaR,ifaaPts,ifaaXcount,ifaaRun,ifaaKnown,ifaaWriteSess,ifaaNewDay,ifaaHit,ifaaUndo,ifaaNext,ifaaSave,ifaaEdit,ifaaFixOpen,ifaaFixClose,ifaaAllDone,ifaaTot,ifaaN,ifaaDone,ifaaEventTot,ifaaEventXs,ifaaEv,ifaaEvTable,ifaaView,ifaaSetup,ifaaCard,ifaaFromHash,ifaaStartSolo,ifaaLine,ifaaRef,ifaaPbLine
+ isIfaaRound:isIfaaR,ifaaPts,ifaaXcount,ifaaRun,ifaaArcherSheet,ifaaAdCol,ifaaKnown,ifaaWriteSess,ifaaNewDay,ifaaHit,ifaaUndo,ifaaNext,ifaaSave,ifaaEdit,ifaaFixOpen,ifaaFixClose,ifaaAllDone,ifaaTot,ifaaN,ifaaDone,ifaaEventTot,ifaaEventXs,ifaaEv,ifaaEvTable,ifaaView,ifaaSetup,ifaaCard,ifaaFromHash,ifaaStartSolo,ifaaLine,ifaaRef,ifaaPbLine
 });
 })();
