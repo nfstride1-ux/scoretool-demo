@@ -7,6 +7,30 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 
 
+## 6 Dec 2026, 15:18 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1412u: "Scores are always highest to lowest each end." Preview only, do not merge. Cache `v2026-12-06-1518-ifaasort`. Same PR #117.
+- Done: IFAA card score sheet and the share PNG now show each target's arrows highest to lowest (X first, then 5–1, Miss last). Display only: stored ends are not reordered or rewritten. The scoring entry screen and Fix a target still use the stored order, so Fix still changes the correct arrow. Totals unchanged.
+- Tests: tools/ifaa_share_test.py 99/0 at 390 and 1280 (end entered 3 4 X M shows X 4 3 M on the table and the PNG, stored stays 3 4 X M, Fix lists 3 4 X M and changing the first stored arrow works). ifaa_totals_back 50/0, ifaa_scoreflow 84/84, ifaa_x 71/0, safety-smoke 16/0, privacy scan pass.
+- Decision: Preview only until Nathe says go. Do not merge.
+
+
+## 6 Dec 2026, 14:25 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1411u (JAC-58): IFAA Field totals half by half, Prog restarts at unit 2, score sheet should look like the main Score tab table, not the plain target list. Preview only, do not merge. Cache `v2026-12-06-1425-ifaasheet`. Same PR #117 (share sheet + this).
+- Done: the IFAA card's per-archer score sheet now draws the same `ad-tab` table the Score tab uses (`#`, Scores with the face sub-line `@ Unit 1` / `@ Unit 2`, End, Prog, `adb` chips). Prog restarts at 0 at the first target of each unit. Under the table: Unit 1 total, Unit 2 total, X count (when the round has X's), Grand total. Name / score / max / X / targets done, Share sheet and Fix a target stay. Display only: no saved score or calculation is touched. Other round types unchanged. The #117 share PNG already restarts its running totals each unit; left as-is.
+- Tests: tools/ifaa_share_test.py (card sheet + share) 87/0 at 390 and 1280 on a scratch profile. ifaa_totals_back 50/0, ifaa_scoreflow 84/84, ifaa_x 71/0, safety-smoke 16/0, privacy scan pass.
+- Decision: Preview only until Nathe says go. Do not merge.
+
+
+## 6 Dec 2026, 06:25 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1407u (JAC-55): "add a shareable score card to IFAA, make it look like the working ABA shared score card". Preview only, do not merge. Cache `v2026-12-06-0633-ifaashare` (rebased onto main after PR #116 / `v2026-12-06-0624-sightact`).
+- Done: new `ifaashare.js` draws one PNG per archer in the same style as the ABA share sheet in `share.js` (dark background, gold ScoreTool and band, name and date, bordered target columns with arrows, target score in large gold when it is the maximum, running total, gold column totals, unit totals, X count where the round has X's, ROUND TOTAL). Works for every IFAA round (Field, Hunter, Expert, units, Animal, 3-D, International, Flint, Indoor). It shares through the same `shareCanvas()` as every other sheet. A **Share sheet** button sits at the top of each archer's card on the IFAA Score Sheet, and per archer on the Day complete card. `ifaa.js` changed only to add those buttons and their click handler.
+- Not touched: `share.js`, the ABA sheet (checked pixel-identical to the old build), any saved card, any score or calculation. Sight marks table is unchanged here; this branch now sits on top of #116 (Actual column).
+- Tests: `tools/ifaa_share_test.py` (390 and 1280): every number drawn is compared, in order, with the rules recomputed independently from the arrows for all 12 IFAA rounds; saved Peel, Lingkana and an older IFAA card are byte-identical after.
+- Decision: Nathe t1395u still stands, layout and code only. Preview only until he says go.
+
 ## 6 Dec 2026, 06:24 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1408u (JAC-56): "Instead of horizontal. Make that the actual setting. Sometimes they are wrong."
