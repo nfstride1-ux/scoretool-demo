@@ -32,7 +32,7 @@ function ifaaSheetCanvas(d,x){
    let sub=0,subX=0;
    for(let j=0;j<nn;j++){const t=c.from+j,yy=y+60+j*ROWH,e=ends[t]||[],tt=run.tgt(t);box(g,xx,yy,cw,ROWH,null,LINE);txt(g,t+1,xx+12,yy+ROWH/2,{s:n>2?18:20,c:MUT});
     if(tt!=null){unitRun[c.unit]=(unitRun[c.unit]||0)+tt;sub+=tt;subX+=run.xt(t)}
-    if(R.ape>1&&e.length){let ax=xx+(n>2?60:90);const sz=n>2?18:22,step=n>2?19:(R.ape>4?30:34);e.forEach(a=>{txt(g,a,ax,yy+ROWH/2+1,{s:sz,w:a=='X'?800:600,c:a=='X'?BLUE:MUT,a:'center'});ax+=step})}
+    if(R.ape>1&&e.length){let ax=xx+(n>2?60:90);const sz=n>2?18:22,step=n>2?19:(R.ape>4?30:34);(window.ifaaShowArrows?ifaaShowArrows(e):e).forEach(a=>{txt(g,a,ax,yy+ROWH/2+1,{s:sz,w:a=='X'?800:600,c:a=='X'?BLUE:MUT,a:'center'});ax+=step})}
     if(tt!=null){txt(g,tt,xx+cw*(n>2?0.66:0.62),yy+ROWH/2,{s:28,w:800,a:'center',c:tt>=max?GOLD:tt?INK:MUT});txt(g,unitRun[c.unit],xx+cw-14,yy+ROWH/2,{s:22,c:MUT,a:'right'})}}
    const ys=y+60+nn*ROWH;box(g,xx,ys,cw,ROWH,PANEL,LINE);txt(g,(c.from+1)+'-'+(c.to+1),xx+14,ys+ROWH/2,{s:20,c:MUT});txt(g,sub,xx+cw-14,ys+ROWH/2,{s:28,w:800,a:'right',c:GOLD});c.sub=sub});
   y+=rowHt(r)});

@@ -7,6 +7,14 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 
 
+## 6 Dec 2026, 15:18 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1412u: "Scores are always highest to lowest each end." Preview only, do not merge. Cache `v2026-12-06-1518-ifaasort`. Same PR #117.
+- Done: IFAA card score sheet and the share PNG now show each target's arrows highest to lowest (X first, then 5–1, Miss last). Display only: stored ends are not reordered or rewritten. The scoring entry screen and Fix a target still use the stored order, so Fix still changes the correct arrow. Totals unchanged.
+- Tests: tools/ifaa_share_test.py 99/0 at 390 and 1280 (end entered 3 4 X M shows X 4 3 M on the table and the PNG, stored stays 3 4 X M, Fix lists 3 4 X M and changing the first stored arrow works). ifaa_totals_back 50/0, ifaa_scoreflow 84/84, ifaa_x 71/0, safety-smoke 16/0, privacy scan pass.
+- Decision: Preview only until Nathe says go. Do not merge.
+
+
 ## 6 Dec 2026, 14:25 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1411u (JAC-58): IFAA Field totals half by half, Prog restarts at unit 2, score sheet should look like the main Score tab table, not the plain target list. Preview only, do not merge. Cache `v2026-12-06-1425-ifaasheet`. Same PR #117 (share sheet + this).

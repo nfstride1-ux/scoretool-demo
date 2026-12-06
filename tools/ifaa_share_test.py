@@ -51,6 +51,14 @@ OLD_CARD = {'id': 'if-old-mid', 'date': '2026-12-05', 'round': 'IFAA Field Round
   'at': 0, 'scorer': '', 'counter': '', 'tick1': False, 'tick2': False}
 # ---- independent IFAA scoring (Book of Rules Art V): X is 5, M is 0, first-hit table for the animal rounds ----
 def pts(a): return 5 if a in ('X', 'x') else 0 if a in ('M', '', None) else int(a)
+def show_arrows(e):
+    def rank(a):
+        t=str(a)
+        if t in ('X','x'): return -999
+        if t in ('M',''): return 999
+        try: return -int(t)
+        except: return 0
+    return sorted(list(e or []), key=rank)
 def expect(ends, R):
     ape, unit = R['ape'], R.get('unit', 14); t = [sum(pts(a) for a in e) if len(e) == ape else None for e in ends]
     u = {}; 
@@ -83,7 +91,7 @@ def tokens(R, E, name_hdr_skip=True):
         out.append((f'Unit {u+1} · ' if N > unit else '') + ('' if n > 2 else word + 's ') + f'{f+1}-{to+1}'); sub = 0
         for t in range(f, to + 1):
             e = E[t] if t < len(E) else []; out.append(str(t + 1))
-            if ape > 1 and e: out += [str(a) for a in e]
+            if ape > 1 and e: out += [str(a) for a in show_arrows(e)]
             if len(e) == ape:
                 v = sum(pts(a) for a in e); sub += v; urun[u] = urun.get(u, 0) + v; out += [str(v), str(urun[u])]
         out += [f'{f+1}-{to+1}', str(sub)]; csub.append((u, sub))
@@ -124,9 +132,9 @@ def want_rows(ends, ape=4, unit=14, lo=0, hi=None):
         e=ends[i] if i < len(ends) else []
         if len(e)==ape:
             end=sum(pts(a) for a in e); run+=end
-            rows.append({'n':i+1,'arrows':e,'end':str(end),'prog':str(run)})
+            rows.append({'n':i+1,'arrows':show_arrows(e),'end':str(end),'prog':str(run)})
         elif e:
-            rows.append({'n':i+1,'arrows':e,'end':'','prog':''})
+            rows.append({'n':i+1,'arrows':show_arrows(e),'end':'','prog':''})
     return rows
 
 def check_card(P, t, ends, q, partial=False):
@@ -184,6 +192,34 @@ def run(b, W):
     chk(f'{W} IFAA: Score Sheet shows a Share sheet button for each archer', P.locator('#ifaasheet [data-ifaashare]').count() == 2, P.locator('[data-ifaashare]').count())
     check_card(P, f'{W} Sam card sheet (28 targets)', SAM, 0)
     check_card(P, f'{W} Alex card sheet (20 of 28)', ALEX, 1)
+    # display order (t1412u): entered 3 4 X M, shown X 4 3 M; stored order is unchanged; Fix still hits the stored first arrow
+    P.evaluate("""id=>{const d=ifaaEv().days.find(y=>y.id==id);d.a[0].ends[0]=['3','4','X','M'];save();ifaaView(id)}""", idn); P.wait_for_timeout(400)
+    row0=(card_sheet(P,0) or {}).get('units',[{}])[0].get('rows',[{}])[0]
+    chk(f'{W} IFAA sheet: an end entered 3 4 X M is shown as X 4 3 M', row0.get('arrows')==['X','4','3','M'], row0)
+    stored=P.evaluate("id=>ifaaEv().days.find(y=>y.id==id).a[0].ends[0]", idn)
+    chk(f'{W} IFAA sheet: stored arrows stay 3 4 X M (display only)', stored==['3','4','X','M'], stored)
+    P.locator('#ifaasheet [data-ifaapaper="0"] [data-ifaafxs="0,0"]').first.scroll_into_view_if_needed(); P.wait_for_timeout(200)
+    P.screenshot(path=os.path.join(SHOTS, f'{W}-ifaa-sorted-end.png'))
+    P.evaluate("()=>{window.__ft=[];window.__rec=true}")
+    with P.expect_download() as dls: tap(P, '#ifaasheet [data-ifaashare="0"]')
+    dls.value.save_as(os.path.join(SHOTS, f'{W}-ifaa-sheet-sorted.png'))
+    fts=P.evaluate("()=>{window.__rec=false;return window.__ft}")
+    def consec(ft, arr):
+        a=list(arr)
+        return any(ft[i:i+len(a)]==a for i in range(len(ft)-len(a)+1))
+    chk(f'{W} IFAA share PNG: the same end is drawn X 4 3 M, not 3 4 X M', consec(fts,['X','4','3','M']) and not consec(fts,['3','4','X','M']), fts[:20])
+    P.locator('#ifaasheet [data-ifaafxs="0,0"]').first.scroll_into_view_if_needed(); tap(P, '#ifaasheet [data-ifaafxs="0,0"]')
+    P.locator('[data-ifaafxt="0"]').first.click(); P.wait_for_timeout(200)
+    fix_ord=P.evaluate("()=>[...document.querySelectorAll('#ifaafixarrows [data-ifaafxa]')].map(b=>b.textContent.trim())")
+    chk(f'{W} IFAA Fix a target still lists arrows in stored order (3 4 X M)', fix_ord==['3','4','X','M'], fix_ord)
+    P.locator('[data-ifaafxa="0"]').first.click(); P.wait_for_timeout(150)
+    P.locator('[data-ifaafxk="5"]').first.click(); P.wait_for_timeout(250)
+    after=P.evaluate("id=>ifaaEv().days.find(y=>y.id==id).a[0].ends[0]", idn)
+    chk(f'{W} IFAA Fix changes the stored first arrow (3→5), not a different one', after==['5','4','X','M'], after)
+    tap(P, '#ifaafixdone')
+    # restore Sam's card for the rest of the checks
+    P.evaluate("""([id,sam])=>{const d=ifaaEv().days.find(y=>y.id==id);d.a[0].ends=sam.map(e=>e.slice());delete d.hold;d.sheet=1;save();ifaaView(id)}""", [idn, SAM]); P.wait_for_timeout(400)
+    chk(f'{W} IFAA: after the sort check, Sam\'s saved ends are restored', P.evaluate("id=>JSON.stringify(ifaaEv().days.find(y=>y.id==id).a.map(x=>x.ends))", idn)==sam0)
     # screenshot: unit 2 restart (target 15 Prog equals End, not 218) and the totals
     P.evaluate("()=>{const t=document.querySelector('[data-ifaapaper=\"0\"] table[data-ifaaunit=\"2\"]');if(t)t.scrollIntoView({block:'start'})}")
     P.wait_for_timeout(200)

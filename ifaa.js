@@ -262,6 +262,9 @@ function ifaaSetupForm(title,round,date,slots,err,ev,q){
 /* Per-archer score sheet (Nathe t1411u): the same ad-tab / chip table the main Score tab uses
    (#, Scores, End, Prog). Prog restarts at 0 at the first target of each unit. Display only:
    it reads the saved ends, writes nothing. */
+/* Display order only (Nathe t1412u): X first, then high to low, Miss last. Never mutates the stored end. */
+function ifaaShowArrows(e){const rank=a=>{const t=String(a==null?'':a);if(t=='X'||t=='x')return -999;if(t=='M'||t==='')return 999;const n=+t;return Number.isFinite(n)?-n:0};
+ return (e||[]).slice().sort((a,b)=>rank(a)-rank(b))}
 function ifaaAdCol(a,round){const v=typeof val==='function'?val(a,{round:round}):(a=='X'||a=='x'?5:a=='M'||a==null||a===''?0:+a);
  return v>=9?'k-y':v>=7?'k-r':v>=5?'k-b':v>=3?'k-k':v>=1?'k-w':'k-m'}
 function ifaaFaceLine(R,unitNo,two){const face=typeof faceName==='function'?faceName(R):(R.face||'IFAA face');return two?face+' @ Unit '+unitNo:face}
@@ -270,7 +273,7 @@ function ifaaArcherSheet(y,d,q){const R=RD(d.round),ends=y.ends||[],r=ifaaRun(en
  const units=[];for(let a=0;a<R.ends;a+=u)units.push([a,Math.min(a+u,R.ends)]);
  const tabs=units.map(([lo,hi],ui)=>{let run=0,any=false,rows='';
   for(let i=lo;i<hi;i++){const E=ends[i]||[],t=r.tgt(i);if(!(E&&E.length)&&t==null)continue;any=true;if(t!=null)run+=t;
-   const chips=(E||[]).map(a=>`<span class="adb ${ifaaAdCol(a,d.round)}">${ifaaEsc(String(a))}</span>`).join('');
+   const chips=ifaaShowArrows(E).map(a=>`<span class="adb ${ifaaAdCol(a,d.round)}">${ifaaEsc(String(a))}</span>`).join('');
    rows+=`<tr data-ifaafxs="${q},${i}" style="cursor:pointer"><td>${i+1}</td><td>${chips}</td><td>${t!=null?t:''}</td><td>${t!=null?run:''}</td></tr>`}
   if(!any)return'';
   const sub=`<div style="font-weight:400">${ifaaEsc(ifaaFaceLine(R,ui+1,two))}</div>`;
@@ -400,6 +403,6 @@ addEventListener('hashchange',()=>{if(ifaaFromHash()){try{history.replaceState(n
 
 Object.assign(window,{
  IFAA_KEYS:KEYS,IFAA_ALL,IFAA_GROUPS,ifaaEvMax,ifaaEvents,ifaaVals,IFAA_EV_ID:EV_ID,IFAA_EV_NAME:EV_NAME,IFAA_DAYS:DAYS,IFAA_ROUNDS,IFAA_UNIT:UNIT,
- isIfaaRound:isIfaaR,ifaaPts,ifaaXcount,ifaaRun,ifaaArcherSheet,ifaaAdCol,ifaaKnown,ifaaWriteSess,ifaaNewDay,ifaaHit,ifaaUndo,ifaaNext,ifaaSave,ifaaEdit,ifaaFixOpen,ifaaFixClose,ifaaAllDone,ifaaTot,ifaaN,ifaaDone,ifaaEventTot,ifaaEventXs,ifaaEv,ifaaEvTable,ifaaView,ifaaSetup,ifaaCard,ifaaFromHash,ifaaStartSolo,ifaaLine,ifaaRef,ifaaPbLine
+ isIfaaRound:isIfaaR,ifaaPts,ifaaXcount,ifaaRun,ifaaArcherSheet,ifaaAdCol,ifaaShowArrows,ifaaKnown,ifaaWriteSess,ifaaNewDay,ifaaHit,ifaaUndo,ifaaNext,ifaaSave,ifaaEdit,ifaaFixOpen,ifaaFixClose,ifaaAllDone,ifaaTot,ifaaN,ifaaDone,ifaaEventTot,ifaaEventXs,ifaaEv,ifaaEvTable,ifaaView,ifaaSetup,ifaaCard,ifaaFromHash,ifaaStartSolo,ifaaLine,ifaaRef,ifaaPbLine
 });
 })();
