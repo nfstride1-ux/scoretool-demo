@@ -7,6 +7,15 @@ Before you stop, add a signed entry in Australia/Perth time. Say who you are, wh
 
 
 
+## 8 Dec 2026, 18:44 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1420u: switching Metres / Yards in Sight marks only relabelled the distances (5m became 5yd with the same mark). Preview only, do not merge. Cache `v2026-12-08-1859-sightconv2`.
+- Done: new `sightconv.js`. Switching units now converts by real distance (1 yd = 0.9144 m): whole distances in the new unit, Vertical and Actual worked out by a straight line between neighbouring stored marks, nothing past the shortest or longest stored mark, shown lighter italic and read-only. The stored marks are never rewritten by switching; each set keeps `srcUnit` (the unit its marks were entered in) and `viewUnit` (the unit shown). Switch back shows his marks exactly. Opening the screen no longer relabels stored keys (old `ensureMarkUnit` rewrite removed). Scoring hint, print sight card and Estimate use the right unit.
+- 18:59 AWST update, Nathe t1423u "That ability was already there": the duplicate Paste marks button and the `?marks=` one-tap import link are removed completely (code, help, What's new, this file). The existing Sight marks > Load PDF or CSV (`sightimport.js`) is the import. It keeps saving marks in the unit the sheet is in; on save it now also sets that set's `srcUnit` and `viewUnit` to the sheet unit, so the set shows in the sheet's unit and the Metres / Yards switch afterwards converts properly. Import help no longer says "The numbers are not converted". The `parseLoose` reader (copied PDF text, one number per line) stays.
+- Old non-CI tests `sight_allyards`, `sight_yards`, `sight_actual` updated to expect conversion (stored keys never rewritten, converted view worked out by real distance).
+- Scores untouched. Test: `/workspace/st-sightconvert/pass.py` at 390 and 1280.
+- Next: Nathe checks the preview and says go.
+
 ## 6 Dec 2026, 15:18 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1412u: "Scores are always highest to lowest each end." Preview only, do not merge. Cache `v2026-12-06-1518-ifaasort`. Same PR #117.

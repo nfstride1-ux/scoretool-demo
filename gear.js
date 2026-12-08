@@ -30,7 +30,8 @@ function applyMarkUnit(b,a,u){u=u=='yd'?'yd':'m';if(!b)return;writeMarkUnit(b,a,
 function ensureMarkUnit(b,a){if(!b)return false;const u=markUnit(b,a);const M=peekMarks(b,a)||{};let need=false;
  for(const d of Object.keys(M)){const p=parseDist(d);if(p&&p.u&&p.u!==u){need=true;break}}
  if(!need){const seen={};for(const d of Object.keys(M)){const p=parseDist(d);if(!p)continue;if(seen[p.s]){need=true;break}seen[p.s]=1}}
- if(!need)return false;applyMarkUnit(b,a,u);return true}
+ /* Unit conversion (8 Dec 2026, Nathe t1420u): opening the screen never rewrites stored keys any more (see sightconv.js). */
+ return false}
 function bowDists(b,M,a){const u=markUnit(b,a);const base=u=='yd'?SIGHT_DISTS_YD:SIGHT_DISTS;
  const src=[...base,...(b.extra||[]),...Object.keys(M||{}).filter(d=>markHas(M[d]))];
  const all=[...new Set(src.map(d=>asUnit(d,u)))];return all.sort((x,y)=>parseFloat(x)-parseFloat(y)||x.localeCompare(y))}
@@ -61,7 +62,7 @@ function peekMarks(b,a){if(!b)return{};if(!a||a.id==AS1)return b.marks||{};retur
 function srcText(a){return a.id=='as-nathe-ace-20261023'?'Sight mark sheet, 23 Oct 2026 12:10 AWST (Concept x - Ace, 85 m density altitude)':a.src||''}
 function setDesc(a){return[a.shaft,a.spine,a.len?a.len+'"':'',a.pt?a.pt+' gr':'',a.wt?a.wt+' gr arrow':''].filter(Boolean).join(' · ')}
 window.arrowSets=()=>mySets().map(a=>({...a}));
-function sightFor(dist){const b=curBow();if(!b||!dist)return'';const a=curSet();const m=markAt(peekMarks(b,a),dist,markUnit(b,a));return markVal(m)}
+function sightFor(dist){if(typeof sightForConv=='function')return sightForConv(dist);const b=curBow();if(!b||!dist)return'';const a=curSet();const m=markAt(peekMarks(b,a),dist,markUnit(b,a));return markVal(m)}
 function renderGear(){seedBows();const L=myBows(),b=curBow(),AL=mySets(),a=curSet();if(b&&ensureMarkUnit(b,a))save();const M=peekMarks(b,a),el=document.createElement('div');el.className='card';el.id='gearcard';
  el.innerHTML=`<span class="kicker">Gear</span><h2>Sight marks</h2>
  ${L.length?`<label for="bsel">Bow setup</label><select id="bsel">${L.map(x=>`<option value="${x.id}" ${x==b?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:'<p class="small muted">Add a bow setup to save its sight marks.</p>'}

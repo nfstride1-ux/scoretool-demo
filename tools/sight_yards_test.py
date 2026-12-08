@@ -187,9 +187,14 @@ with sync_playwright() as p:
         pg.click('#smunitm'); pg.wait_for_timeout(400)
         S3=nathe(pg)
         marks3=(( [x for x in S3['bows'] if x['id']=='bt'][0].get('setMarks') or {}).get('as-x') or {})
-        chk(f'{W} editor unit switch retags every key to m and keeps the same numbers',
-            marks3.get('20m',{}).get('v')=='28.10' and '20yd' not in marks3
-            and all(k.endswith('m') for k in marks3) and '28.10' in [x.get('v') for x in marks3.values()], marks3)
+        # Updated 8 Dec 2026 (PR #118 real unit conversion): switching never rewrites stored keys; they stay yd.
+        chk(f'{W} editor unit switch leaves stored keys in yd with the same numbers (never rewritten)',
+            marks3.get('20yd',{}).get('v')=='28.10' and '20m' not in marks3
+            and all(k.endswith('yd') for k in marks3), marks3)
+        shown3 = pg.evaluate("()=>Object.fromEntries([...document.querySelectorAll('#gearcard .smk[data-k=v]')].map(i=>[i.dataset.d,i.value]))")
+        # metres view worked out by real distance from the yard marks (20yd 28.10, 30yd 33.25): 20 m = 21.872 yd -> 29.06; 25 m = 27.340 yd -> 31.88
+        chk(f'{W} metres view is converted by real distance (20m 29.06, 25m 31.88)',
+            shown3.get('20m')=='29.06' and shown3.get('25m')=='31.88', shown3)
         labs=pg.evaluate("()=>[...document.querySelectorAll('#gearcard .smk[data-k=v]')].map(i=>i.dataset.d)")
         chk(f'{W} after switch to Metres, every visible row is m', labs and all(x.endswith('m') for x in labs) and '20m' in labs and '20yd' not in labs, labs)
         pg.screenshot(path=str(OUT/f'{W}-editor-yards.png'), full_page=True)

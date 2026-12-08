@@ -44,6 +44,15 @@ function parseText(txt,u0){u0=u0||guessUnit(txt);const rows={},notes=[];let skip
  for(const line of String(txt||'').split(/\r?\n/)){const r=parseLine(line,u0);if(!r.length){if(/\d/.test(line)&&!/^[^\d]*$/.test(line))skipped++;continue}
   for(const [d,v,h] of r){if(!d){skipped++;continue}if(rows[d])notes.push(`${d} was listed twice; the last one is used.`);rows[d]={v:v||'',h:h||''}}}
  return{rows,notes,skipped,unit:unitOf(u0)}}
+/* Copied PDF text where each number is on its own line (phone "copy text" of a two-column sheet):
+   numbers come as distance, mark, distance, mark ... across the row. Only used when the line parser found nothing. */
+function parseLoose(txt,u0){u0=unitOf(u0||guessUnit(txt));const nums=[];
+ for(const line of String(txt||'').split(/\r?\n/)){const t=line.replace(/\u00a0/g,' ').trim();if(/^\d+(?:\.\d+)?\s*(m|yd|yds|y)?$/i.test(t))nums.push(t.replace(/\s+/g,''))}
+ const rows={};if(nums.length<4||nums.length%2)return{rows,notes:[],skipped:0,unit:u0};
+ for(let i=0;i+1<nums.length;i+=2){const dm=nums[i].match(/^(\d+(?:\.\d+)?)([a-z]*)$/i),d=distKey(dm[1],dm[2]||u0);if(!d||!NUM.test(nums[i+1]))return{rows:{},notes:[],skipped:0,unit:u0};rows[d]={v:nums[i+1],h:''}}
+ return{rows,notes:[],skipped:0,unit:u0}}
+const _parseTextLines=parseText;
+parseText=function(txt,u0){const r=_parseTextLines(txt,u0);if(Object.keys(r.rows).length)return r;const l=parseLoose(txt,u0);return Object.keys(l.rows).length?l:r};
 /* ---------- PDF (small offline text reader: enough for sight mark sheets made on a phone: range and mark columns) ---------- */
 async function inflate(bytes){const ds=new DecompressionStream('deflate');const s=new Blob([bytes]).stream().pipeThrough(ds);return new Uint8Array(await new Response(s).arrayBuffer())}
 const L1=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return s};
@@ -147,7 +156,7 @@ function draw(){const d=document.getElementById('simpov');if(!d)return;const B=m
  <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0 6px">
   <button type="button" id="simpum" class="btn${st.unit=='m'?'':' ghost'}" style="padding:8px 14px;min-height:44px${st.unit=='m'?';background:var(--blue);border-color:var(--blue);color:#fff':''}">Metres</button>
   <button type="button" id="simpuyd" class="btn${st.unit=='yd'?'':' ghost'}" style="padding:8px 14px;min-height:44px${st.unit=='yd'?';background:var(--blue);border-color:var(--blue);color:#fff':''}">Yards</button></div>
- <p class="small muted" id="simpuguess" style="margin:0 0 4px">${st.guessed=='yd'?"This sheet looks like yards (it says yd or yards). Switch to metres if that is wrong.":st.guessed=='m'&&/range\s*\(\s*(m|metres?|meters?)\s*\)/i.test(st.raw||'')?"This sheet looks like metres. Switch to yards if the distances are actually in yards.":"No unit was found on the sheet, so metres is assumed. Switch to yards if this sheet is in yards."} The numbers themselves are not converted.</p></fieldset>
+ <p class="small muted" id="simpuguess" style="margin:0 0 4px">${st.guessed=='yd'?"This sheet looks like yards (it says yd or yards). Switch to metres if that is wrong.":st.guessed=='m'&&/range\s*\(\s*(m|metres?|meters?)\s*\)/i.test(st.raw||'')?"This sheet looks like metres. Switch to yards if the distances are actually in yards.":"No unit was found on the sheet, so metres is assumed. Switch to yards if this sheet is in yards."} The marks are saved in that unit. Afterwards, the Metres / Yards switch on Sight marks converts them properly (1 yard = 0.9144 m).</p></fieldset>
  <fieldset style="border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:6px 0"><legend class="small" style="font-weight:700">Marks you already have</legend>
  <label style="display:flex;gap:10px;align-items:center;font-weight:400;margin:6px 0;text-align:left"><input type="radio" name="simpmode" value="keep" style="width:22px;height:22px;min-height:0;flex:0 0 auto;margin:0;accent-color:var(--blue)" ${st.replace?'':'checked'}> Keep mine, only fill empty marks</label>
  <label style="display:flex;gap:10px;align-items:center;font-weight:400;margin:6px 0;text-align:left"><input type="radio" name="simpmode" value="replace" style="width:22px;height:22px;min-height:0;flex:0 0 auto;margin:0;accent-color:var(--blue)" ${st.replace?'checked':''}> Replace existing marks</label></fieldset>
@@ -163,7 +172,7 @@ function setRows(r,src,raw){st.raw=raw==null?st.raw||st.text||'':raw;st.guessed=
  const n=st.rows?Object.keys(st.rows).length:0;
  st.msg=n?`Found ${n} distance${n==1?'':'s'} in ${st.unit=='yd'?'yards':'metres'}.${r.notes.length?' '+r.notes[0]:''}`:'No marks found. Each line needs a distance and a mark, like 18m 32.35.';draw()}
 function switchUnit(u){if(st.unit==u)return;st.unit=u;applyUnit();
- const n=st.rows?Object.keys(st.rows).length:0;st.msg=n?`Showing ${n} distance${n==1?'':'s'} in ${u=='yd'?'yards':'metres'}. The numbers were not converted.`:st.msg;draw()}
+ const n=st.rows?Object.keys(st.rows).length:0;st.msg=n?`Showing ${n} distance${n==1?'':'s'} in ${u=='yd'?'yards':'metres'}. The marks will be saved in ${u=='yd'?'yards':'metres'}.`:st.msg;draw()}
 function bind(){const d=document.getElementById('simpov');
  d.querySelector('#simpback').onclick=close;
  d.querySelector('#simpbow').onchange=e=>{st.bow=e.target.value;draw()};
@@ -182,7 +191,11 @@ function bind(){const d=document.getElementById('simpov');
   if(P.rep&&!confirm(`Replace ${P.rep} mark${P.rep==1?'':'s'} you already have on ${P.b.name}, ${P.a.name}? This cannot be undone.`))return;
   const MM=marksOf(P.b,P.a);let n=0;
   for(const r of P.rows)for(const [k] of r.act){MM[r.d]=MM[r.d]||{};MM[r.d][k]=k=='v'?r.nv:r.nh;n++}
-  if(typeof writeMarkUnit=='function')writeMarkUnit(P.b,P.a,st.unit||'m');
+  /* Unit conversion (8 Dec 2026): the imported marks become this set's stored marks, in the unit the sheet is in.
+     Show the set in that unit, so the Metres / Yards switch afterwards converts from it properly. */
+  const iu=st.unit=='yd'?'yd':'m';
+  if(typeof writeSrcUnit=='function'){writeSrcUnit(P.b,P.a,iu);writeViewUnit(P.b,P.a,iu)}
+  else if(typeof writeMarkUnit=='function')writeMarkUnit(P.b,P.a,iu);
   S.setup=S.setup||[];S.setup.push({id:'sm'+Date.now(),archer:S.profile,date:today(),cat:'Sight',change:`${P.a.id!='arrows1'?P.a.name+', ':''}imported ${n} sight mark${n==1?'':'s'} in ${st.unit=='yd'?'yards':'metres'}${st.src?' from '+st.src:''}${P.fill?`: ${P.fill} new`:''}${P.rep?`, ${P.rep} replaced`:''}${P.kept?`, ${P.kept} of mine kept`:''}`,reason:'',noticed:'',bow:P.b.name,...(P.a.id!='arrows1'?{arrows:P.a.name}:{})});
   S.bowSel=S.bowSel||{};S.bowSel[S.profile]=P.b.id;S.arrowSel=S.arrowSel||{};S.arrowSel[S.profile]=P.a.id;save();
   st.rows=null;st.text='';st.raw='';st.replace=false;st.msg=`Saved ${n} mark${n==1?'':'s'} to ${P.b.name}, ${P.a.name} (${st.unit=='yd'?'yards':'metres'}).`;draw()}}
