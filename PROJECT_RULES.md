@@ -34,6 +34,7 @@ These already work. A change that breaks one of them is not finished.
 - Stripe tiers stay off until Nathe says to turn them on.
 - Keep pull requests small. Checks stay green.
 - **Dropdowns (Nathe t1385u, 5 Dec 2026):** every dropdown, `<details>` and accordion starts closed, including rules, help guides, league rules, settings sections and tool panels. Only a tap by the user, or a deep link to that one section, opens one. A section the user opened may stay open across a re-render. Any line that sets `open` needs an `allow-open:` comment. `tools/dropdowns_closed_check.py` runs in safety-smoke and enforces this.
+- **Next rule (Nathe t1427u, 8 Dec 2026):** on every score entry (all rounds, custom, casual, 3D/ABA, IFAA, Peel, match play, leagues, Lingkana, test pages; solo or group; keypad or tapped on the face), after the last arrow of an end the screen stays on that end and archer with Next lit. Next goes to the next archer, never wraps to the first, and after the last archer (or solo) goes to the Score Sheet. Nothing moves on by itself. `tools/next_rule_test.py` runs in safety-smoke and enforces this.
 - **Who can ship.** Jarvis is the lead and the default builder. Claude, OpenAI, and Grok Bot may also ship code. Every change goes through a pull request that passes `safety-smoke` and `privacy-scan`, and the person who did the work adds a signed entry to [HANDOFF.md](HANDOFF.md) using `[Jarvis]`, `[Claude]`, `[OpenAI]`, or `[Grok Bot]`. Nothing goes live without Nathe's own OK. Do not merge a pull request unless Nathe has approved that merge.
 
 ## File map
@@ -56,7 +57,7 @@ These already work. A change that breaks one of them is not finished.
 
 GitHub Actions runs two required checks. They use the Python Playwright already used by `tools/guard.py` and `qa/run_regression.py`.
 
-- `safety-smoke` (`tools/safety_smoke_test.py`): headless Chrome at phone size. The app loads with no page errors. A casual Lancaster round can enter one end and show the end score. X is 11 and a full card is 660. A Vegas X stays 10. `#lk-home`, `#lk-register`, and `#lk-results` load. The leaderboard and the League Ladder render. A wrong passcode is rejected.
+- `safety-smoke` (`tools/safety_smoke_test.py`): headless Chrome at phone size. The app loads with no page errors. A casual Lancaster round can enter one end and show the end score. X is 11 and a full card is 660. A Vegas X stays 10. `#lk-home`, `#lk-register`, and `#lk-results` load. The leaderboard and the League Ladder render. A wrong passcode is rejected. The Next-button rule holds on every score entry (`tools/next_rule_test.py`, solo and group).
 - `privacy-scan` (`tools/privacy_scan.py`): public files have no plaintext passcode constant, no `data/sheets_*.json`, no `sightseed_` file, and no listed email address. The scan prints paths only.
 
 Run them locally:

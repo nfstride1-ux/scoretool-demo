@@ -10,6 +10,19 @@ srv=subprocess.Popen([sys.executable,'-m','http.server','8777'],cwd=ROOT,stdout=
 try:
  with sync_playwright() as p:
   b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=b.new_page(viewport={'width':390,'height':844})
+  # Nathe's Next rule (8 Dec 2026): a scored target stays on screen with Next lit. This test releases that hold (Next) before it shoots on.
+  _c=pg.click
+  def rel():
+    if pg.locator('#abanext').count():pg.evaluate("document.querySelector('#abanext').click()");pg.wait_for_timeout(120)
+  def _pc(sel,*a,**k):
+    if isinstance(sel,str) and sel.startswith('[data-z'):
+      rel()
+      if not pg.locator('[data-z]').count() and pg.locator('[data-abv=score]').count():_c('[data-abv=score]')
+    if sel=='#abadone':
+      rel()
+      if not pg.locator('#abadone').count() and pg.locator('[data-abv=score]').count():_c('[data-abv=score]')
+    return _c(sel,*a,**k)
+  pg.click=_pc
   errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and errs.append(m.text));pg.on('dialog',lambda d:d.accept())
   pg.goto('http://localhost:8777/?tester=nathe');pg.wait_for_timeout(1200);pg.evaluate("S.unlocked=true;save()");pg.reload();pg.wait_for_timeout(2500)
   E=pg.evaluate;E("nav('score')");pg.wait_for_timeout(500);E("cur=null;sv='sheet';score()");pg.wait_for_timeout(300)
@@ -35,12 +48,14 @@ try:
   tgf=lambda:pg.inner_text('#abatg').replace('\n',' ');tg=lambda:tgf().split(' · ')[-1];tot=lambda:pg.inner_text('#abatot');z=lambda:[x.split('\n')[0] for x in pg.locator('[data-z]').all_inner_texts()]
   chk('same ABA scorer: Target 1 of 8, max possible 300',tgf()=='First half · Target 1 of 8' and pg.text_content('#abahalf')=='3-arrow half · target 1 of 15 in the round' and pg.inner_text('#abamax')=='max possible 300' and pg.text_content('#abahalf').startswith('3-arrow half · target'))
   chk('club-rule option available',pg.locator('#abaclub').count()==1 and not pg.is_checked('#abaclub'))
-  pg.click('[data-z=A]');pg.click('[data-z=M]');pg.click('[data-z=B]');pg.click('[data-z=M]');pg.click('[data-z=M]');pg.click('[data-z=M]')
+  pg.click('[data-z=A]');pg.click('[data-z=M]');pg.click('[data-z=B]');pg.click('[data-z=M]');pg.click('[data-z=M]');pg.click('[data-z=M]');rel()
   chk('ABA taps: 20, then miss + 12, then three misses = 0',tot()=='32' and tg()=='Target 4 of 8')
   for _ in range(5):pg.click('[data-z=A]')
+  rel()
   chk('second half starts at its target 1 of 7',tgf()=='Second half · Target 1 of 7' and pg.text_content('#abahalf').startswith('1-arrow half · target') and z()==['20','18','16','Miss'])
-  pg.click('[data-z=M]');chk('1-arrow half: miss = 0, moves on',tg()=='Target 2 of 7')
+  pg.click('[data-z=M]');rel();chk('1-arrow half: miss = 0, moves on',tg()=='Target 2 of 7')
   for _ in range(6):pg.click('[data-z=B]')
+  rel()
   chk('round done: 132 + 108 = 240',tot()=='240' and tg()=='Done' and pg.locator('#abamax').count()==0)
   pg.click('[data-abv=sheet]');pg.wait_for_timeout(200)
   chk('sheet titled with the round, ABA scoring',('Bush 3D 15' in pg.inner_text('#abapaper')) and 'ABA scoring' in pg.inner_text('#abapaper'))
@@ -101,10 +116,10 @@ try:
   chk('2D custom rounds still read N ends × M',all(' ends × ' in x for x in pg.locator('.myr').all_inner_texts() if not x.startswith(('3D ','Bush 3D'))))
   pg.select_option('#rd','3D 4');pg.click('#st');pg.wait_for_timeout(400)
   chk('scorer: First half · Target 1 of 2, total 4 shown',tgf()=='First half · Target 1 of 2' and pg.text_content('#abahalf')=='3-arrow half · target 1 of 4 in the round')
-  pg.click('[data-z=A]');pg.wait_for_timeout(150);pg.click('[data-z=A]');pg.wait_for_timeout(150)
+  pg.click('[data-z=A]');pg.wait_for_timeout(150);pg.click('[data-z=A]');pg.wait_for_timeout(150);rel()
   chk('scorer: Second half · Target 1 of 2 (target 3 of 4)',tgf()=='Second half · Target 1 of 2' and pg.text_content('#abahalf')=='1-arrow half · target 3 of 4 in the round')
   chk('scorer header fits 390 px',E('document.querySelector("#scroller").scrollWidth<=390'))
-  pg.click('[data-z=B]');pg.wait_for_timeout(150);pg.click('[data-z=M]');pg.wait_for_timeout(300)
+  pg.click('[data-z=B]');pg.wait_for_timeout(150);pg.click('[data-z=M]');pg.wait_for_timeout(300);rel()
   chk('4-target round done: 20+20+18+0 = 58',tot()=='58' and tg()=='Done')
   bad3=lambda t:('undefined' in t) or bool(__import__('re').search(r'\d+ ends?\b',t))
   chk('finished scorer + sheet: no undefined or ends',not bad3(pg.inner_text('#app')))

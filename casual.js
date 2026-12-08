@@ -152,7 +152,9 @@ function csKey(code,id,k,xy){const cs=csGet(code);if(!cs||!csCanScore(cs,id)||cs
   const ix=e.e.indexOf(E);e.p=e.p||[];while(e.p.length<=ix)e.p.push([]);const P=e.p[ix];while(P.length<E.length-1)P.push(null);P.push(xy||null);
   if(E.length==R.ape){const xv=csXV(cs),pre=[...E],preP=[...P],o=E.map((_,j)=>j).sort((a,b)=>csArrow(E[b],xv)-csArrow(E[a],xv)||(E[b]=='X')-(E[a]=='X')||a-b),E2=o.map(j=>E[j]),P2=o.map(j=>P[j]||null);E.splice(0,E.length,...E2);P.splice(0,P.length,...P2);if(window.stOrd)stOrd.set('cs|'+cs.code+'|'+id,ix,pre,preP,E,P)}}
  else {const xv=csXV(cs);E.sort((a,b)=>csArrow(b,xv)-csArrow(a,xv)||(b=='X')-(a=='X'))}e.u=Date.now();e.by=csMe();cs.dirty=1;
- if(E.length==R.ape){const ids=cs.ppl.map(p=>p.id).filter(x=>csCanScore(cs,x)),s=ids.indexOf(id);window._csAct=null;const mine=csEnds(cs,id).filter(e=>e.length==R.ape).length;for(let j=1;j<=ids.length;j++){const n=ids[(s+j)%ids.length];if(csDoneP(cs,n))continue;const en=csEnt(cs,n)||{e:[]},last=(en.e||[])[en.e.length-1],part=!!(last&&last.length&&last.length<R.ape),nEnds=csEnds(cs,n).filter(e=>e.length==R.ape).length;if(part||nEnds<mine){window._csAct=n;break}}if(!window._csAct)window._csAct=csWavePick(cs,ids)}
+ window._csSheet3=null;
+ if(E.length==R.ape&&R.d3){/* 3D/ABA: the target just scored stays on screen with Next lit (csGoNext3); it never moves on by itself */window._csHold3={code:cs.code,id,n:e.e.length};window._csAct=id}
+ else if(E.length==R.ape){const ids=cs.ppl.map(p=>p.id).filter(x=>csCanScore(cs,x)),s=ids.indexOf(id);window._csAct=null;const mine=csEnds(cs,id).filter(e=>e.length==R.ape).length;for(let j=1;j<=ids.length;j++){const n=ids[(s+j)%ids.length];if(csDoneP(cs,n))continue;const en=csEnt(cs,n)||{e:[]},last=(en.e||[])[en.e.length-1],part=!!(last&&last.length&&last.length<R.ape),nEnds=csEnds(cs,n).filter(e=>e.length==R.ape).length;if(part||nEnds<mine){window._csAct=n;break}}if(!window._csAct)window._csAct=csWavePick(cs,ids)}
  if(window.plotAfterFlag)plotAfterFlag(E.length==R.ape);
  csAfter(cs);return true}
 function csFxDelete(code,id){const cs=csGet(code),fx=csFxFor('cs|'+code+'|'+id);window._csFx=null;if(!cs||!fx||!csCanScore(cs,id)||csLocked(cs)||cs.fin)return false;const e=csEnt(cs,id);if(!e||!csFxDel(e,fx))return false;e.u=Date.now();e.by=csMe();cs.dirty=1;csAfter(cs);return true}
@@ -571,9 +573,16 @@ function csGoNext(code,id){
   csTick(true);
   csGroupSheet(code);
 }
-function csEntryCard(cs){const R=csR(cs),ids=cs.ppl.map(p=>p.id).filter(id=>csCanScore(cs,id));if(!ids.length||csLocked(cs)||cs.fin)return'';
- const a0=window._csAct&&ids.includes(window._csAct)?window._csAct:null,a=a0||csWavePick(cs,ids),e=csEnt(cs,a)||{e:[]},last=e.e[e.e.length-1],cur3=last&&last.length<R.ape?last:[],done=csDoneP(cs,a);
- const en=Math.min(R.ends,e.e.length+(last&&last.length<R.ape?0:1)),F=csFace(cs,en-1,a),nA=csAbaN(cs,en-1),sg=nA>1?Math.min(csStg(cs,a,en-1),nA-1):0,K=nA?[...csKeys(cs,en-1,a).slice(3*sg,3*sg+3),'M']:csKeys(cs,en-1,a);
+/* 3D/ABA hold: the archer whose target was just scored, until Next is tapped. In memory only, so a reload resumes at the next target as before. */
+function csHold3Of(cs,id){const H=window._csHold3,R=csR(cs);if(!H||H.code!=cs.code||H.id!=id)return false;const e=csEnt(cs,id)||{e:[]},L=(e.e||[])[e.e.length-1];return !!(L&&L.length==R.ape&&e.e.length==H.n)}
+const csHold3On=cs=>!!(window._csHold3&&window._csHold3.code==cs.code&&csHold3Of(cs,window._csHold3.id));
+function csGoNext3(code,id){const cs=csGet(code);if(!cs)return;window._csHold3=null;const ids=cs.ppl.map(p=>p.id).filter(pid=>csCanScore(cs,pid)),R=csR(cs),mine=csEnds(cs,id).filter(e=>e&&e.length===R.ape).length,i=ids.indexOf(id);
+ for(let j=1;j<ids.length;j++){const n=ids[(i+j)%ids.length];if(csDoneP(cs,n))continue;const en=csEnt(cs,n)||{e:[]},L=(en.e||[])[en.e.length-1],part=!!(L&&L.length&&L.length<R.ape),th=csEnds(cs,n).filter(x=>x&&x.length===R.ape).length;if(part||th<mine){window._csAct=n;csView(code);return}}
+ /* nobody is behind: the target is complete for the whole group, so Next goes to the Score Sheet (Add Scores starts the next target, at the first archer who needs it) */
+ window._csSheet3=code;window._csAct=csWavePick(cs,ids);csTick(true);csView(code)}
+function csEntryCard(cs,noHold){const R=csR(cs),ids=cs.ppl.map(p=>p.id).filter(id=>csCanScore(cs,id));if(!ids.length||csLocked(cs)||cs.fin)return'';
+ const a0=window._csAct&&ids.includes(window._csAct)?window._csAct:null,a=a0||csWavePick(cs,ids),e=csEnt(cs,a)||{e:[]},last=e.e[e.e.length-1],cur3=last&&(last.length<R.ape||(!noHold&&csHold3Of(cs,a)))?last:[],done=csDoneP(cs,a),H3=!noHold&&csHold3Of(cs,a),SH3=!noHold&&!H3&&window._csSheet3==cs.code&&!csAllDone(cs);
+ const en=H3?e.e.length:Math.min(R.ends,e.e.length+(last&&last.length<R.ape?0:1)),F=csFace(cs,en-1,a),nA=csAbaN(cs,en-1),sg=nA>1?Math.min(csStg(cs,a,en-1),nA-1):0,K=nA?[...csKeys(cs,en-1,a).slice(3*sg,3*sg+3),'M']:csKeys(cs,en-1,a);
  /* Casual scores with the buttons only. The target face, spot picker, Hide target and zoom Reset stay on Just me and on a one-archer league card. */
  const PL=false;window._csPl=null;const AD=null;
  const xv=csXV(cs),endsAll=(e.e||[]),openEnd=endsAll.length&&endsAll[endsAll.length-1]&&endsAll[endsAll.length-1].length&&endsAll[endsAll.length-1].length<R.ape?endsAll[endsAll.length-1]:null,closed=openEnd?endsAll.slice(0,-1):endsAll.filter(z=>z&&z.length);
@@ -596,9 +605,9 @@ function csEntryCard(cs){const R=csR(cs),ids=cs.ppl.map(p=>p.id).filter(id=>csCa
  ${done||!nA?'':`<p style="margin:4px 0" id="csabaarrow"><b>Arrow ${sg+1}</b>${sg?' \u00b7 arrow '+sg+' missed':''}</p><p class="small muted" style="margin:0 0 4px">${nA>1?'Tap the score of your first arrow to hit. Only tap Miss if the arrow missed: then shoot the next arrow at the same target.':'One arrow a target. Tap its score, or Miss (scores 0).'}</p>`}
  ${nA?csAbaTotHtml(cs,a):''}
  ${PL&&!done?csFaceHtml(F,[],false):''}
- ${done?'':`<div class="vg-slots">${Array.from({length:R.ape},(_,j)=>`<span class="vg-slot${cur3[j]?' on':''}">${cur3[j]?esc(cur3[j]):''}</span>`).join('')}</div>
- <div class="ad-pad lc-pad" style="--cols:${K.length>8?Math.ceil(K.length/2):K.length};margin-top:8px">${K.map(k=>`<button class="${csKcol(cs,k)}" data-csk="${k}" aria-label="score ${k}">${k=='M'&&nA?(sg<nA-1?'Miss':'Miss (0)'):k}</button>`).join('')}</div>`}
- <button class="btn ghost" id="csundo" style="margin-top:6px" ${csEnds(cs,a).length||sg?'':'disabled'}>${nA?'Undo':'Undo last arrow'}</button>`}</div>`}
+ ${SH3?'<div class="ad-foot" style="margin-top:8px"><button class="ad-go" id="csaddtop3">Add Scores</button></div>':done&&!H3?'':`<div class="vg-slots">${Array.from({length:R.ape},(_,j)=>`<span class="vg-slot${cur3[j]?' on':''}">${cur3[j]?esc(cur3[j]):''}</span>`).join('')}</div>
+ <div class="ad-pad lc-pad" style="--cols:${K.length>8?Math.ceil(K.length/2):K.length};margin-top:8px">${K.map(k=>`<button class="${csKcol(cs,k)}" data-csk="${k}" aria-label="score ${k}" ${H3?'disabled':''}>${k=='M'&&nA?(sg<nA-1?'Miss':'Miss (0)'):k}</button>`).join('')}</div>`}
+ <button class="btn ghost" id="csundo" style="margin-top:6px" ${csEnds(cs,a).length||sg?'':'disabled'}>${nA?'Undo':'Undo last arrow'}</button>${H3?'<div class="ad-foot" style="margin-top:8px"><button class="ad-go" id="csentnext">Next ›</button></div>':''}`}</div>`}
 /* analysis straight under the score once my own card is finished (the same summary and group analysis Just me shows) */
 function csAnCard(cs){try{const me=csMe();if(!csP(cs,me)||!csDoneP(cs,me)||!window.roundSummary)return'';const s=S.sessions.find(x=>x.id=='cs-'+cs.code);if(!s)return'';return`<div id="csan">${roundSummary(s)}${window.shootCompareHTML?shootCompareHTML(s):''}</div>`}catch(e){console.error(e);return''}}
 function csView(code){const cs=csGet(code);if(!cs)return;
@@ -630,14 +639,14 @@ function csView(code){const cs=csGet(code);if(!cs)return;
  const ppl=host&&!fin?`<details id="cspeople"><summary class="small">People</summary>${cs.ppl.map(p=>`<div class="list-item row"><span>${esc(p.tid?(p.tid==me?testerName(me)+' (you)':csSetupNm(p.tid)):p.n)} <span class="small muted">${p.tid?(p.tid==me?'host':'has the app, scores themselves'):'name only, you score for them'}</span></span><span>${p.tid&&p.tid!=me&&!csEnds(cs,p.id).length?`<button class="btn ghost" data-csunl="${esc(p.id)}">Score for them</button>`:''}${p.id!=cs.host&&!csEnds(cs,p.id).length?`<button class="btn ghost" data-csrm="${esc(p.id)}">Remove</button>`:''}</span></div>`).join('')}</details>`:'';
  app.innerHTML=`<div id="csview"><div class="card dark"><span class="kicker">Casual shoot · ${esc(CS_DISC[cs.disc]||'')}</span><h1>${esc(cs.name)}</h1>
  <p class="small" style="margin:0">${esc(cs.round)} · ${esc(csFaceTxt(cs))} · ${R.d3?plN(R.ends,'target','targets'):plN(R.ends,'end','ends')+' of '+R.ape} · ${esc(cs.date||'')}</p><p class="small" style="margin:4px 0 0">${fin?'Finished.':'Shooting now.'} Hosted by ${host?'you':esc(testerName(cs.host))}.</p></div>
- ${csAllDone(cs)?'':csEntryCard(cs)}
+ ${csAllDone(cs)&&!csHold3On(cs)?'':csEntryCard(cs)}
  ${csAllDone(cs)||!csAbaN(cs,0)?'':csAbaLive(cs)}
  ${csAllDone(cs)&&csAbaN(cs,0)?`<div class="card" id="csabasum"><span class="kicker">Totals</span>${cs.ppl.map(p=>`<p style="margin:6px 0 0"><b>${esc(csNm(cs,p.id))}</b></p>${csAbaTotHtml(cs,p.id).replace(/<div class="list-item"[^]*?<\/div>/,'')}${csAbaSheetHtml(cs,p.id,false)}`).join('')}</div>`:''}
  <div class="card"><h3>Scores</h3>${tab}${ends}</div>
  ${csIsAba(cs)&&window.abaEvCard?window.abaEvCard(csEvSess(cs)):''}
  ${csAnCard(cs)}
  ${fin&&rows.length>1?`<div class="card" id="csshare"><h3 style="margin:0 0 6px">Combined scorecard</h3><p class="small muted" style="margin:0 0 8px">Everyone's score from this shoot, to send to the group.</p><button class="btn alt" id="csshareall">Share combined scorecard</button><p class="small" id="cssharemsg" role="status"></p></div>`:''}
- ${csAllDone(cs)&&csEntryCard(cs)?`<details class="card" id="csfix" ${window._csFix/* allow-open: only a section the user opened */?'open':''}><summary class="small">Fix a score</summary>${csEntryCard(cs).replace('<div class="card" id="csentry">','<div id="csentry">')}</details>`:''}
+ ${csAllDone(cs)&&csEntryCard(cs,true)?`<details class="card" id="csfix" ${window._csFix/* allow-open: only a section the user opened */?'open':''}><summary class="small">Fix a score</summary>${csEntryCard(cs,true).replace('<div class="card" id="csentry">','<div id="csentry">')}</details>`:''}
  ${mpCard}
  <div class="card">${addBox}${ppl}${host&&!fin?`<button class="btn ghost" id="csfin" style="margin-top:8px">Finish shoot</button>`:''}
  <p class="small muted" id="csq" style="margin:8px 0 4px">${csQTxt(cs)}</p><div class="row" style="gap:6px;justify-content:flex-start;flex-wrap:wrap"><button class="btn ghost" id="csrf">Refresh now</button><button class="btn ghost" id="csback">Back to Score</button>${fin?`<button class="btn ghost" id="csdel">Remove from this phone</button>`:''}</div></div></div>`;
@@ -645,13 +654,15 @@ function csView(code){const cs=csGet(code);if(!cs)return;
  app.querySelectorAll('[data-csid]').forEach(b=>b.onclick=()=>{window._csAct=b.dataset.csid;csView(code)});
  const act=q('#csentry .lc-chip.on')?q('#csentry .lc-chip.on').dataset.csid:(cs.ppl.map(p=>p.id).filter(id=>csCanScore(cs,id))[0]);
  app.querySelectorAll('[data-csfa]').forEach(b=>b.onclick=()=>{window._csAct=act;csSetFace(code,act,b.dataset.csfv)});
+ if(q('#csentnext'))q('#csentnext').onclick=()=>csGoNext3(code,act);
+ if(q('#csaddtop3'))q('#csaddtop3').onclick=()=>{window._csSheet3=null;window._csAct=act;csView(code)};
  app.querySelectorAll('[data-csk]').forEach(b=>b.onclick=()=>{window._csAct=act;const E0=csEnds(cs,act),ei=E0.length,nA=csAbaN(cs,ei),sg=nA>1?csStg(cs,act,ei):0;
   if(nA>1&&b.dataset.csk=='M'&&sg<nA-1){window._csStg={k:csStgKey(cs,act,ei),s:sg+1};csView(code);return}
   window._csStg=null;csKey(code,act,b.dataset.csk)});
  if(window._csPl&&window._csPl.code==code)csFaceBind(window._csPl,(k,xy)=>{window._csAct=act;window._csStg=null;csKey(code,act,k,xy)},()=>csView(code));
  if(csIsAba(cs)&&window.abaEvBind)window.abaEvBind(csEvSess(cs),()=>csView(code));
  if(window.csAdBind)csAdBind(()=>csView(code));if(q('#csdelarrow'))q('#csdelarrow').onclick=()=>{window._csAct=act;csFxDelete(code,act)};
- if(q('#csundo'))q('#csundo').onclick=()=>{window._csAct=act;const ei=csEnds(cs,act).length,sg=csAbaN(cs,ei)>1?csStg(cs,act,ei):0;if(sg){window._csStg={k:csStgKey(cs,act,ei),s:sg-1};csView(code);return}window._csStg=null;csUndo(code,act)};
+ if(q('#csundo'))q('#csundo').onclick=()=>{window._csHold3=null;window._csSheet3=null;window._csAct=act;const ei=csEnds(cs,act).length,sg=csAbaN(cs,ei)>1?csStg(cs,act,ei):0;if(sg){window._csStg={k:csStgKey(cs,act,ei),s:sg-1};csView(code);return}window._csStg=null;csUndo(code,act)};
  if(q('#csyes'))q('#csyes').onclick=()=>{if(!csMpStart(code))q('#csmpmsg').textContent='Needs 2 or more archers with scores.';csView(code)};
  if(q('#csnot'))q('#csnot').onclick=()=>{csMpDismiss(code);csView(code)};
  app.querySelectorAll('[data-csmpt]').forEach(b=>b.onclick=()=>{const on=b.dataset.csmpt=='on';if(!on&&m&&lad.some(x=>x.res.live)&&!confirm('Switch match play off? Its scores are cleared.'))return;if(!csMpSetup(code,on)){q('#csmpmsg').textContent='Needs 2 or more archers with scores.';return}csView(code)});

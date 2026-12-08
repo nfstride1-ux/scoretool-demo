@@ -30,7 +30,7 @@ def run(root,port):
     pg.click('#pggo');pg.wait_for_timeout(300)
     # existing in-progress data: score 30 taps (leaves a hold mid-way)
     for z in SEQ[:30]:
-      pg.click(f'[data-pgz="{z}"]') if pg.locator(f'[data-pgz="{z}"]').count() else pg.click('#pgnext');pg.wait_for_timeout(20)
+      pg.click(f'[data-pgz="{z}"]') if pg.locator(f'[data-pgz="{z}"]').count() else pg.click('#pgadd' if pg.locator('#pgadd').count() else '#pgnext');pg.wait_for_timeout(20)
     raw=lambda:pg.evaluate("localStorage.getItem(KEY)")
     r0=raw()
     # view only: reload, open the card, scroll about, open a sheet and close it, switch day tabs
@@ -42,7 +42,7 @@ def run(root,port):
     n=0
     while pg.evaluate("!pgAllDone(pgEv().days[0])") and n<500:
       z=SEQ[(30+n)%len(SEQ)];n+=1
-      pg.click(f'[data-pgz="{z}"]') if pg.locator(f'[data-pgz="{z}"]').count() else pg.click('#pgnext');pg.wait_for_timeout(15)
+      pg.click(f'[data-pgz="{z}"]') if pg.locator(f'[data-pgz="{z}"]').count() else pg.click('#pgadd' if pg.locator('#pgadd').count() else '#pgnext');pg.wait_for_timeout(15)
     out['peel']=pg.evaluate("JSON.stringify(S.peel.days.map(d=>d.a.map(x=>({nm:x.nm,ends:x.s.ends,aba:x.s.aba,fin:!!x.s.finished}))))")
     out['sessions']=pg.evaluate("JSON.stringify(S.sessions.length)")
     out['errs']=errs;b.close()

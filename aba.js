@@ -36,9 +36,10 @@ function abaHit(z){const R=ROUNDS[cur.round],A=st(),i=targetIdx();if(i>=R.ends||
  if(z=='M'){t.m++;if(t.m>=n){cur.ends[i]=['M'];t.k=0;t.z=''}}
  else{const k=t.m+1,p=abaPts(n,k,z);if(p==null)return;cur.ends[i]=[String(p)];t.k=k;t.z=z}
  if(cur.ends[i].length&&cur.ends.length<R.ends&&cur.ends.length==i+1)cur.ends.push([]);
+ /* the target just scored stays on screen with Next lit; Next goes to the Score sheet (Nathe, 8 Dec 2026) */if(cur.ends[i].length)window._abaHold={sid:cur.id,i};
  save();abaScore(R)}
 window.abaHit=abaHit;
-function abaUndo(){const A=st();let i=targetIdx();const t=A[i];
+function abaUndo(){window._abaHold=null;const A=st();let i=targetIdx();const t=A[i];
  if(t&&t.m&&!(cur.ends[i]||[]).length){t.m--}
  else{if(cur.ends[i]&&!cur.ends[i].length)cur.ends.pop();i=cur.ends.length-1;if(i<0){cur.ends=[[]];save();return abaScore(ROUNDS[cur.round])}cur.ends[i]=[];if(A[i]){A[i].m=0;delete A[i].k;delete A[i].z}}
  if(!cur.ends.length)cur.ends=[[]];cur.finished=false;save();abaScore(ROUNDS[cur.round])}
@@ -114,8 +115,8 @@ window.abaPaper=paper;
 /* Scorer: one target at a time. Arrow 1's buttons (20/18/16/Miss); a score records the target and moves straight on.
    Only a Miss in a 3-arrow half brings up arrow 2 (14/12/10/Miss), then arrow 3 (8/6/4/Miss); three misses = 0 and move on.
    In a 1-arrow half: one tap (20/18/16 or Miss = 0), then the next target. */
-function abaScore(R){const A=st(),i=targetIdx(),fin=i>=R.ends||cur.finished,W=fin?null:where(R,i,cur),n=W?W.n:1,t=A[i]||{m:0},k=(t.m||0)+1,tot=total(cur),doneT=cur.ends.filter(e=>e.length).length,maxP=tot+(R.ends-doneT)*20,HS=halves(cur);
- if(fin&&!cur.finished){cur.finished=true;save()}const S3=abaStats([cur]);if(window._abaSid!==cur.id){window._abaSid=cur.id;window._abaView=cur.finished?'sheet':'score'}
+function abaScore(R){const A=st(),H0=window._abaHold,H=H0&&H0.sid==cur.id&&(cur.ends[H0.i]||[]).length?H0:null,i=H?H.i:targetIdx(),fin0=i>=R.ends||cur.finished||targetIdx()>=R.ends,fin=!H&&fin0,W=fin?null:where(R,i,cur),n=W?W.n:1,t=A[i]||{m:0},k=H?(t.k||n):(t.m||0)+1,tot=total(cur),doneT=cur.ends.filter(e=>e.length).length,maxP=tot+(R.ends-doneT)*20,HS=halves(cur);
+ if(fin0&&!cur.finished){cur.finished=true;save()}const S3=abaStats([cur]);if(window._abaSid!==cur.id){window._abaSid=cur.id;window._abaView=cur.finished?'sheet':'score'}
  const hd=cur.abaHead=cur.abaHead||{},fresh=!doneT&&!fin;
  const li=[...cur.ends.keys()].filter(j=>cur.ends[j].length).pop(),LW=li!=null?where(R,li,cur):null,LH=LW?HS[LW.h]:null;
  const last=li==null?'':`<div class="list-item" id="abalast" style="margin:4px 0">Last: ${hName(LW.h,HS.length).toLowerCase()} target ${LW.tn} scored <b>${val(cur.ends[li][0])}</b>${(A[li]||{}).k?' ('+hitCode(A[li])+')':' (no score)'} · running total for targets ${(b=>b.from+'-'+b.to)(blocks(LW.H.t)[Math.floor((LW.tn-1)/10)])} <b>${LH.rn[LW.tn-1]}</b></div>`;
@@ -127,14 +128,14 @@ function abaScore(R){const A=st(),i=targetIdx(),fin=i>=R.ends||cur.finished,W=fi
  <div class="zbar" style="justify-content:flex-start;margin:8px 0"><button class="zb${window._abaView=='score'?' on':''}" data-abv="score">Score</button><button class="zb${window._abaView=='sheet'?' on':''}" data-abv="sheet">Score sheet</button><button class="zb" id="abaexit" style="margin-left:auto">${fin?'✓ Close':'✕ Exit round'}</button></div>`;
  const pad=fin?`<p><b>Round complete: ${tot}</b> · avg ${S3.avg!=null?S3.avg.toFixed(1):'–'} per target · first-arrow hits ${S3.firstN}/${S3.n} · kills (A) ${S3.kill}</p><button class="btn full" id="abadone">Done</button>`:`
  <p style="margin:4px 0" id="abaarrow"><b>Arrow ${k}</b>${n>1?(k==1?'':` · arrow ${k-1} missed`):''}</p>
- <div class="aba-pad" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${ZN.map(z=>`<button class="aba-z" data-z="${z}" style="min-height:64px;font-size:22px;font-weight:800;border-radius:12px;border:0;background:${z=='A'?'#ffd84d':z=='B'?'#3b82f6':'#334155'};color:${z=='A'?'#111':'#fff'}">${abaPts(n,k,z)}<div style="font-size:11px;font-weight:700">${ZL[z]} ${z}</div></button>`).join('')}<button class="aba-z" data-z="M" style="min-height:64px;font-size:18px;font-weight:800;border-radius:12px;border:0;background:#64748b;color:#fff">Miss<div style="font-size:11px;font-weight:700">${k<n?'arrow '+(k+1):'0 · next'}</div></button></div>
- ${last}`;
+ <div class="aba-pad" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${ZN.map(z=>`<button class="aba-z" data-z="${z}" ${H?'disabled ':''}style="min-height:64px;font-size:22px;font-weight:800;border-radius:12px;border:0;background:${z=='A'?'#ffd84d':z=='B'?'#3b82f6':'#334155'};color:${z=='A'?'#111':'#fff'}">${abaPts(n,k,z)}<div style="font-size:11px;font-weight:700">${ZL[z]} ${z}</div></button>`).join('')}<button class="aba-z" data-z="M" ${H?'disabled ':''}style="min-height:64px;font-size:18px;font-weight:800;border-radius:12px;border:0;background:#64748b;color:#fff">Miss<div style="font-size:11px;font-weight:700">${k<n?'arrow '+(k+1):'0 · next'}</div></button></div>
+ ${last}${H?'<div class="ad-foot" style="margin-top:8px"><button class="ad-go" id="abanext">Next ›</button></div>':''}`;
  const head=`<details style="margin-top:8px"><summary class="small">Sheet details (name, ABA #, grade, division, target)</summary>${[['name','Name',S.profile||''],['no','ABA #',''],['grade','Grade',''],['div','Division',''],['target','Target','']].map(([k2,l,ph])=>`<label class="small" for="abh-${k2}">${l}</label><input id="abh-${k2}" data-abh="${k2}" value="${escA(hd[k2]||'')}" placeholder="${escA(ph)}">`).join('')}</details>`;
  /* no distance input: ABA 3D distances are unmarked and Nathe doesn't want them estimated. Old sessions may still carry a .d value; it is ignored. */
  app.innerHTML=top+(window._abaView=='sheet'?'</div>'+paper(cur):pad+`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" id="abaundo" ${doneT||t.m?'':'disabled'}>↶ Undo</button>${fin?'':`<button class="btn ghost" id="abafin" ${doneT?'':'disabled title="Score at least one target first" style="opacity:.45"'}>Finish early</button>`}</div>${!fin&&!doneT?'<p class="small muted" id="abafinnote" style="margin:4px 0 0;font-size:12px">Finish early works once a target is scored. To leave now, tap Exit round.</p>':''}<div></div></div><div class="card" id="abalive"><span class="kicker">Your sheet so far</span>${grid(cur,true)}</div><div class="card">${head}</div>`)+evCard(cur)+
  `<p class="small muted" style="margin:0 4px 12px">ABA National Rules (1 Jan 2026), rule 13: 1A = 20, 1B = 18, 1C = 16, 2A = 14, 2B = 12, 2C = 10, 3A = 8, 3B = 6, 3C = 4. The first arrow to score counts; no more arrows once one scores. Up to 20 a target.</p>`;
  app.querySelectorAll('[data-abv]').forEach(b=>b.onclick=()=>{window._abaView=b.dataset.abv;abaScore(R)});evBind(cur,()=>abaScore(R));
- app.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>abaHit(b.dataset.z));
+ app.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>abaHit(b.dataset.z));const nx=$('#abanext');if(nx)nx.onclick=()=>{window._abaHold=null;window._abaView='sheet';abaScore(R)};
  app.querySelectorAll('[data-abh]').forEach(x=>x.onchange=()=>{hd[x.dataset.abh]=x.value.trim();if(x.dataset.abh=='no')hd.noTyped=!!hd.no;save()});
  /* the club rule is set per round (off by default) and can be changed until target 1 is scored; changing it restarts target 1's arrows */
  const cb=$('#abaclub');if(cb)cb.onchange=()=>{if(cur.ends.some(e=>e.length))return;cur.abaClub=cb.checked;if(!cb.checked)delete cur.abaClub;const A0=st();if(A0[0]){A0[0].m=0;delete A0[0].k;delete A0[0].z}save();abaScore(R)};
