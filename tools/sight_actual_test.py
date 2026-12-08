@@ -177,8 +177,10 @@ with sync_playwright() as p:
         chk(f'{W} scores still byte-identical after typing Actual', keep(mid)==keep0)
 
         hint = pg.evaluate("()=>({a:sightFor('10yd'),b:sightFor('10m'),c:sightFor('6yd')})")
-        chk(f'{W} scoring hint uses Actual 32.40 for 10yd/10m, and Vertical 36.10 where no Actual',
-            hint=={'a':'32.40','b':'32.40','c':'36.10'}, hint)
+        # Updated 8 Dec 2026 (PR #118 real unit conversion): 10m = 10.936 yd, between 10yd (Actual 32.40) and 11yd (31.50)
+        # -> 32.40 + 0.9361*(31.50-32.40) = 31.56. 10yd still shows its own Actual 32.40.
+        chk(f'{W} scoring hint: 10yd uses Actual 32.40; 10m is converted by real distance to 31.56; 6yd Vertical 36.10',
+            hint=={'a':'32.40','b':'31.56','c':'36.10'}, hint)
 
         # estimate prefers Actual: compare a fit of Actual-where-present vs a fit of Vertical only
         if pg.locator('#smestgo, #smest, button:has-text("Estimate other marks")').count():
@@ -228,11 +230,15 @@ with sync_playwright() as p:
         labs = pg.evaluate("()=>[...document.querySelectorAll('#gearcard .smk[data-k=v]')].map(i=>i.dataset.d)")
         tog = nathe(pg)
         m2 = bt_marks(tog)
-        chk(f'{W} switch to Metres: every row is m, Actual moved to 10m, hidden h kept',
+        # Updated 8 Dec 2026 (PR #118): stored marks are never rewritten; the metres view is worked out by real distance.
+        # Vertical: 9 m = 9.8425 yd -> between 9yd 32.80 and 10yd 32.10 = 32.21.
+        # Actual: 10 m = 10.936 yd -> between 10yd 32.40 and 20yd 28.50 = 32.03
+        shown = pg.evaluate("()=>Object.fromEntries([...document.querySelectorAll('#gearcard .smk')].map(i=>[i.dataset.d+'|'+i.dataset.k,i.value]))")
+        chk(f'{W} switch to Metres: every row is m, stored marks untouched (10yd Actual 32.40, h 0.20 still stored as yd)',
             labs and all(x.endswith('m') and not x.endswith('yd') for x in labs)
-            and m2.get('10m')=={'v':'32.10','h':'0.20','act':'32.40'}
-            and '10yd' not in m2
-            and pg.input_value('.smk[data-d="10m"][data-k="act"]')=='32.40', m2.get('10m'))
+            and m2 == bt_marks(mid), m2)
+        chk(f'{W} metres view: 9m Vertical 32.21 and 10m Actual 32.03 shown',
+            shown.get('9m|v')=='32.21' and shown.get('10m|act')=='32.03', {k:v for k,v in shown.items() if k.startswith(('9m','10m'))})
         pg.locator('#smunityd').click(); pg.wait_for_timeout(400)
         m3 = bt_marks(nathe(pg))
         chk(f'{W} switch back to Yards: 10yd Actual 32.40 and h 0.20 restored',

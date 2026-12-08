@@ -1,3 +1,5 @@
+# Updated 8 Dec 2026 for the real unit conversion (Nathe t1420u, PR #118): switching Metres / Yards converts by real
+# distance (1 yd = 0.9144 m) and never rewrites the stored marks. Opening a set never relabels stored keys.
 # Sight marks: switching Distances in to Yards relabels EVERY row (Nathe t1391u, JAC-53).
 # A pre-change set like his (metre keys with values, toggle already on Yards, plus an empty 20yd)
 # must open with every label in yd, the same numbers, and no mixed duplicate rows.
@@ -121,8 +123,8 @@ with sync_playwright() as p:
         note = pg.inner_text('#smunitnote') if pg.locator('#smunitnote').count() else ''
         labs = labels(pg); vals = values(pg)
         print(W, 'note', note, 'labs', labs, 'vals', vals, flush=True)
-        chk(f'{W} help line says every distance switches',
-            'every distance' in note.lower() and 'yards' in note.lower(), note)
+        chk(f'{W} help line says switching converts properly',
+            'converts each distance properly' in note.lower() and 'yards' in note.lower() and 'stay the same' not in note.lower(), note)
         chk(f'{W} Yards is selected',
             pg.locator('#smunityd').count() and 'yards' in note.lower())
         valued = {d:v for d,v in vals.items() if v}
@@ -134,9 +136,8 @@ with sync_playwright() as p:
             all(valued.get(n+'yd')==HIS_VALS[n] for n in HIS_VALS), valued)
         S1=nathe(pg)
         marks1=next(x for x in S1['bows'] if x['id']=='bt')['marks']
-        chk(f'{W} stored keys were relabelled to yd, values unchanged, 20yd not empty',
-            marks1.get('19yd',{}).get('v')=='31.45' and marks1.get('20yd',{}).get('v')=='32.10'
-            and '19m' not in marks1 and '20m' not in marks1, marks1)
+        chk(f'{W} opening the set does not rewrite stored keys (19m 31.45 still stored as 19m)',
+            marks1==HIS, marks1)
         chk(f'{W} other bow and saved scores are intact after opening the set',
             indoor_ok(S1) and scores_ok(S1), {'indoor':next(x for x in S1['bows'] if x['id']=='bi'), 'scores':[S1.get('casual'),S1.get('sessions')]})
         pg.screenshot(path=str(OUT/f'{W}-his-yards.png'), full_page=True)
@@ -144,12 +145,19 @@ with sync_playwright() as p:
         # toggle to Metres
         pg.locator('#smunitm').click(); pg.wait_for_timeout(400)
         labs_m, vals_m = labels(pg), values(pg)
-        chk(f'{W} back to Metres: every row is m, 19m is 31.45, no yd rows',
+        # stored marks are yard marks (toggle Yards): metres view is worked out by real distance.
+        # 18 m = 19.685 yd -> 31.90; 19 m = 20.779 yd -> 32.65; 20 m = 21.872 yd -> 33.37
+        chk(f'{W} switch to Metres: every row is m, converted by real distance (18m 31.90, 19m 32.65, 20m 33.37), no yd rows',
             labs_m and all(x.endswith('m') and not x.endswith('yd') for x in labs_m)
-            and vals_m.get('19m')=='31.45' and vals_m.get('20m')=='32.10' and '20yd' not in labs_m, vals_m)
+            and vals_m.get('18m')=='31.90' and vals_m.get('19m')=='32.65' and vals_m.get('20m')=='33.37' and '20yd' not in labs_m, vals_m)
+        Sm=nathe(pg); mm=next(x for x in Sm['bows'] if x['id']=='bt')
+        chk(f'{W} stored marks untouched by switching to Metres (srcUnit yd, viewUnit m)',
+            mm['marks']==HIS and mm.get('srcUnit')=='yd' and mm.get('viewUnit')=='m', {k:mm.get(k) for k in ('srcUnit','viewUnit','marks')})
         note_m = pg.inner_text('#smunitnote') if pg.locator('#smunitnote').count() else ''
-        chk(f'{W} note says the set is in metres and all distances switch',
-            'metres' in note_m.lower() and 'every distance' in note_m.lower(), note_m)
+        chk(f'{W} note says showing metres worked out from yard marks',
+            'showing metres, worked out from your yard marks' in note_m.lower(), note_m)
+        ro = pg.evaluate("()=>{const L=[...document.querySelectorAll('#gearcard .smk')];return L.length>0&&L.every(i=>i.readOnly)}")
+        chk(f'{W} converted metres rows are read-only', ro)
         pg.screenshot(path=str(OUT/f'{W}-toggled-metres.png'), full_page=True)
 
         # toggle back to Yards
@@ -175,8 +183,9 @@ with sync_playwright() as p:
         # scoring-screen hint follows the set unit: 70m round finds the 70yd mark
         hint = pg.evaluate("()=>sightFor('70m')")
         hint2 = pg.evaluate("()=>sightFor('70yd')")
-        chk(f'{W} scoring hint finds 12.00 for 70m and 70yd on a yards set',
-            hint=='12.00' and hint2=='12.00', (hint, hint2))
+        # 70 yd mark 12.00; a 70 m end is 76.55 yd, past his longest mark (70 yd), so no hint
+        chk(f'{W} scoring hint: 70yd 12.00; 70m is past his longest mark so blank',
+            hint=='' and hint2=='12.00', (hint, hint2))
 
         # print sight card
         if pg.locator('#scprint').count():

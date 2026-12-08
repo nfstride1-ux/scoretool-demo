@@ -156,7 +156,7 @@ function draw(){const d=document.getElementById('simpov');if(!d)return;const B=m
  <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0 6px">
   <button type="button" id="simpum" class="btn${st.unit=='m'?'':' ghost'}" style="padding:8px 14px;min-height:44px${st.unit=='m'?';background:var(--blue);border-color:var(--blue);color:#fff':''}">Metres</button>
   <button type="button" id="simpuyd" class="btn${st.unit=='yd'?'':' ghost'}" style="padding:8px 14px;min-height:44px${st.unit=='yd'?';background:var(--blue);border-color:var(--blue);color:#fff':''}">Yards</button></div>
- <p class="small muted" id="simpuguess" style="margin:0 0 4px">${st.guessed=='yd'?"This sheet looks like yards (it says yd or yards). Switch to metres if that is wrong.":st.guessed=='m'&&/range\s*\(\s*(m|metres?|meters?)\s*\)/i.test(st.raw||'')?"This sheet looks like metres. Switch to yards if the distances are actually in yards.":"No unit was found on the sheet, so metres is assumed. Switch to yards if this sheet is in yards."} The numbers themselves are not converted.</p></fieldset>
+ <p class="small muted" id="simpuguess" style="margin:0 0 4px">${st.guessed=='yd'?"This sheet looks like yards (it says yd or yards). Switch to metres if that is wrong.":st.guessed=='m'&&/range\s*\(\s*(m|metres?|meters?)\s*\)/i.test(st.raw||'')?"This sheet looks like metres. Switch to yards if the distances are actually in yards.":"No unit was found on the sheet, so metres is assumed. Switch to yards if this sheet is in yards."} The marks are saved in that unit. Afterwards, the Metres / Yards switch on Sight marks converts them properly (1 yard = 0.9144 m).</p></fieldset>
  <fieldset style="border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:6px 0"><legend class="small" style="font-weight:700">Marks you already have</legend>
  <label style="display:flex;gap:10px;align-items:center;font-weight:400;margin:6px 0;text-align:left"><input type="radio" name="simpmode" value="keep" style="width:22px;height:22px;min-height:0;flex:0 0 auto;margin:0;accent-color:var(--blue)" ${st.replace?'':'checked'}> Keep mine, only fill empty marks</label>
  <label style="display:flex;gap:10px;align-items:center;font-weight:400;margin:6px 0;text-align:left"><input type="radio" name="simpmode" value="replace" style="width:22px;height:22px;min-height:0;flex:0 0 auto;margin:0;accent-color:var(--blue)" ${st.replace?'checked':''}> Replace existing marks</label></fieldset>
@@ -172,7 +172,7 @@ function setRows(r,src,raw){st.raw=raw==null?st.raw||st.text||'':raw;st.guessed=
  const n=st.rows?Object.keys(st.rows).length:0;
  st.msg=n?`Found ${n} distance${n==1?'':'s'} in ${st.unit=='yd'?'yards':'metres'}.${r.notes.length?' '+r.notes[0]:''}`:'No marks found. Each line needs a distance and a mark, like 18m 32.35.';draw()}
 function switchUnit(u){if(st.unit==u)return;st.unit=u;applyUnit();
- const n=st.rows?Object.keys(st.rows).length:0;st.msg=n?`Showing ${n} distance${n==1?'':'s'} in ${u=='yd'?'yards':'metres'}. The numbers were not converted.`:st.msg;draw()}
+ const n=st.rows?Object.keys(st.rows).length:0;st.msg=n?`Showing ${n} distance${n==1?'':'s'} in ${u=='yd'?'yards':'metres'}. The marks will be saved in ${u=='yd'?'yards':'metres'}.`:st.msg;draw()}
 function bind(){const d=document.getElementById('simpov');
  d.querySelector('#simpback').onclick=close;
  d.querySelector('#simpbow').onchange=e=>{st.bow=e.target.value;draw()};
@@ -191,7 +191,11 @@ function bind(){const d=document.getElementById('simpov');
   if(P.rep&&!confirm(`Replace ${P.rep} mark${P.rep==1?'':'s'} you already have on ${P.b.name}, ${P.a.name}? This cannot be undone.`))return;
   const MM=marksOf(P.b,P.a);let n=0;
   for(const r of P.rows)for(const [k] of r.act){MM[r.d]=MM[r.d]||{};MM[r.d][k]=k=='v'?r.nv:r.nh;n++}
-  if(typeof writeMarkUnit=='function')writeMarkUnit(P.b,P.a,st.unit||'m');
+  /* Unit conversion (8 Dec 2026): the imported marks become this set's stored marks, in the unit the sheet is in.
+     Show the set in that unit, so the Metres / Yards switch afterwards converts from it properly. */
+  const iu=st.unit=='yd'?'yd':'m';
+  if(typeof writeSrcUnit=='function'){writeSrcUnit(P.b,P.a,iu);writeViewUnit(P.b,P.a,iu)}
+  else if(typeof writeMarkUnit=='function')writeMarkUnit(P.b,P.a,iu);
   S.setup=S.setup||[];S.setup.push({id:'sm'+Date.now(),archer:S.profile,date:today(),cat:'Sight',change:`${P.a.id!='arrows1'?P.a.name+', ':''}imported ${n} sight mark${n==1?'':'s'} in ${st.unit=='yd'?'yards':'metres'}${st.src?' from '+st.src:''}${P.fill?`: ${P.fill} new`:''}${P.rep?`, ${P.rep} replaced`:''}${P.kept?`, ${P.kept} of mine kept`:''}`,reason:'',noticed:'',bow:P.b.name,...(P.a.id!='arrows1'?{arrows:P.a.name}:{})});
   S.bowSel=S.bowSel||{};S.bowSel[S.profile]=P.b.id;S.arrowSel=S.arrowSel||{};S.arrowSel[S.profile]=P.a.id;save();
   st.rows=null;st.text='';st.raw='';st.replace=false;st.msg=`Saved ${n} mark${n==1?'':'s'} to ${P.b.name}, ${P.a.name} (${st.unit=='yd'?'yards':'metres'}).`;draw()}}
@@ -199,127 +203,4 @@ window.openSightImport=function(){const b=curBow();if(!b){alert('Add a bow setup
  st={bow:b.id,set:curSet().id,rows:null,text:'',raw:'',msg:'',replace:false,src:'',unit:'m',guessed:'m'};
  const d=document.createElement('div');d.className='calov';d.id='simpov';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Import sight marks');
  d.innerHTML='<div class="calov-in"></div>';document.body.appendChild(d);addEventListener('keydown',onKey);draw()};
-})();
-/* ---- Paste marks + one-tap import link (8 Dec 2026, Nathe t1421u: "switch my setting to match these") ----
-   Paste marks: paste "distance mark" lines (or the copied text of a Precision Cut sheet, one number per line). Preview, then
-   confirm. It replaces the Vertical column of the chosen bow + arrow set, in the unit the set's marks are stored in.
-   The old marks are backed up (S.sightUndo, last 5) so Undo on the Sight marks screen puts them back exactly.
-   Actual (act) and the hidden Horizontal (h) are never changed.
-   Link: ?marks=pcm1.<m|yd>.<first distance>.<mark*100>_<mark*100>_...  opens the same confirm for the Easton superdrive micro
-   set. Nothing changes until Replace is tapped. */
-(function(){
-const MAXUNDO=5;
-const clone=o=>JSON.parse(JSON.stringify(o==null?null:o));
-function decodeMarks(s){const m=String(s||'').match(/^pcm1\.(m|yd)\.(\d+(?:\.\d+)?)\.(\d+(?:_\d+)*)$/);if(!m)return null;
- const u=m[1],start=+m[2],rows={};m[3].split('_').forEach((t,i)=>{if(t.length<3)return;rows[distKey(start+i,u)]={v:t.slice(0,-2)+'.'+t.slice(-2)}});
- return Object.keys(rows).length?{rows,unit:u,from:start,to:start+m[3].split('_').length-1}:null}
-window.sightDecodeMarks=decodeMarks;
-function setName(a){return a&&a.name||''}
-/* find the Easton superdrive micro arrow set (any bow of this archer that has marks for it, else the current bow) */
-function findMicro(){const A=mySets(),hit=A.find(x=>/super\s*drive\s*micro/i.test(x.name||''))||null;const B=myBows();
- let b=curBow();if(hit&&b&&hit.id!=AS1&&!((b.setMarks||{})[hit.id])&&B.some(x=>(x.setMarks||{})[hit.id]))b=B.find(x=>(x.setMarks||{})[hit.id]);
- return{a:hit,b}}
-function undoList(){return Array.isArray(S.sightUndo)?S.sightUndo:[]}
-function backup(b,a,label){const r=unitRecSafe(b,a);const snap={bow:b.id,set:a.id,at:new Date().toISOString(),label,
-  marks:clone(peekMarks(b,a)||{}),extra:clone(b.extra||null),units:{}};
- for(const k of ['markUnit','srcUnit','viewUnit','unit'])if(r&&k in r)snap.units['r.'+k]=r[k];
- for(const k of ['markUnit','srcUnit','viewUnit'])if(k in b)snap.units['b.'+k]=b[k];
- S.sightUndo=undoList();S.sightUndo.push(snap);while(S.sightUndo.length>MAXUNDO)S.sightUndo.shift()}
-function unitRecSafe(b,a){if(!a||a.id==AS1)return b;return (S.arrowSets||[]).find(x=>x.id==a.id&&x.archer==S.profile)||null}
-function undoLast(bowId,setId){const L=undoList();let i=-1;for(let k=L.length-1;k>=0;k--)if(L[k].bow==bowId&&L[k].set==setId){i=k;break}if(i<0)return false;
- const s=L[i],b=(S.bows||[]).find(x=>x.id==s.bow);if(!b)return false;const a=mySets().find(x=>x.id==s.set)||{id:s.set,archer:S.profile};
- const M=marksOf(b,a);for(const d of Object.keys(M))delete M[d];Object.assign(M,clone(s.marks)||{});
- if(s.extra==null)delete b.extra;else b.extra=clone(s.extra);
- const r=unitRecSafe(b,a);
- for(const k of ['markUnit','srcUnit','viewUnit','unit']){if(r){if(('r.'+k) in s.units)r[k]=s.units['r.'+k];else delete r[k]}}
- for(const k of ['markUnit','srcUnit','viewUnit']){if(('b.'+k) in s.units)b[k]=s.units['b.'+k];else delete b[k]}
- L.splice(i,1);if(!L.length)delete S.sightUndo;
- S.setup=S.setup||[];S.setup.push({id:'sm'+Date.now(),archer:S.profile,date:today(),cat:'Sight',change:`${a.id!=AS1?setName(a)+', ':''}undo: sight marks put back to before "${s.label}"`,reason:'',noticed:'',bow:b.name,...(a.id!=AS1?{arrows:a.name}:{})});
- save();return true}
-window.sightUndoLast=undoLast;
-/* apply: replace Vertical for the imported distances (in the stored unit). Imported distances missing from the set are added.
-   Stored distances in the same unit that are not in the import: keep their Vertical (reported). act / h untouched. */
-function applyVertical(b,a,rows,unit,label){backup(b,a,label);const M=marksOf(b,a);let rep=0,add=0,same=0;
- const su=typeof srcUnit=='function'?srcUnit(b,a):'m';
- /* Old Vertical values at imported distances stored under the other unit's key (a set the old Yards button relabelled) are
-    cleared too, so they cannot show through; all of it is in the backup for Undo. Actual and h are kept. */
- for(const d of Object.keys(rows)){const p=parseDist(d);if(!p)continue;const other=distKey(p.n,unit=='yd'?'m':'yd');
-  if(other!=d&&M[other]&&String(M[other].v||'').trim()){M[other].v='';if(!markHas(M[other]))delete M[other]}}
- for(const d of Object.keys(rows)){const nv=String(rows[d].v||'').trim();if(!nv)continue;const had=M[d]&&String(M[d].v||'').trim();
-  M[d]=M[d]||{};if(had===nv){same++;continue}if(had)rep++;else add++;M[d].v=nv}
- if(typeof writeSrcUnit=='function'){writeSrcUnit(b,a,unit);const r=unitRecSafe(b,a);if(r)r.viewUnit=unit;writeMarkUnit(b,a,unit)}
- S.setup=S.setup||[];S.setup.push({id:'sm'+Date.now(),archer:S.profile,date:today(),cat:'Sight',change:`${a.id!=AS1?setName(a)+', ':''}${label}: ${rep+add} vertical mark${rep+add==1?'':'s'} (${add} new, ${rep} replaced) in ${unit=='yd'?'yards':'metres'}. Undo is on Sight marks.`,reason:'',noticed:'',bow:b.name,...(a.id!=AS1?{arrows:a.name}:{})});
- save();return{rep,add,same}}
-window.sightApplyVertical=applyVertical;
-/* ---- confirm dialog ---- */
-let pst=null;
-function closeP(){const d=document.getElementById('smpov');if(d)d.remove();pst=null;if(typeof gearRedraw=='function')gearRedraw()}
-function sortD(L){return L.sort((a,c)=>parseFloat(a)-parseFloat(c)||a.localeCompare(c))}
-function summary(b,a,rows){const M=peekMarks(b,a)||{};let rep=0,add=0,same=0;for(const d of Object.keys(rows)){const o=M[d]&&String(M[d].v||'').trim();if(!o)add++;else if(o==rows[d].v)same++;else rep++}
- const imported=new Set(Object.keys(rows).map(d=>parseFloat(d)));let extra=0,other=0;
- for(const d of Object.keys(M)){if(rows[d]||!M[d]||!String(M[d].v||'').trim())continue;const p=parseDist(d);if(p&&p.u&&p.u!=pst.unit&&imported.has(p.n))other++;else extra++}
- return{rep,add,same,extra,other}}
-function drawP(){const d=document.getElementById('smpov');if(!d||!pst)return;const B=myBows(),A=mySets();
- const b=B.find(x=>x.id==pst.bow),a=A.find(x=>x.id==pst.set);const n=pst.rows?Object.keys(pst.rows).length:0;
- const su=b&&a&&typeof srcUnit=='function'?srcUnit(b,a):'m';
- const ks=pst.rows?sortD(Object.keys(pst.rows)):[];const range=ks.length?`${parseFloat(ks[0])}\u2013${parseFloat(ks[ks.length-1])} ${pst.unit}`:'';
- let head='';
- if(pst.link){const nm=a?setName(a):'';head=pst.missing?`<p id="smpq" style="font-weight:700">No arrow set called Easton superdrive micro was found on this phone. Pick the bow and arrow set to put these marks in.</p>`
-   :`<p id="smpq" style="font-weight:700;font-size:18px">Replace Vertical marks in ${esc(nm)} with ${n} marks (${esc(range)}) from Precision Cut 8 Dec?</p>`}
- const S1=b&&a&&n?summary(b,a,pst.rows):null;
- const unitWarn=pst.rows&&b&&a&&su!=pst.unit?`<p class="small" id="smpuwarn" style="color:var(--gold);font-weight:700">These marks are in ${pst.unit=='yd'?'yards':'metres'} but this set's saved marks are in ${su=='yd'?'yards':'metres'}. They will be saved as ${pst.unit=='yd'?'yards':'metres'} and the set will be shown in ${pst.unit=='yd'?'yards':'metres'}.</p>`:'';
- d.querySelector('.calov-in').innerHTML=`<button class="btn ghost labback calback" id="smpback" type="button">\u2039 Sight marks</button>
- <span class="kicker">Gear</span><h2>${pst.link?'Import sight marks':'Paste marks'}</h2>
- ${head}
- ${pst.link?'':`<p class="small muted" style="margin:0 0 8px">Paste your marks, one distance and mark per line (for example 18 32.35). Copied text from a Precision Cut sheet works too. Only the Vertical column is replaced. Actual and the old Horizontal stay. You can Undo afterwards.</p>`}
- <label for="smpbow">Bow setup</label><select id="smpbow">${B.map(x=>`<option value="${esc(x.id)}" ${x.id==pst.bow?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
- <label for="smpset" style="margin-top:8px">Arrow set</label><select id="smpset">${A.map(x=>`<option value="${esc(x.id)}" ${x.id==pst.set?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
- ${pst.link?'':`<label for="smptxt" style="margin-top:10px">Paste marks</label><textarea id="smptxt" rows="6" style="width:100%;font:inherit;box-sizing:border-box" placeholder="5 38.30&#10;6 35.65&#10;7 33.95">${esc(pst.text||'')}</textarea>
- <div class="row" style="gap:6px;margin-top:6px"><button class="btn" id="smpread" type="button">Preview</button></div>`}
- ${pst.msg?`<p class="small" id="smpmsg" role="status" style="margin:8px 0 0;font-weight:700">${esc(pst.msg)}</p>`:''}
- ${n&&b&&a?`<h3 style="margin:14px 0 4px" id="smpprevh">Preview: ${n} marks (${esc(range)})</h3>
- ${unitWarn}
- <p class="small" id="smpsum" style="margin:4px 0">${S1.add} new, ${S1.rep} replaced, ${S1.same} the same${S1.extra?`. ${S1.extra} of your other distance${S1.extra==1?'':'s'} not on this list keep${S1.extra==1?'s':''} their Vertical`:''}${S1.other?`. ${S1.other} old Vertical value${S1.other==1?'':'s'} saved under ${pst.unit=='yd'?'metre':'yard'} labels will be cleared (Undo brings them back)`:''}. Actual is not changed.</p>
- <div id="smpwrap" style="max-height:46vh;overflow-y:auto;border:1px solid var(--line);border-radius:10px"><table id="smptab" style="width:100%;border-collapse:collapse"><thead style="position:sticky;top:0;background:var(--card)"><tr><th style="text-align:left">Distance</th><th>Vertical now</th><th>New Vertical</th></tr></thead><tbody>
- ${ks.map(dd=>{const o=(peekMarks(b,a)||{})[dd]||{};return`<tr data-d="${esc(dd)}"><th scope="row" style="text-align:left">${esc(dd)}</th><td style="text-align:center">${esc(o.v||'\u2013')}</td><td style="text-align:center;font-weight:700">${esc(pst.rows[dd].v)}</td></tr>`}).join('')}
- </tbody></table></div>
- <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="smpgo" type="button" style="background:var(--blue);border-color:var(--blue);color:#fff">Replace Vertical marks</button><button class="btn ghost" id="smpcancel" type="button">Cancel</button></div>`:''}
- ${pst.done?`<p class="small" id="smpdone" role="status" style="margin:10px 0 0;font-weight:700">${esc(pst.done)}</p><div class="row" style="gap:6px;margin-top:8px"><button class="btn" id="smpclose" type="button">Back to sight marks</button></div>`:''}`;
- bindP()}
-function bindP(){const d=document.getElementById('smpov');
- d.querySelector('#smpback').onclick=()=>{clearLink();closeP()};
- const bs=d.querySelector('#smpbow');if(bs)bs.onchange=e=>{pst.bow=e.target.value;drawP()};
- const ss=d.querySelector('#smpset');if(ss)ss.onchange=e=>{pst.set=e.target.value;pst.missing=false;drawP()};
- const tx=d.querySelector('#smptxt');if(tx)tx.oninput=e=>{pst.text=e.target.value};
- const rd=d.querySelector('#smpread');if(rd)rd.onclick=()=>{pst.text=tx.value;const r=sightImportParse(pst.text);const rows={};for(const[k,v]of Object.entries(r.rows))if(String(v.v||'').trim())rows[k]=v;
-  pst.rows=Object.keys(rows).length?rows:null;pst.unit=r.unit||'m';pst.done='';
-  pst.msg=pst.rows?`Found ${Object.keys(rows).length} marks in ${pst.unit=='yd'?'yards':'metres'}. Check the preview, then tap Replace Vertical marks.`:'No marks found. Each line needs a distance and a mark, like 18 32.35.';drawP()};
- const go=d.querySelector('#smpgo');if(go)go.onclick=()=>{const b=myBows().find(x=>x.id==pst.bow),a=mySets().find(x=>x.id==pst.set);if(!b||!a||!pst.rows)return;
-  const label=pst.link?'Imported Precision Cut 8 Dec marks':'Pasted marks';const r=applyVertical(b,a,pst.rows,pst.unit,label);
-  S.bowSel=S.bowSel||{};S.bowSel[S.profile]=b.id;S.arrowSel=S.arrowSel||{};S.arrowSel[S.profile]=a.id;save();
-  clearLink();const n=Object.keys(pst.rows).length;pst.rows=null;pst.text='';pst.link=false;pst.done=`Replaced Vertical marks in ${setName(a)} with ${n} marks. ${r.rep} replaced, ${r.add} new. Tap Undo on Sight marks to put the old ones back.`;drawP()};
- const c=d.querySelector('#smpcancel');if(c)c.onclick=()=>{clearLink();closeP()};
- const cl=d.querySelector('#smpclose');if(cl)cl.onclick=closeP}
-function openP(o){pst=Object.assign({bow:'',set:'',rows:null,text:'',msg:'',unit:'m',link:false,done:'',missing:false},o||{});
- const old=document.getElementById('smpov');if(old)old.remove();
- const d=document.createElement('div');d.className='calov';d.id='smpov';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label',pst.link?'Import sight marks':'Paste marks');
- d.innerHTML='<div class="calov-in"></div>';document.body.appendChild(d);drawP()}
-window.openPasteMarks=function(){const b=curBow();if(!b){alert('Add a bow setup first.');return}openP({bow:b.id,set:curSet().id})};
-function clearLink(){try{const q=new URLSearchParams(location.search);if(!q.has('marks'))return;q.delete('marks');const qs=q.toString();history.replaceState(history.state,'',location.pathname+(qs?'?'+qs:'')+location.hash)}catch(e){}}
-function linkStart(){let s=null;try{s=new URLSearchParams(location.search).get('marks')}catch(e){}if(!s)return;const dec=decodeMarks(s);
- if(!dec){clearLink();return}
- if(!S.profile)return; /* profile picker first; try again on next load */
- const f=findMicro();const b=f.b||myBows()[0];if(!b){return}
- try{nav('lab_gear')}catch(e){}
- openP({bow:b.id,set:f.a?f.a.id:curSet().id,rows:dec.rows,unit:dec.unit,link:true,missing:!f.a})}
-if(document.readyState==='complete')setTimeout(linkStart,300);else addEventListener('load',()=>setTimeout(linkStart,300));
-/* ---- buttons on the Sight marks screen: Paste marks + Undo ---- */
-const _rg=window.renderGear;
-if(typeof _rg=='function')window.renderGear=renderGear=function(){_rg();const el=document.getElementById('gearcard');const b=typeof curBow=='function'&&curBow();if(!el||!b)return;const a=curSet();
- const anchor=el.querySelector('#simpopen')||el.querySelector('#ndist')&&el.querySelector('#ndist').closest('.row');if(!anchor)return;
- const L=undoList().filter(s=>s.bow==b.id&&s.set==a.id);const last=L[L.length-1];
- anchor.insertAdjacentHTML('afterend',`<button class="btn ghost" id="smpopen" type="button" style="margin-top:8px;width:100%">Paste marks</button>
- ${last?`<div class="row" id="smpundorow" style="gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap"><button class="btn ghost" id="smpundo" type="button">Undo import</button><span class="small muted">Puts back the sight marks from before.</span></div>`:''}`);
- const p=el.querySelector('#smpopen');if(p)p.onclick=()=>openPasteMarks();
- const u=el.querySelector('#smpundo');if(u)u.onclick=()=>{if(undoLast(b.id,a.id))gearRedraw()}};
 })();

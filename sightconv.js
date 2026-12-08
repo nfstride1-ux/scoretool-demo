@@ -1,5 +1,5 @@
-/* Sight marks: real Metres / Yards conversion + Paste marks + one-tap import link
-   (8 Dec 2026, Nathe t1420u "switching ... to yards ... it's not gonna be five yards", t1421u "switch my setting to match these").
+/* Sight marks: real Metres / Yards conversion
+   (8 Dec 2026, Nathe t1420u "switching ... to yards ... it's not gonna be five yards").
    Stored marks are the SOURCE and are never rewritten by switching units. Each set remembers:
      srcUnit  - the unit its stored marks were entered in (set on the first switch or by an import; before that = the unit shown)
      viewUnit - the unit the table, print card and estimate show.
