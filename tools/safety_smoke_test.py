@@ -227,7 +227,7 @@ def main():
     for ln in lines:
         if ln.startswith('FAIL') or ln.startswith('FAILED'):
             print('  next-rule ' + ln[:300], flush=True)
-    chk('Next-button rule on every score entry (tools/next_rule_test.py: ' + (lines[-2] if len(lines) > 1 else 'no output').strip() + ')', r.returncode == 0, ' | '.join(lines[-3:]))
+    chk('Next-button rule on every score entry (tools/next_rule_test.py: ' + next((l for l in reversed(lines) if 'passed,' in l), 'no summary').strip() + ')', r.returncode == 0, ' | '.join(lines[-3:]))
     print(f'\n{len(ok)} passed, {len(bad)} failed, {time.time()-t0:.0f}s', flush=True)
     return 1 if bad else 0
 
