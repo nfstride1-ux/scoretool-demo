@@ -62,10 +62,14 @@ function pgHit(d,j,z){const x=d.a[j];if(!x)return false;const s=x.s,R=pgR(),A=s.
  else{const k=t.m+1,p=abaPts(n,k,z);if(p==null)return false;s.ends[i]=[String(p)];t.k=k;t.z=z}
  const fin=s.ends[i].length>0;if(fin&&s.ends.length<NE&&s.ends.length==i+1)s.ends.push([]);
  if(pgN(s)>=NE){s.finished=true;if(!s.ends[s.ends.length-1].length)s.ends.pop()}
- if(fin){d.at=pgNext(d,j);/* hold on the archer just scored until Next is tapped (the group card moves on only then); no hold when the card stays on the same archer */
-  if(d.at!=j)d.hold=j;else delete d.hold}save();return fin}
+ if(fin){/* the archer just scored stays on screen, solo or group, until Next is tapped. Nothing moves on by itself (Nathe, 8 Dec 2026) */
+  d.at=j;d.hold=j}save();return fin}
 /* after a target is scored, the card moves to the next archer still on the lowest target (group order), like a chip switcher */
 function pgNext(d,j){const L=d.a.length;let best=j,bn=Infinity;for(let k=1;k<=L;k++){const q=(j+k)%L,s=d.a[q].s;if(pgDone(s))continue;const n=pgN(s);if(n<bn){bn=n;best=q}}return best}
+/* Next archer still behind the one just scored (in group order after them, or partway through a target), or -1 when nobody is: the wave is done. It never wraps round to the first archer by itself. */
+function pgBehind(d,j){const L=d.a.length,mine=pgN(d.a[j].s);for(let k=1;k<L;k++){const q=(j+k)%L,s=d.a[q].s;if(pgDone(s))continue;const n=pgN(s);if(n<mine||(n==mine&&((s.aba||[])[pgIdx(s)]||{}).m>0))return q}return -1}
+/* who starts the next target once the wave is done: the first archer on the lowest target */
+function pgWave(d){let best=-1,bn=Infinity;d.a.forEach((x,q)=>{if(pgDone(x.s))return;const n=pgN(x.s);if(n<bn){bn=n;best=q}});return best<0?Math.min(d.at||0,d.a.length-1):best}
 function pgUndo(d,j){const s=d.a[j].s,A=s.aba=s.aba||[];let i=pgIdx(s);const t=A[i];s.finished=false;if(d.hold!=null){delete d.hold;d.at=j}
  if(t&&t.m&&!(s.ends[i]||[]).length)t.m--;
  else{if(s.ends[i]&&!s.ends[i].length)s.ends.pop();i=s.ends.length-1;if(i<0){s.ends=[[]];save();return}s.ends[i]=[];if(A[i]){A[i].m=0;delete A[i].k;delete A[i].z}}
@@ -178,14 +182,14 @@ function pgComp(){const E=pgEv(),c=E.comp;if(!c)return pgView(E.open);cur=null;w
  app.querySelectorAll('[data-pgcsh]').forEach(b=>b.onclick=()=>{const r=c.rows[+b.dataset.pgcsh],w=pgWho(r.nm);if(window.shareCanvas&&window.compSheetCanvas)shareCanvas(compSheetCanvas(c,+b.dataset.pgcsh),'scoretool-'+slug(c.name)+'-'+slug(w)+'-competition.png','Competition sheet · '+w,w+' · '+c.name+' · total '+r.tot+(c.days.length==1?' (one day only)':''))});
  scrollTo(0,0)}
 function pgView(id){const E=pgEv();if(!E.days.length)return pgSetup();const d=pgDay(id)||E.days[E.days.length-1];E.open=d.id;cur=null;window._pgv=d.id;const tb=$('#tabs');if(tb)tb.hidden=false;
- const R=pgR(),hold=d.hold!=null&&d.a[d.hold]&&d.hold!==d.at?d.hold:null,j=hold!=null?hold:Math.min(d.at||0,d.a.length-1),nxj=Math.min(d.at||0,d.a.length-1),x=d.a[j],s=x.s,i=pgIdx(s),fin=pgDone(s),W=fin?null:abaWhere(R,i,s),n=W?W.n:1,t=(s.aba||[])[i]||{m:0},k=(t.m||0)+1,HS=abaHalves(s),run=pgRun(s),started=d.a.some(y=>pgN(y.s)||(y.s.aba[0]||{}).m);
- const view=window._pgSheet;
+ const R=pgR(),hold=d.hold!=null&&d.a[d.hold]?d.hold:null,j=hold!=null?hold:Math.min(d.at||0,d.a.length-1),nxj=hold!=null?pgBehind(d,hold):-1,x=d.a[j],s=x.s,i=pgIdx(s),fin=pgDone(s),W=fin?null:abaWhere(R,i,s),n=W?W.n:1,t=(s.aba||[])[i]||{m:0},k=(t.m||0)+1,HS=abaHalves(s),run=pgRun(s),started=d.a.some(y=>pgN(y.s)||(y.s.aba[0]||{}).m);
+ const view=window._pgSheet,sw=window._pgSw==d.id&&hold==null&&!pgAllDone(d);
  const chips=`<div class="row pg-chips" style="gap:6px;flex-wrap:wrap;justify-content:flex-start;margin:6px 0 8px">${d.a.map((y,q)=>`<button class="lc-chip pg-chip${q==j?' on':''}" data-pga="${q}" aria-pressed="${q==j}">${pgEsc(y.nm)} <span class="small">${pgDone(y.s)?'done ':'T'+(pgN(y.s)+1)+' · '}${pgTot(y.s)}</span></button>`).join('')}</div>`;
  const ZN=['A','B','C'],ZL={A:'Kill',B:'Vital',C:'Wound'};
  const tgt=(y)=>{const l=[...y.s.ends.keys()].filter(q=>y.s.ends[q]&&y.s.ends[q].length).pop();return l==null?null:{n:l+1,v:val(y.s.ends[l][0])}};
  const sheetNow=`<div id="pglive" style="margin-top:10px"><span class="kicker">Your sheet so far · ${pgEsc(x.nm)}</span>${window.abaGrid?window.abaGrid(s,false,fin?-1:i):''}</div>`;
- const nextBtn=hold!=null?`<button class="btn full" id="pgnext" style="margin-top:8px;min-height:56px;font-size:18px">Next: ${pgEsc(d.a[nxj].nm)} <span aria-hidden="true">&rsaquo;</span></button>`:'';
- const lt=tgt(x),pad=hold!=null?`<div id="pghold" style="margin:6px 0"><div class="list-item" style="border-left:4px solid #ffd84d;padding-left:8px"><b>${pgEsc(x.nm)}</b>: target ${lt?lt.n:''} scored <b>${lt?lt.v:''}</b>${pgDone(s)?' (round complete)':''}. Tap Next below the sheet.</div></div>`:fin?`<p id="pgfin" style="margin:6px 0"><b>${pgEsc(x.nm)}: round complete, ${pgTot(s)}</b> (${HS.map((o,h)=>abaHalfName(h,HS.length).toLowerCase()+' '+o.tot).join(' + ')}).</p>`:`
+ const nextBtn=hold!=null?`<button class="btn full" id="pgnext" style="margin-top:8px;min-height:56px;font-size:18px">Next${nxj>=0?': '+pgEsc(d.a[nxj].nm):''} <span aria-hidden="true">&rsaquo;</span></button>`:'';
+ const lt=tgt(x),pad=hold!=null?`<div id="pghold" style="margin:6px 0"><div class="list-item" style="border-left:4px solid #ffd84d;padding-left:8px"><b>${pgEsc(x.nm)}</b>: target ${lt?lt.n:''} scored <b>${lt?lt.v:''}</b>${pgDone(s)?' (round complete)':''}. Tap Next below the sheet.</div></div>`:sw?`<div class="ad-foot" id="pgsw" style="margin:8px 0"><button class="ad-go" id="pgadd">Add Scores</button></div>`:fin?`<p id="pgfin" style="margin:6px 0"><b>${pgEsc(x.nm)}: round complete, ${pgTot(s)}</b> (${HS.map((o,h)=>abaHalfName(h,HS.length).toLowerCase()+' '+o.tot).join(' + ')}).</p>`:`
  <div class="small muted" id="pghalf">${pgEsc(W.H.name)}${s.abaClub&&W.h==0?' (club rule)':''} · target ${i+1} of ${pgEnds(s)} in the round</div>
  <div class="row" style="justify-content:space-between;align-items:flex-end;margin:2px 0 6px"><b style="font-size:24px" id="pgtg"><span style="font-size:15px">${abaHalfName(W.h,HS.length)} · </span>Target ${W.tn} of ${W.H.t}</b><b id="pgarrow">Arrow ${k}${n>1&&k>1?` <span class="small muted">(arrow ${k-1} missed)</span>`:''}</b></div>
  <div class="aba-pad" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${ZN.map(z=>`<button class="aba-z" data-pgz="${z}" style="min-height:60px;font-size:22px;font-weight:800;border-radius:12px;border:0;background:${z=='A'?'#ffd84d':z=='B'?'#3b82f6':'#334155'};color:${z=='A'?'#111':'#fff'}">${abaPts(n,k,z)}<div style="font-size:11px;font-weight:700">${s.tplFld?'Zone':ZL[z]} ${z}</div></button>`).join('')}<button class="aba-z" data-pgz="M" style="min-height:60px;font-size:18px;font-weight:800;border-radius:12px;border:0;background:#64748b;color:#fff">Miss<div style="font-size:11px;font-weight:700">${n>1&&k<n?'next arrow':'0'}</div></button></div>`;
@@ -197,7 +201,7 @@ function pgView(id){const E=pgEv();if(!E.days.length)return pgSetup();const d=pg
  <div class="card" id="pgcardx"><span class="kicker">Scoring</span>${chips}
  <div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px" id="pgwho">${pgEsc(x.nm)}</b><div style="text-align:right"><span class="small muted">Day total</span> <b style="font-size:24px;color:var(--gold)" id="pgdaytot">${pgTot(s)}</b></div></div>
  ${!started?`<label class="small muted" id="pgclubl" style="display:flex;align-items:center;gap:6px;margin:2px 0 4px;padding:0;font-size:12px;font-weight:400;min-height:0"><input type="checkbox" id="pgclub" ${s.abaClub?'checked':''} style="width:16px;height:16px;min-height:0;min-width:0;margin:0;padding:0;flex:none;accent-color:#ffd84d"> Club rule: first half 1 arrow (whole group)</label>`:s.abaClub?'<div class="small muted" id="pgclubon" style="font-size:12px;margin:0 0 4px">Club rule on: both halves 1 arrow.</div>':''}
- ${pad}${hold!=null?sheetNow.replace('<div class="aba-tots">',nextBtn+'<div class="aba-tots">'):sheetNow}${runL}
+ ${pad}${hold!=null?(sheetNow.includes('<div class="aba-tots">')?sheetNow.replace('<div class="aba-tots">',nextBtn+'<div class="aba-tots">'):sheetNow+nextBtn):sheetNow}${runL}
  <div class="small muted" id="pghalves" style="margin-top:6px">${HS.map((o,h)=>`${abaHalfName(h,HS.length)}: <b>${o.tot}</b> (${abaBlocks(o.H.t).map(b=>b.from+'-'+b.to+': '+o.sub[b.q]).join(', ')})`).join(' · ')}</div>
  <div class="row" style="gap:8px;justify-content:flex-start;margin-top:10px"><button class="btn ghost" id="pgundo" ${pgN(s)||t.m?'':'disabled'}>Undo</button></div></div>
  <div class="card" id="pgtotals"><span class="kicker">Totals</span><table class="pg-tab"><thead><tr><th>Archer</th><th>Targets</th><th>Block</th><th>Day</th><th>Event</th><th></th></tr></thead><tbody>${rows}</tbody></table>
@@ -209,13 +213,14 @@ function pgView(id){const E=pgEv();if(!E.days.length)return pgSetup();const d=pg
  <div class="card"><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start">${E.days.length<pgND()?'<button class="btn" id="pgnew">Start Day '+(E.days.length+1)+'</button>':''}<button class="btn${E.days.length<pgND()?' ghost':''}" id="pgcomp">Competition complete</button><button class="btn ghost" id="pgdel">Delete Day ${pgDayNo(d)}</button></div><p class="small muted" style="margin:8px 0 0" id="pgcnote">${pgND()>1?'This is a 2-day event. Tap Competition complete after Day 1 or after Day 2: it merges the days into a results record and offers Share. Your saved days are not changed.':'This is a 1-day event. Tap Competition complete when the day is done: it makes a results record and offers Share. Your saved day is not changed.'}</p></div></div>`;
  if(window.stBack)stBack.note('pg',d.id);
  const rr=()=>pgView(d.id);
- app.querySelectorAll('[data-pga]').forEach(b=>b.onclick=()=>{d.at=+b.dataset.pga;delete d.hold;save();rr();pgAlign()});
- const nb=$('#pgnext');if(nb)nb.onclick=()=>{delete d.hold;save();rr();pgAlign()};
- app.querySelectorAll('[data-pgz]').forEach(b=>b.onclick=()=>{pgHit(d,j,b.dataset.pgz);rr();pgAlign()});
+ app.querySelectorAll('[data-pga]').forEach(b=>b.onclick=()=>{window._pgSw=null;d.at=+b.dataset.pga;delete d.hold;save();rr();pgAlign()});
+ const nb=$('#pgnext');if(nb)nb.onclick=()=>{const q=pgBehind(d,hold);delete d.hold;d.at=q>=0?q:pgWave(d);/* nobody is behind: Score Sheet (the sheet and totals on this page), Add Scores starts the next target */window._pgSw=q<0?d.id:null;save();rr();pgAlign()};
+ const ab=$('#pgadd');if(ab)ab.onclick=()=>{window._pgSw=null;rr();pgAlign()};
+ app.querySelectorAll('[data-pgz]').forEach(b=>b.onclick=()=>{window._pgSw=null;pgHit(d,j,b.dataset.pgz);rr();pgAlign()});
  app.querySelectorAll('[data-pgday]').forEach(b=>b.onclick=()=>{window._pgSheet=null;pgView(b.dataset.pgday)});
  app.querySelectorAll('[data-pgsh]').forEach(b=>b.onclick=()=>{window._pgSheet=+b.dataset.pgsh;rr();const e=$('#pgsheet');if(e&&e.scrollIntoView)e.scrollIntoView()});
  const cb=$('#pgclub');if(cb)cb.onchange=()=>{pgClub(d,cb.checked);rr()};
- const u=$('#pgundo');if(u)u.onclick=()=>{pgUndo(d,j);rr();pgAlign()};
+ const u=$('#pgundo');if(u)u.onclick=()=>{window._pgSw=null;pgUndo(d,j);rr();pgAlign()};
  const sv=$('#pgsave');if(sv)sv.onclick=()=>{pgSave(d);rr();const e=$('#pgsaved');if(e&&e.scrollIntoView)e.scrollIntoView()};
  const sh=$('#pgshare');if(sh)sh.onclick=()=>{if(window.shareSheet)shareSheet(d.a[view].s)};
  const sx=$('#pgshx');if(sx)sx.onclick=()=>{window._pgSheet=null;rr()};
@@ -227,5 +232,5 @@ function pgView(id){const E=pgEv();if(!E.days.length)return pgSetup();const d=pg
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pgcard [data-pgcday],#pgcard [data-pgcnew],#pgcard [data-pgccomp],#pgcard [data-pgpast],#pgcard [data-pgnewev]');if(!b)return;window._pgSheet=null;window._pgSlots=null;if(b.dataset.pgccomp)return pgCompGo();
  if(b.dataset.pgnewev){if(!confirm('Start a new event? This event is kept on this phone under Earlier events.'))return;pgNewEvent();return pgSetup()}
  if(b.dataset.pgpast!=null){pgOpenPast(+b.dataset.pgpast);const E=pgEv();return E.days.length?pgView(E.open||E.days[0].id):pgSetup()}b.dataset.pgcday?pgView(b.dataset.pgcday):pgSetup()});
-Object.assign(window,{PG_RT,pgNewEvent,pgOpenPast,pgEnds,pgND,pgComplete,pgCompBuild,pgCompText,pgSave,pgAllDone,pgEvRows,PG_DATES,pgEv,pgNewDay,pgHit,pgUndo,pgNext,pgEvent,pgTot,pgRun,pgView,pgSetup,pgClub,pgCard,PG_NAME});
+Object.assign(window,{pgBehind,pgWave,PG_RT,pgNewEvent,pgOpenPast,pgEnds,pgND,pgComplete,pgCompBuild,pgCompText,pgSave,pgAllDone,pgEvRows,PG_DATES,pgEv,pgNewDay,pgHit,pgUndo,pgNext,pgEvent,pgTot,pgRun,pgView,pgSetup,pgClub,pgCard,PG_NAME});
 })();

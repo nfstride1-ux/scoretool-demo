@@ -501,8 +501,7 @@ function putArrow(k,xy){if(cur&&cur.lcT&&!arrowPlotted(cur))arrowApply(cur,'cur'
  const e=cur.ends[i];e.push(k);if(xy)xy.sn=e.length;/* shot number in the end, kept with the arrow when the end is sorted (end by end viewer) */(cur.pos[i]=cur.pos[i]||[])[e.length-1]=xy||null;
  if(endComplete(R,e,i)){const pe=[...e],pq=[...(cur.pos[i]||[])];sortEnd(i);stOrd.set(cur.id,i,pe,pq,cur.ends[i],cur.pos[i]);if(i==cur.ends.length-1)justDone=true;
   if(later&&isFull(cur)){justDone=false;sv='sheet';fix=null;fixRet=false}
-  /* one target face (single face, outdoor): once its arrows are plotted, open the next end. The last end stays until Next. A 3-spot end stays too: its targets are the spots, and the last spot waits for Next. Field stays on the end until Next, which returns to the scorecard. */
-  else if(xy&&justDone&&i==cur.ends.length-1&&cur.ends.length<roundEnds(R,cur)&&!use3(cur,R,faceR(R,i))&&!isFld(faceR(R,i)))justDone=false}
+  /* Nathe's rule (8 Dec 2026): after the last arrow of an end the screen STAYS on that end with Next lit, plotted or keypad, solo or group. Next goes to the Score Sheet. It never opens the next end by itself. */}
  /* a numbered spot is one target. After its arrow is plotted, show the next spot. Spot 3 is the last target on this face, so it stays. Indoor 3-spot and Bugs Eyes. */
  if(xy&&!later&&R.ape==3&&cur.spot>=1&&cur.spot<3&&(use3(cur,R,faceR(R,Math.max(0,i)))||bug3(cur,R,Math.max(0,i))))cur.spot++;
  save();score()}

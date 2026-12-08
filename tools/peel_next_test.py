@@ -59,7 +59,8 @@ try:
       pg.wait_for_timeout(50)
       last=(t==39 and a==2)
       if last:
-        hold_ok&=pg.locator('#pgnext').count()==0
+        hold_ok&=pg.locator('#pgnext').count()==1 and pg.locator('[data-pgz]').count()==0  # Nathe 8 Dec 2026: the final arrow holds too, Next lit
+        pg.click('#pgnext');pg.wait_for_timeout(50)
       else:
         h=pg.locator('#pgnext').count()==1 and who()==NAMES[a] and pg.locator('[data-pgz]').count()==0 and pg.locator('#pglive').count()==1
         hold_ok&=h
@@ -70,7 +71,7 @@ try:
         hv_ok=str(v) in hv
         sheet_ok&=hv_ok
         # Next names the next archer
-        hold_ok&=NAMES[(a+1)%3] in pg.inner_text('#pgnext')
+        hold_ok&=(NAMES[a+1] in pg.inner_text('#pgnext')) if a<2 else (pg.inner_text('#pgnext').strip().startswith('Next') and not any(n in pg.inner_text('#pgnext') for n in NAMES))
         if t in (3,25) and a==1:
           before=pg.evaluate("pgTot(pgEv().days[0].a[1].s)")
           pg.click('#pgundo');pg.wait_for_timeout(120)
@@ -81,6 +82,9 @@ try:
           chk(f'scoring the same arrows again holds again (target {t+1})',pg.locator('#pgnext').count()==1 and pg.evaluate("pgTot(pgEv().days[0].a[1].s)")==before)
         pg.click('#pgnext');pg.wait_for_timeout(50)
         if pg.locator('#pgnext').count():hold_ok=False
+        if a==2:
+          hold_ok&=pg.locator('#pgadd').count()==1 and pg.locator('[data-pgz]').count()==0  # last archer: Next goes to the Score Sheet, never wraps
+          pg.click('#pgadd');pg.wait_for_timeout(50)
       SC[a].append(v)
   # mid-way undo bookkeeping fine; all done
   exp=[sum(s) for s in SC];print('expected',exp)

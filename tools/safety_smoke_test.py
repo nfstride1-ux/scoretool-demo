@@ -221,6 +221,13 @@ def main():
             srv.wait(timeout=3)
         except Exception:
             srv.kill()
+    # Nathe's Next rule (8 Dec 2026): on every score entry, after the last arrow the screen stays with Next lit; Next goes to the next archer or the Score Sheet.
+    r = subprocess.run([sys.executable, str(ROOT / 'tools' / 'next_rule_test.py')], capture_output=True, text=True, timeout=480)
+    lines = (r.stdout + r.stderr).strip().splitlines()
+    for ln in lines:
+        if ln.startswith('FAIL') or ln.startswith('FAILED'):
+            print('  next-rule ' + ln[:300], flush=True)
+    chk('Next-button rule on every score entry (tools/next_rule_test.py: ' + (lines[-2] if len(lines) > 1 else 'no output').strip() + ')', r.returncode == 0, ' | '.join(lines[-3:]))
     print(f'\n{len(ok)} passed, {len(bad)} failed, {time.time()-t0:.0f}s', flush=True)
     return 1 if bad else 0
 
