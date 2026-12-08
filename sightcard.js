@@ -16,6 +16,13 @@ function unitOf(M){let m=0,y=0;for(const d in M){const p=metres(d);if(p&&M[d]&&M
 /* rows for the card: [label, mark, est] in the chosen unit and range */
 function rows(b,a,o){const M=peekMarks(b,a),u=o.u,E=((((S.sightEst||{})[b.id])||{})[a.id]||{}).marks||{},out=[];
  const real={},est={};
+ /* unit conversion (8 Dec 2026): the card follows the unit the set is shown in; when that differs from the unit the marks were
+    entered in, each whole distance is worked out from the stored marks by real distance (no further than the stored range) */
+ const conv=typeof isConverted=='function'&&isConverted(b,a)&&typeof srcPoints=='function';
+ if(conv){const P=srcPoints(b,a,'used');
+  const L=o.only?convDists(b,a,u).map(parseFloat).filter(n=>n>=o.from&&n<=o.to):[...Array(Math.max(0,o.to-o.from+1))].map((_,i)=>o.from+i);
+  for(const n of L){const v=interpAt(P,(u=='yd'?n*0.9144:n));out.push(v!=null?[n,v,2]:[n,'',0])}
+  return out}
  const take=(src,into,onlyEmpty)=>{for(const d in src){const p=metres(d);if(!p)continue;const raw=src[d];
   const val=String((raw&&typeof raw==='object')?((typeof markVal==='function'&&markVal(raw))||raw.v||''):raw||'').trim();if(!val)continue;
   /* Follow the set unit: a 19m row on a yards set is 19yd. Prefer a key that already matches u when both exist. Prefer Actual over Vertical. */
@@ -57,15 +64,15 @@ function marksCard(doc,x,y,R,sub){head(doc,x,y,'SIGHT MARKS',sub);const n=R.leng
  R.forEach(([d,m,e],i)=>{const c=Math.floor(i/rpc),r=i%rpc,cx=x+MG+c*cw,rt=top+r*rh,base=rt+rh-0.85*k;
   if(r%2==0){doc.setFillColor(230,230,230);doc.rect(cx+0.5,rt,cw-1,rh,'F')}
   doc.setTextColor(0);doc.setFontSize(fs);doc.setFont('helvetica','bold');doc.text(String(d),cx+cw*0.36,base,{align:'right'});
-  doc.setFont('helvetica',e?'italic':'normal');if(e)doc.setTextColor(70);doc.text(m||'-',cx+cw*0.86,base,{align:'right'})});
+  doc.setFont('helvetica',e?'italic':'normal');if(e)doc.setTextColor(e==2?40:70);doc.text(m||'-',cx+cw*0.86,base,{align:'right'})});
  doc.setDrawColor(153);doc.setLineWidth(0.106);for(let c=1;c<cols;c++)doc.line(x+MG+c*cw,top,x+MG+c*cw,top+th);
- if(R.some(r=>r[2])){doc.setFont('helvetica','italic');doc.setFontSize(4.5);doc.setTextColor(90);doc.text('italic = est.',x+W-MG,y+H-0.7,{align:'right'})}}
+ if(R.some(r=>r[2])){doc.setFont('helvetica','italic');doc.setFontSize(4.5);doc.setTextColor(90);doc.text(R.some(r=>r[2]==2)?'italic = worked out from your '+(typeof srcUnit=='function'&&srcUnit(doc._b,doc._a)=='yd'?'yard':'metre')+' marks':'italic = est.',x+W-MG,y+H-0.7,{align:'right'})}}
 function setCard(doc,x,y,R,upd){head(doc,x,y,'BOW SETTINGS',upd?'Marks updated '+upd:'');const n=R.length,rh=Math.min(3.75,BODY/Math.max(1,n)),k=rh/3.75,fs=Math.max(5,Math.min(7,7*k)),top=y+HB+(BODY-n*rh)/2;
  R.forEach(([lb,v],i)=>{const rt=top+i*rh,base=rt+rh-1.1*k;if(i%2==0){doc.setFillColor(230,230,230);doc.rect(x+MG,rt,W-2*MG,rh,'F')}
   doc.setTextColor(0);doc.setFont('helvetica','bold');doc.setFontSize(fs);doc.text(lb,x+MG+2,base);const kw=doc.getTextWidth(lb);
   doc.setFont('helvetica','normal');fit(doc,v,W-2*MG-6-kw,fs,4.5);doc.text(v,x+W-MG-2,base,{align:'right'})})}
 function foot(doc){doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(100);doc.text('Print at 100% (Actual size), double-sided. Cut on the corner marks, then laminate.',PW/2,PH-12,{align:'center'})}
-function build(b,a,o){const J=window.jspdf;const doc=new J.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+function build(b,a,o){const J=window.jspdf;const doc=new J.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});doc._b=b;doc._a=a;
  const R=rows(b,a,o),nm=String(b.name).trim(),set=a.id=='arrows1'&&a.name=='Arrows 1'?'':' · '+String(a.name).trim();
  const T1=`${nm}${set}  ${o.only&&R.length?R[0][0]+'-'+R[R.length-1][0]:o.from+'-'+o.to} ${o.u}`,ST=settings(b,a),up=updated(b,a);
  doc.setProperties({title:'Sight card '+nm+set});
@@ -98,7 +105,7 @@ function draw(){const d=document.getElementById('scardov');if(!d)return;const b=
   const r=build(b,a,{from:st.from,to:st.to,u:st.u,only:st.only,est:st.est});if(!r.n){st.msg='No marks in that range.';draw();return}
   st.blob=r.doc.output('blob');if(st.url)URL.revokeObjectURL(st.url);st.url=URL.createObjectURL(st.blob);st.file=r.name;st.msg=`Ready: ${r.n} distance${r.n==1?'':'s'}.`;draw()};
  const sh=$('#scshare');if(sh)sh.onclick=async()=>{const f=new File([st.blob],st.file,{type:'application/pdf'});if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Sight card'})}catch(e){}}else window.open(st.url,'_blank')}}
-window.openSightCard=function(){const b=curBow();if(!b)return;const a=curSet(),M=peekMarks(b,a),u=(typeof markUnit=='function'?markUnit(b,a):unitOf(M));
+window.openSightCard=function(){const b=curBow();if(!b)return;const a=curSet(),M=peekMarks(b,a),u=(typeof viewUnit=='function'?viewUnit(b,a):typeof markUnit=='function'?markUnit(b,a):unitOf(M));
  st={u,from:u=='yd'?20:5,to:u=='yd'?80:60,only:false,est:true,msg:''};
  const d=document.createElement('div');d.className='calov';d.id='scardov';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Print sight card');
  d.innerHTML='<div class="calov-in"></div>';document.body.appendChild(d);addEventListener('keydown',onKey);draw();lib().catch(()=>{})};
