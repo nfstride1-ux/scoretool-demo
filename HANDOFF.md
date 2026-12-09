@@ -5,6 +5,13 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
 
+## 9 Dec 2026, 21:51 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe t1450u-t1452u: he likes the colours of the Lingkana league test page (scoretool-lab /lingkana-test/) and says ScoreTool's dark theme is not as good. Asked to restyle the existing dark theme to match. Preview only, do not merge. Cache `v2026-12-09-2151-darklk`.
+- Done: one dark-only block at the end of `lab.css`, every rule under `[data-theme=dark]`. Top bar and tab bar go from near-black #070a10 to the page's deep navy #0b0f17. Hero cards (`.dark`) get the test page header gradient (#0d1f45 to #13306e) with a neon #38e1ff edge. Gold UI accents become neon blue: the logo "Tool", gold kickers, line-icon gold accents, the What's new card edge. Gold buttons (`.btn` without ghost/alt, plus the Analytics buttons) become royal blue #2563eb with white text. Selected segmented picks (`.lg-seg.on`) lose the gold underline and get royal fill with a neon edge, like the test page tabs.
+- Left alone: light theme (pixel-identical before/after on 11 screens at 390 and 1280), target-face and score-chip colours, the gold "New version ready" banner (update.js), the Lingkana event home's gold Prize Pot banner and logo image, and the target-face theme toggle icon. No layout, score entry or storage change.
+- Next: Nathe tests the preview and says go live.
+
 ## 8 Dec 2026, 20:44 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe t1427u/t1428u: shooting a custom target alone, the app skipped to the next end after the last arrow. His rule for every score entry: after the last arrow it STAYS, Next lights up, Next goes to the next archer, never wraps, and after the last archer (or solo) goes to the Score Sheet. Audit of the live app found five paths that broke it; he said fix them all including match play. Preview only, do not merge. Cache `v2026-12-08-2044-nextrule`.
