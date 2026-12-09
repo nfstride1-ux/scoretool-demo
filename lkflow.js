@@ -78,7 +78,7 @@
   }
   function nightLabel(i){
     const d=LK_DATES[i], n=i+1;
-    const rd=n===7?'150 warm-up (not scored), then ladder shoot-up for the top 12':LK_R;
+    const rd=n===7?'Warm-up of 3 ends (not scored), then match play for everyone registered and paid':LK_R;
     return `Night ${n} · ${typeof lkFmtD==='function'?lkFmtD(d):d} · ${rd}`;
   }
   function claimKey(lg,w){return (typeof lkNightKey==='function'&&lkNightKey(lg,w))||(LK_DATES[(w||1)-1]||'')}
@@ -386,6 +386,7 @@
           ${btn('lkereg','Event Registration','green')}
           ${btn('lkreview','Review Scoresheets','grey')}
           ${onion?'':btn('lkroster','Registered Archers','grey')}
+          ${onion||tpl?'':btn('lk7open','Night 7 Match Play','green')}
           ${btn('lkrules','About','grey')}
           ${btn('lkhomeapp','Back to ScoreTool','grey')}
         </div>
@@ -406,6 +407,7 @@
     $id('lkreview').onclick=()=>review();
     if($id('lkpotbanner'))$id('lkpotbanner').onclick=()=>{if(typeof lkPotView==='function')lkPotView()};
     if($id('lkroster'))$id('lkroster').onclick=()=>roster();
+    if($id('lk7open'))$id('lk7open').onclick=()=>{if(typeof lk7View==='function')lk7View()};
     $id('lkrules').onclick=()=>rules();
     $id('lkhomeapp').onclick=()=>backToApp();
     $id('lkhomeback').onclick=()=>backToList();
@@ -974,8 +976,8 @@
     const backBar=bar(btn('lkbacklogin','Back','grey'),'');
     const wireBack=()=>{if($id('lkbacklogin'))$id('lkbacklogin').onclick=()=>login()};
     if(+w>=7){
-      el.innerHTML=`<div class="lkf" id="lkassigned" data-target="0"><h1>${title}</h1><p>Night 7 scoring is not open yet.</p>${backBar}</div>`;
-      wireBack();return;
+      el.innerHTML=`<div class="lkf" id="lkassigned" data-target="0"><h1>${title}</h1><p>Night 7 is match play.</p><p>${btn('lk7go2','Night 7 Match Play','green')}</p>${backBar}</div>`;
+      wireBack();if($id('lk7go2'))$id('lk7go2').onclick=()=>{if(typeof lk7View==='function')lk7View()};return;
     }
     const signed=(nightSignups(lg,w)||[]).find(r=>r&&String(r.id)===String(id));
     const who=esc((signed&&signed.name)||myName()||'');

@@ -173,7 +173,8 @@ function csAfter(cs){csOwnSession(cs);if(csFin(cs)&&cs.mp&&cs.mp.on&&!cs.mp.seed
 function csFinish(code){const cs=csGet(code);if(!cs||!csHost(cs)||cs.fin)return;cs.fin=1;cs.fint=Date.now();cs.dirty=1;csAfter(cs)}
 /* ---------- match play (shootup.js ladder) ---------- */
 const csMpCode=cs=>cs.code+'M';
-const csRule=cs=>{const T=cs3d(cs);if(T){const K=csKeys(cs,0);return{ends:CS_MP_ENDS,ape:1,xv:+K[0],t12:false,so:'pick1',keys:K,d3:1,kc:Object.fromEntries(K.map(k=>[k,cs3dCol(cs,k)]))}}return{ends:CS_MP_ENDS,ape:3,xv:csXV(cs),t12:false,so:'pick1',keys:csKeys(cs,0,(cs.ppl||[]).map(p=>p.id).find(i=>csAF(cs,i)=='single')),fld:isFld(csFace(cs,0))}};
+const csRule=cs=>{const T=cs3d(cs);if(T){const K=csKeys(cs,0);return{ends:CS_MP_ENDS,ape:1,xv:+K[0],t12:false,so:'pick1',keys:K,d3:1,kc:Object.fromEntries(K.map(k=>[k,cs3dCol(cs,k)]))}}/* match play started from 9 Dec 2026 (cs.mp.rv=2) uses Nate Evans's rules: 3 ends of 3, a tie is one arrow each closest to the X (host picks); on a Lancaster face (X = 11) the 12 dot counts when called, 1 / 1 / every arrow. Older match play keeps its old rule. */
+ const nr=!!(cs.mp&&cs.mp.rv>=2),t12=nr&&csXV(cs)==11,K=csKeys(cs,0,(cs.ppl||[]).map(p=>p.id).find(i=>csAF(cs,i)=='single'));return{ends:CS_MP_ENDS,ape:3,xv:csXV(cs),t12,so:nr?'ctc':'pick1',...(t12?{calls:[1,1,3]}:{}),keys:t12&&!K.includes('12')?['12'].concat(K):K,fld:isFld(csFace(cs,0))}};
 function csMatchSync(cs){const on=cs.mp&&cs.mp.on&&cs.mp.seeds&&cs.mp.seeds.length>=2,code=csMpCode(cs);let m=h2hGet(code);
  if(!on){if(m){S.matches=h2hAll().filter(x=>x.code!=code);save()}return null}
  const seeds=cs.mp.seeds.filter(id=>csP(cs,id)),ops={},names={};for(const id of seeds){ops[id]={ends:csEnds(cs,id),done:true};names[id]=csNm(cs,id)}
@@ -181,9 +182,9 @@ function csMatchSync(cs){const on=cs.mp&&cs.mp.on&&cs.mp.seeds&&cs.mp.seeds.leng
  if(!m){m={code,g:1,cs:cs.code,round:cs.round,mode:'total',host:cs.host,a:cs.host,opp:cs.host,order:seeds.slice(),ops,names,nmo,inv:[],created:Date.now(),status:'active',su:{seeds:seeds.slice(),t:cs.mp.t||Date.now()},sur:csRule(cs)};h2hAll().push(m)}
  else{Object.assign(m,{ops,names,nmo,host:cs.host,sur:csRule(cs)});if(JSON.stringify(m.su.seeds)!=JSON.stringify(seeds)){m.su={seeds:seeds.slice(),t:cs.mp.t||Date.now()};m.order=seeds.slice();m.lad={};m.pk={};m.sm={}}}
  save();return m}
-function csMpStart(code,quiet){const cs=csGet(code);if(!cs||!csHost(cs)||!csMpDisc(cs.disc))return false;const seeds=csSeeds(cs);if(seeds.length<2)return false;cs.fin=cs.fin||1;cs.fint=cs.fint||Date.now();cs.mp={on:true,ask:1,seeds,t:Date.now()};cs.dirty=1;save();csMatchSync(cs);csTick(true);return true}
+function csMpStart(code,quiet){const cs=csGet(code);if(!cs||!csHost(cs)||!csMpDisc(cs.disc))return false;const seeds=csSeeds(cs);if(seeds.length<2)return false;cs.fin=cs.fin||1;cs.fint=cs.fint||Date.now();cs.mp={on:true,ask:1,seeds,t:Date.now(),rv:2};cs.dirty=1;save();csMatchSync(cs);csTick(true);return true}
 function csMpOff(code){const cs=csGet(code);if(!cs||!csHost(cs))return false;cs.mp={on:false,ask:1,seeds:null,t:Date.now()};cs.dirty=1;save();csMatchSync(cs);csTick(true);return true}
-function csMpSetup(code,on){const cs=csGet(code);if(!cs||!csHost(cs))return false;if(!on)return csMpOff(code);if(!csMpDisc(cs.disc)||cs.ppl.length<2)return false;if(csFin(cs))return csMpStart(code);cs.mp={on:true,ask:0,seeds:null,t:Date.now()};cs.dirty=1;save();csTick(true);return true}
+function csMpSetup(code,on){const cs=csGet(code);if(!cs||!csHost(cs))return false;if(!on)return csMpOff(code);if(!csMpDisc(cs.disc)||cs.ppl.length<2)return false;if(csFin(cs))return csMpStart(code);cs.mp={on:true,ask:0,seeds:null,t:Date.now(),rv:2};cs.dirty=1;save();csTick(true);return true}
 function csMpDismiss(code){const cs=csGet(code);if(!cs||!csHost(cs))return;cs.mp=Object.assign({},cs.mp,{ask:1,t:Date.now()});cs.dirty=1;save();csTick(true)}
 /* ---------- relay ---------- */
 const csEnc=(E,R)=>R&&R.d3?E.map(e=>e.join('.')).join('/'):E.map(e=>e.map(a=>a=='10'?'T':a).join('')).join('/');
@@ -208,7 +209,7 @@ function csMerge(cs,d){if(!d||d.code!=cs.code||(d.t||0)<H2H_RESET)return false;c
   if(d.cm&&typeof d.cm=='object'&&!csHost(cs)){const cm={};for(const k in d.cm)if(k.length<=16&&csCloutOk(d.cm[k]))cm[k]=csCloutOk(d.cm[k]);if(JSON.stringify(cm)!=JSON.stringify(cs.cm||{})){if(Object.keys(cm).length)cs.cm=cm;else delete cs.cm;ch=true}}
   const f3=d.face3=='vegas'?'vegas':d.face3=='vert'?'vert':d.face3=='single'?'single':null;if(cs.face3!=f3){cs.face3=f3;ch=true}
   if((d.fint||0)>(cs.fint||0)){cs.fin=d.fin?1:0;cs.fint=d.fint;ch=true}
-  if(d.mp&&typeof d.mp=='object'&&(d.mp.t||0)>((cs.mp||{}).t||0)){cs.mp={on:!!d.mp.on,ask:d.mp.ask?1:0,seeds:Array.isArray(d.mp.seeds)?d.mp.seeds.filter(x=>typeof x=='string').slice(0,CS_MAX):null,t:d.mp.t};ch=true}}
+  if(d.mp&&typeof d.mp=='object'&&(d.mp.t||0)>((cs.mp||{}).t||0)){cs.mp={on:!!d.mp.on,ask:d.mp.ask?1:0,seeds:Array.isArray(d.mp.seeds)?d.mp.seeds.filter(x=>typeof x=='string').slice(0,CS_MAX):null,t:d.mp.t,...(d.mp.rv==2?{rv:2}:{})};ch=true}}
  const R=csR(cs);cs.sc=cs.sc||{};for(const id in d.sc||{}){const p=csP(cs,id);if(!p)continue;/* only the host (for themselves and name-only friends) or the linked archer themselves */
   const v=d.sc[id];if(!v||typeof v!='object')continue;/* who scored it: the host (themselves or a name-only friend) or the linked archer themselves; any phone may pass it on */
   const by=typeof v.by=='string'?v.by:'',ok=(by==cs.host&&(id==cs.host||!p.tid))||(p.tid&&id==by);if(!ok)continue;const mine=csEnt(cs,id);if(mine&&(mine.u||0)>=(+v.u||0))continue;
