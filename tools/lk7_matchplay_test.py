@@ -296,7 +296,7 @@ def casual(b, base, wide):
 def main():
     port = free_port()
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(port), '--bind', '127.0.0.1'], cwd=str(ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(0.8); base = 'http://127.0.0.1:%d/' % port
+    time.sleep(0.8); base = os.environ.get('LK7_BASE') or ('http://127.0.0.1:%d/' % port)  # LK7_BASE = a published preview
     try:
         with sync_playwright() as p:
             b = launch(p)
