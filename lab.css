@@ -210,3 +210,22 @@ select#rd.wrd-select{position:absolute;width:1px;height:1px;padding:0;margin:-1p
 details#tarwcard>summary{cursor:pointer;list-style:none;min-height:32px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 details#tarwcard>summary::-webkit-details-marker{display:none}
 details#tarwcard>summary::before{content:'▸';color:#1d4ed8}details#tarwcard[open]>summary::before{content:'▾'}
+
+/* 9 Dec 2026 (Nathe t1450u-t1452u): the existing dark theme is restyled to the colours of the Lingkana league test page
+   (deep navy background #0b0f17, cards #131a26, royal blue #2563eb buttons and selected tabs, neon blue #38e1ff highlights).
+   Only dark-theme colours change: no new theme, no layout change. Light theme is untouched. Target-face and score-chip colours
+   (gold 10/9, red, blue, black, white) and the gold "New version ready" banner (update.js) stay as they are. */
+:root[data-theme=dark]{--topbg:#0b0f17;--royal:#2563eb;--neon:#38e1ff}
+/* hero cards: the test page's header gradient with a neon edge */
+[data-theme=dark] .dark,[data-theme=dark] .dark[style]{background:linear-gradient(135deg,#0d1f45,#13306e);border-color:var(--neon)}
+/* gold UI accents -> neon blue (dark only) */
+[data-theme=dark] .logo span,
+[data-theme=dark] .dark .kicker,
+[data-theme=dark] .calov-in .kicker{color:var(--neon)}
+[data-theme=dark] .ic .g{stroke:var(--neon)}[data-theme=dark] .ic .gf{fill:var(--neon)}
+[data-theme=dark] .wncard{border-color:var(--neon)}
+/* gold buttons -> royal blue */
+[data-theme=dark] .btn:not(.ghost):not(.alt){background:var(--royal);color:#fff}
+[data-theme=dark] #goan,[data-theme=dark] #goan2{background:var(--royal)!important;color:#fff!important}
+/* segmented picks: royal fill with a neon edge, like the test page tabs */
+[data-theme=dark] .lg-seg.on{background:var(--royal);box-shadow:inset 0 0 0 1px var(--neon)}
