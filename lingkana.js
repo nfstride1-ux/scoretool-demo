@@ -1,6 +1,6 @@
 /* C16: Lingkana League format (11 Nov 2026, Nathe).
    Separate from the Onion Shed Challenge. Do not retune Onion Shed scoring, table or final.
-   Name: Lingkana League. No field cap (80+). Shoot-up is the top 12. Host defaults to Nathe pending Q11. */
+   Name: Lingkana League. No field cap (80+). Night 7 is match play for everyone registered and paid for night 7. Host defaults to Nathe pending Q11. */
 (function(){
 const LK_CODE='LINGKN26';
 const LK_NAME='Lingkana League';
@@ -9,7 +9,7 @@ const LK_HOURS='6:00 pm induction, shooting 6:30 pm to about 9:00 pm';
 const LK_R='Lancaster 660';
 const LK_DATES=['2026-11-18','2026-12-02','2026-12-16','2026-12-30','2027-01-13','2027-01-27','2027-02-10'];
 const LK_NIGHTS=7;
-const LK_CAP=0; /* no hard cap on entries; shoot-up stays the top 12 */
+const LK_CAP=0; /* no hard cap on entries; night 7 match play takes everyone registered and paid (cut setting LK7_CUT) */
 const LK_LANES=13; /* shooting targets on the range */
 const LK_REG_CAP=LK_LANES*4; /* test phase: 52 archers in the whole league, not per night */
 const LK_HOST='nathe';
@@ -51,7 +51,7 @@ const LK_RULES=[
   'Six nights of a 660 (60 arrows, 20 ends of 3, 18 m, 40 cm triangular 3-spot, X=11, max 660). Ranked on best 4 of 6, no minimum if a night is missed. Ties on 11s then 10s.',
   '$25 range plus $10 pot each night including night 7; pot paid 60/30/10.',
   'Groups of up to 4, one scorer. Value entry only. Scoring password for host and scorers only, not on the poster or share link.',
-  'Night 7: 150 warm-up is not scored, then a ladder shoot-up for the top 12 (#12 v #11, winner moves up).'
+  'Night 7: warm-up of 3 ends (not scored), then match play for everyone registered and paid for night 7, seeded by the League Ladder. Lowest seed v next lowest, the winner moves up, final against #1. 3 ends of 3, X = 11; the 12 dot counts only when called (1 in end 1, 1 in end 2, any or all 3 arrows in end 3). A tie is one arrow each, closest to the X.'
 ];
 function lkRulesHTML(){
   const tlg=lkTpl();
@@ -85,7 +85,7 @@ const lkNights=lg=>lkIsTpl(lg)?(+((lg.tpl&&lg.tpl.n)||((lg.weeks||[]).length))||
 const lkRound=(lg,w)=>lkIs(lg)&&(+w||0)>=1&&(+w||0)<=6?LK_R:null;
 const lkNight7=w=>+w===7;
 const lkDate=(lg,w)=>(lg&&lg.weeks&&lg.weeks[w-1])||LK_DATES[w-1]||'';
-const lkLabel=w=>w===7?'Shoot-up (top 12)':'Lancaster 660';
+const lkLabel=w=>w===7?'Match play':'Lancaster 660';
 const lkFmtD=d=>{if(!d)return'';const x=new Date(d+'T00:00:00');return x.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'Australia/Perth'})};
 
 function lkRecord(){
@@ -434,10 +434,10 @@ function lkView(code){
     return`<li class="lk-night${on?' on':''}" data-lkn="${nite}"><b>Night ${nite}</b> · ${h(lkFmtD(d))} · ${h(rd)}${on?' <span class="lk-now">Current</span>':''}</li>`;
   }).join('');
   const closed660=w>=7;
-  const n7=w===7?`<div class="card" id="lkn7"><span class="kicker">Night 7 · ${h(lkFmtD(LK_DATES[6]))}</span><h3>Shoot-up · top 12</h3>
-    <p>The sixth Lancaster 660 was on ${h(lkFmtD(LK_DATES[5]))}. Night 7 starts with a 150 warm-up (not scored), then the ladder shoot-up for the top 12 (#12 v #11, the winner v #10, and so on to #1). The ladder will open closer to 10 Feb and is not built yet.</p></div>`:'';
+  const n7=w===7?`<div class="card" id="lkn7"><span class="kicker">Night 7 · ${h(lkFmtD(LK_DATES[6]))}</span><h3>Match play</h3>
+    <p>The sixth Lancaster 660 was on ${h(lkFmtD(LK_DATES[5]))}. ${h(LK7_WARM)} Then match play for everyone registered and paid for night 7: lowest seed v next lowest, the winner moves up, final against #1.</p><button class="btn alt" id="lk7go">Night 7 Match Play</button></div>`:'';
   const score660=!closed660?`<p class="small muted">Night ${w} is a Lancaster 660 (20 ends of 3, X = 11, max 660) on a triangular 40 cm 3-spot. Values only: no plot face.</p>
-    <p class="small muted">${h(LK_HOURS)}.</p>`:`<p class="small muted">The 660 nights are finished. Night 7 is the top-12 shoot-up (ladder not open yet).</p>`;
+    <p class="small muted">${h(LK_HOURS)}.</p>`:`<p class="small muted">The 660 nights are finished. Night 7 is match play.</p>`;
   const inList=(lg.order||[]).includes(me), invited=(lg.inv||[]).includes(me);
   const acceptUI=(!inList&&invited)?`<div class="card" id="lkaccept"><p>You have been invited to this league.</p><button class="btn alt" id="lkacc">Join this league</button><p class="small" id="lkaccmsg" role="alert"></p></div>`:'';
   const testers=(typeof TESTERS!=='undefined'?TESTERS:[]).filter(t=>t.id!==me&&t.id!==lg.host&&!(lg.order||[]).includes(t.id));
@@ -459,7 +459,7 @@ function lkView(code){
     <h1>${h(lg.name)}</h1>
     <p class="small" style="margin:0">${h(LK_VENUE)}</p>
     <p class="small muted" style="margin:4px 0 0">${h(LK_HOURS)}</p>
-    <p class="small muted" style="margin:4px 0 0">No field cap · shoot-up is the top 12 · off-bow scores, no age or bow-type divisions in this first pot.</p>
+    <p class="small muted" style="margin:4px 0 0">No field cap · night 7 match play for everyone registered and paid · off-bow scores, no age or bow-type divisions in this first pot.</p>
     <ol class="lk-dates" style="padding-left:1.2em;margin:10px 0 0">${days}</ol>
     ${score660}</div>${n7}
     ${lkTableHTML(lg)}${lkPotHTML(lg)}${lkPwHTML(lg)}${lkGroupHTML(lg)}
@@ -468,6 +468,7 @@ function lkView(code){
     ${hostUI}${acceptUI}
     <p class="small muted" style="margin:8px 4px">This league is invite only. The eight-character code does not let someone join unless they have already been invited.</p>
     <p><button class="btn ghost" id="lgback">Back to leagues</button></p>`;
+  if($('#lk7go'))$('#lk7go').onclick=()=>lk7View();
   if($('#lgback'))$('#lgback').onclick=()=>{window._lgv=null;nav(view==='lab_leagues'?'lab_leagues':'score')};
   if($('#lkregopen'))$('#lkregopen').onclick=()=>{try{history.replaceState(null,'',location.pathname+location.search+LK_REGISTER_HASH)}catch(e){}lkRegisterView()};
   if($('#lkacc'))$('#lkacc').onclick=()=>{const m=lkAccept();if(m){const e=$('#lkaccmsg');if(e)e.textContent=m;return}lkView(lg.code)};
@@ -826,10 +827,19 @@ function lkNightRegd(lg,night,id,name){
   const key=lkCleanName(name).toLowerCase();
   return(((lg&&lg.reg)||{})[k]||[]).some(r=>r&&((id&&r.id===id)||(key&&lkCleanName(r.name).toLowerCase()===key))&&(r.nr||(+r.at||0)>=LK_NIGHTREG_FROM));
 }
+/* 10 Dec 2026 (Nathe pt1458u): night 7 (match play) is one more night in the same registration and paid-tick data (lg.reg[date], lg.paid[date]).
+   lkShootDates stays the six 660 nights, so an old 'every night' or no-list registration still covers only those six and no stored
+   record is changed. A registration that names night 7 in its nights list is the only way a night 7 row is made. */
+function lkNightDates(lg){
+  const a=lkShootDates(lg).slice();
+  if(lkIsTpl(lg)||lkTpl())return a;
+  const d=LK_DATES[6];if(d&&!a.includes(d))a.push(d);
+  return a;
+}
 function lkRecNights(lg,rec){
   const all=lkShootDates(lg);
   if(!rec||rec.allNights||!Array.isArray(rec.nights))return all;
-  return all.filter(n=>rec.nights.includes(n));
+  return lkNightDates(lg).filter(n=>rec.nights.includes(n));
 }
 function lkDropHit(lg,id,name){
   const bag=(lg&&lg.drop)||{};
@@ -1141,7 +1151,7 @@ function lkRegisterView(){
     ${leagueFull&&!lkIsTpl(lg)?'<p id="lkregfull">This league already has 52 archers. Registration is closed.</p>':'<p class="small muted">'+capNote+'</p>'}
     <div id="lknights" role="group" aria-label="Nights">
       <h2>1. Pick your night</h2>
-      ${lkShootDates(lg).map((d,i)=>{const past=d<today;return`<label class="lk-tick"><input type="checkbox" name="lkregn" value="${h(d)}" ${d===def&&!past?'checked':''} ${past?'disabled':''}> Night ${i+1} · ${h(typeof lkFmtD==='function'?lkFmtD(d):d)}${past?' (done)':''}</label>`}).join('')}
+      ${lkNightDates(lg).map((d,i)=>{const past=d<today;return`<label class="lk-tick"><input type="checkbox" name="lkregn" value="${h(d)}" ${d===def&&!past?'checked':''} ${past?'disabled':''}> Night ${i+1} · ${h(typeof lkFmtD==='function'?lkFmtD(d):d)}${past?' (done)':''}</label>`}).join('')}
     </div>
     <form id="lkretform" autocomplete="on">
       <h2>2. Already registered</h2>
@@ -1378,7 +1388,7 @@ function lkTableHTML(lg){
       <button class="btn alt" type="button" id="lkstandprint">Print</button>
       <p class="small" id="lkstandsharemsg" role="status"></p>
     </div>
-    <p class="small muted" style="margin:4px 0 0">No minimum nights. The total is the best 4 scores from the nights they shot (or all of them if they have fewer than four). Max 2,640. The four that count are marked. A missed night is — and is not a zero. Italics = still shooting. Rank is by highest total, then 11s on the counting scores, then 10s. The shoot-up is the top 12. Night 7 is not in this table.</p>
+    <p class="small muted" style="margin:4px 0 0">No minimum nights. The total is the best 4 scores from the nights they shot (or all of them if they have fewer than four). Max 2,640. The four that count are marked. A missed night is — and is not a zero. Italics = still shooting. Rank is by highest total, then 11s on the counting scores, then 10s. Night 7 match play is seeded from this table (registered and paid only). Night 7 is not in this table.</p>
     </div>`;
 }
 function lkBindStandUI(lg){
@@ -1633,7 +1643,7 @@ function lkPotHTML(lg){
     ${lkIsTpl(lg)?'':`<p class="small muted">The $${LK_RANGE_FEE} range fee is paid to the venue and is not in this pot. Night 7 also puts $${LK_ENTRY_FEE} into the pot.</p>`}
     <div class="lg-wrap"><table class="ad-tab" id="lkpotnights"><thead><tr><th></th><th>Night</th><th>Paid</th><th>Total</th><th>Outstanding</th></tr></thead><tbody>${nightRows}</tbody></table></div>
     <label for="lkpotnight" style="margin-top:8px">Tick who paid on</label>
-    <select id="lkpotnight">${(lkIsTpl(lg)?(lg.weeks||[]).filter(Boolean):LK_DATES.slice(0,6)).map((d,i)=>`<option value="${i+1}" ${i+1===(lkIsTpl(lg)?w:Math.min(w,6))?'selected':''}>${h(lkFmtD(d).replace(/,?\s*\d{4}/,''))}</option>`).join('')}</select>
+    <select id="lkpotnight">${(lkIsTpl(lg)?(lg.weeks||[]).filter(Boolean):LK_DATES.slice(0,7)).map((d,i)=>`<option value="${i+1}" ${i+1===(lkIsTpl(lg)?w:Math.min(w,7))?'selected':''}>${h(lkFmtD(d).replace(/,?\s*\d{4}/,''))}</option>`).join('')}</select>
     <p class="small muted">$${p.fee||LK_ENTRY_FEE} each. A no-show is not charged until you tick them.${host?' <span class="lk-key lk-key-reg"></span> Blue = registered for this night, not paid yet.':''}</p>
     <div id="lkpaidlist">${rows}</div>
     </div>`;
@@ -1750,7 +1760,7 @@ function lkAssignGroups(lg,w){
   lg=lg||(typeof lkEnsure==='function'?lkEnsure():null);
   if(!lg)return {ok:false,msg:'The league is not on this phone yet.'};
   w=+w||1;
-  if(w>=7)return {ok:false,msg:'Night 7 scoring is not open yet.'};
+  if(w>=7)return {ok:false,msg:'Night 7 is match play. Open Night 7 Match Play.'};
   const existing=(lg.grp||{})[w]||{};
   const paid=lkPaidTonight(lg,w);
   if(lkNightStarted(lg,w)&&Array.isArray(existing.g)&&existing.g.length){
@@ -1784,7 +1794,7 @@ function lkAssignGroups(lg,w){
 function lkSetGroups(w,G){
   const lg=lkEnsure();if(!lg)return 'The league is not on this phone yet.';
   if(typeof lkScoringAllowed==='function'&&!lkScoringAllowed(lg))return 'Sign in with your name and PIN, or the scoring passcode, to change groups.';
-  if(+w>=7)return 'Night 7 scoring is not open yet.';
+  if(+w>=7)return 'Night 7 is match play. Open Night 7 Match Play.';
   const N=(G||[]).map(g=>(g||[]).filter(Boolean));
   if(N.some(g=>g.length>4))return 'A group can have at most 4 archers.';
   if(N.filter(g=>g.length).length>LK_LANES)return 'There are only 13 targets.';
@@ -1805,7 +1815,7 @@ function lkAddToGroup(w,gi,id){
 }
 function lkScoreGroup(w,gi){
   const lg=lkEnsure();if(!lg)return 'The league is not on this phone yet.';
-  if(+w>=7)return 'Night 7 scoring is not open yet.';
+  if(+w>=7)return 'Night 7 is match play. Open Night 7 Match Play.';
   const G=(((lg.grp||{})[w]||{}).g||[])[gi]||[];
   if(!G.length)return 'Add archers to the group first.';
   if(G.length>4)return 'A group can have at most 4 archers.';
@@ -2032,7 +2042,7 @@ function lkResultsView(w){
     </div>
     <div id="lkmtab-ladder"${mtab==='ladder'?'':' hidden'}>
       <h3>Ladder · Best 4 of 6</h3>
-      <p class="small muted">No minimum nights. Rank is by highest total, then 11s on the counting scores, then 10s. The shoot-up is the top 12. Swipe sideways to see every night.</p>
+      <p class="small muted">No minimum nights. Rank is by highest total, then 11s on the counting scores, then 10s. Night 7 match play is seeded from this table. Swipe sideways to see every night.</p>
       <div class="lg-wrap"><table id="lkresstand"><thead><tr><th></th><th>Archer</th>${[1,2,3,4,5,6].map(k=>`<th>N${k}</th>`).join('')}<th>Best 4</th><th>11s</th><th>10s</th></tr></thead>
       <tbody>${standRows}</tbody></table></div>
     </div>
@@ -2157,6 +2167,7 @@ function lkPotView(){
     <p>Live split 60 / 30 / 10: <b>$${p.first}</b> / <b>$${p.second}</b> / <b>$${p.third}</b>.</p>
     ${lkIsTpl(lg)?'':`<p class="small muted">The $${LK_RANGE_FEE} range fee is not in this pot. Night 7 also puts $${LK_ENTRY_FEE} into the pot.</p>`}
     <table id="lkpotviewtab"><thead><tr><th>Night</th><th>Paid</th><th>Total</th><th>Outstanding</th></tr></thead><tbody>${potRows}</tbody></table>
+    ${lk7PotHTML(lg,p)}
   </div>`;
   if($('#lkpotback'))$('#lkpotback').onclick=()=>lkPotBack(lg.code);
 }
@@ -2169,7 +2180,124 @@ addEventListener('hashchange',()=>{if(lkIsRegHash())lkBootReg();else if(lkIsHome
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{lkBootReg()||lkBootHome()||lkBootResults()},0));
 else setTimeout(()=>{lkBootReg()||lkBootHome()||lkBootResults()},0);
 
-Object.assign(window,{lkNightRegd,
+
+/* ---------- Night 7 match play (9 Dec 2026, Nathe pt1452u / t1454u) ----------
+   Reads the existing registration and paid ticks for night 7 (lkNightRegd, lg.paid); it adds no registration or paid-tick screens.
+   Seeds: everyone on the League Ladder (best 4 of 6, lkTable order) who is registered AND paid for night 7. LK7_CUT 0 = no cut.
+   The ladder is the shared shoot-up engine (shootup.js) with Nate Evans's rules (SU_NATE). Match code = league code + 'N7', on its own
+   relay topic. Only the host or co-host starts, reseeds, scores and picks ties. Test copy (window._lk7T): a copy of the league in memory,
+   one phone only (m.local), nothing posted or saved to the league; if night 7 has no ticks yet, the COPY (never the league) gets the latest night's registered and paid ticks so the host can rehearse. */
+const LK7_CUT=0;
+const LK7_WARM='Warm-up: 3 ends, not scored, no score entry.';
+window.LK7_WARM=LK7_WARM;
+const lk7Code=lg=>String((lg&&lg.code)||LK_CODE)+'N7';
+const lk7T=()=>window._lk7T||null;
+function lk7Lg(){const T=lk7T();return T?T.lg:lkEnsure()}
+function lk7By(){return lkPaidAuthority()}
+function lk7CanHost(m){if(m&&m.local)return true;const lg=lkEnsure();return!!(lg&&lkCanHost(lg))}
+function lk7NameOf(lg,id){
+  const g=lg&&lg.gn&&lg.gn[id]&&lg.gn[id].n;if(g)return g;
+  for(const list of Object.values((lg&&lg.reg)||{}))for(const r of(Array.isArray(list)?list:[]))if(r&&r.id===id&&r.name)return r.name;
+  return lkArcherName(lg,id)||'';
+}
+/* Night 7 seeds read night 7's own registered and paid ticks (lg.reg[night 7 date], lg.paid[night 7 date]). No stand-in on the real league. */
+function lk7PaidBag(lg){return((lg&&lg.paid)||{})[lkNightKey(lg,7)]||{}}
+function lk7Regd(lg,id,nm){return lkNightRegd(lg,7,id,nm)}
+function lk7IsPaid(lg,r){const bag=lk7PaidBag(lg);if(bag[r.id])return true;const k=lkNormName(r.nm);return!!k&&Object.keys(bag).some(id=>bag[id]&&lkNormName(lk7NameOf(lg,id))===k)}
+function lk7Pool(lg){
+  lg=lg||lk7Lg();const inn=[],out=[];
+  for(const r of(lkTable(lg)||[])){const rg=lk7Regd(lg,r.id,r.nm),pd=lk7IsPaid(lg,r);if(rg&&pd)inn.push(r);else out.push({id:r.id,nm:r.nm,why:!rg?'not registered for night 7':'not paid for night 7'})}
+  if(LK7_CUT>0&&inn.length>LK7_CUT)inn.splice(LK7_CUT).forEach(r=>out.push({id:r.id,nm:r.nm,why:'below the top '+LK7_CUT}));
+  return{seeds:inn.map(r=>r.id),rows:inn.map(r=>({id:r.id,nm:String(r.nm||''),tot:+r.t||0,x:+r.x||0})),out};
+}
+function lk7Match(lg,make){
+  const code=lk7Code(lg);let m=h2hGet(code);
+  if(!m&&make){const host=lg.host||LK_HOST;m={code,g:1,lk:lg.code,format:'lingkana',round:LK_R,mode:'total',host,a:host,opp:host,order:[],ops:{},names:{},inv:[],created:Date.now(),status:'active',surv:2,sur:window.SU_NATE};if(lk7T())m.local=1;h2hAll().push(m);save()}
+  return m;
+}
+function lk7Prizes(m){const T=lk7T(),lg=m&&m.local&&T?T.lg:lkEnsure();const p=lg?lkPot(lg):null;return p?[p.first,p.second,p.third]:null}
+function lk7Open(lg){if(lk7T())return true;const d=lkNightKey(lg,7),t=typeof today==='function'?today():new Date().toISOString().slice(0,10);return!!d&&t>=d}
+function lk7Begin(lg,P){
+  const m=lk7Match(lg,true),had=!!m.su;
+  m.names=m.names||{};P.rows.forEach(r=>{m.names[r.id]=r.nm});m.lkRows=P.rows;m.order=P.seeds.slice();
+  if(had){m.lad={};m.pk={};m.sm={};m.suSent={}}
+  m.surv=2;m.sur=window.SU_NATE;m.su={seeds:P.seeds.slice(),t:Date.now()};m.lkKeep=null;save();
+  if(!m.local){const nms={};P.rows.forEach(r=>{nms[r.id]=r.nm});h2hPost(h2hTopic(m.code),{k:'su',code:m.code,by:lk7By(),seeds:P.seeds,rv:2,nms,rows:P.rows,t:m.su.t})}
+  return m;
+}
+function lk7Start(){const lg=lk7Lg();if(!lg)return false;const m0=lk7Match(lg,false);if(!lk7CanHost(m0||{local:lk7T()?1:0})||!lk7Open(lg))return false;if(m0&&m0.su)return false;const P=lk7Pool(lg);if(P.seeds.length<2)return false;lk7Begin(lg,P);return true}
+function lk7TestCopy(on){
+  const old=lk7T();if(old){S.matches=h2hAll().filter(x=>x.code!==lk7Code(old.lg));save()}
+  window._lk7T=null;
+  if(on){
+    const real=lkEnsure();if(!real)return;
+    const lg=JSON.parse(JSON.stringify(real));lg.code='LK7TEST';
+    const k7=lkNightKey(lg,7);let sn=0;
+    if(!Object.values((lg.paid||{})[k7]||{}).some(Boolean)){
+      for(let w=6;w>=1;w--){const kw=lkNightKey(lg,w),b=(lg.paid||{})[kw];if(b&&Object.values(b).some(Boolean)){sn=w;lg.paid=lg.paid||{};lg.paid[k7]=Object.assign({},b);lg.reg=lg.reg||{};lg.reg[k7]=JSON.parse(JSON.stringify(lg.reg[kw]||[])).map(r=>Object.assign(r,{nr:1}));break}}
+    }
+    window._lk7T={lg,real,sn};
+  }
+  lk7View();
+}
+async function lk7Poll(){
+  const lg=lk7Lg();const m=lg&&lk7Match(lg,false);if(!m||m.local||typeof h2hPoll!=='function')return;
+  if(window._lk7Busy)return;window._lk7Busy=1;let ch=false;
+  try{const L=await h2hPoll(h2hTopic(m.code),m.since);if(L&&L.length){for(const d of L){m.since=d._id;if(window.suApply&&suApply(m,d))ch=true}save()}}catch(e){}
+  finally{window._lk7Busy=0}
+  if(ch){if(document.getElementById('suview')&&window._suv&&window._suv.code===m.code&&window.suRefresh)suRefresh();else if(document.getElementById('lk7view'))lk7View()}
+}
+function lk7Timer(){
+  if(window._lk7Timer)return;
+  window._lk7Timer=setInterval(()=>{
+    const lg=lk7Lg(),code=lg&&lk7Code(lg),on=document.getElementById('lk7view')||(document.getElementById('suview')&&window._suv&&window._suv.code===code);
+    if(!on){clearInterval(window._lk7Timer);window._lk7Timer=0;return}
+    if(!document.hidden)lk7Poll();
+  },5000);
+}
+function lk7Back(){if(lk7T()){lk7TestCopy(false);return}if(typeof window.lkFlowHome==='function')return window.lkFlowHome(LK_CODE);lkView(LK_CODE)}
+function lk7PotHTML(lg,p){
+  if(lkIsTpl(lg))return'';
+  const m=h2hGet(lk7Code(lg)),P=m&&m.su&&!m.local&&window.suPlaces?suPlaces(m):null,ord=['1st','2nd','3rd'],amt=[p.first,p.second,p.third];
+  const nm=id=>h((m&&m.names&&m.names[id])||lk7NameOf(lg,id)||id);
+  return`<div id="lk7pot" style="margin-top:12px"><h3>Results and winnings</h3>${P?`<table id="lk7pottab"><thead><tr><th>Place</th><th>Archer</th><th>Winnings</th></tr></thead><tbody>${P.map((id,k)=>`<tr><td>${ord[k]}</td><td>${nm(id)}</td><td>$${amt[k]}</td></tr>`).join('')}</tbody></table><p class="small muted">From night 7 match play. Split 60 / 30 / 10 of the pot, whole dollars.</p>`:'<p class="small muted">The 1st, 2nd and 3rd from night 7 match play, and their winnings, show here when the final is done.</p>'}</div>`;
+}
+function lk7View(){
+  const lg=lk7Lg();if(!lg)return;const T=lk7T();
+  if(typeof window.lkFlowHideChrome==='function')window.lkFlowHideChrome(true);
+  if(!T&&typeof lkSyncStart==='function')lkSyncStart();
+  const m=lk7Match(lg,!T),host=T?true:lkCanHost(lg),P=lk7Pool(lg),started=!!(m&&m.su),open=lk7Open(lg);
+  const LL=started?suLadder(m):[],done=started&&LL.length&&LL[LL.length-1].res.winner,cI=started?LL.findIndex(x=>!x.res.winner):-1;
+  const seedRows=started?(m.lkRows||[]).filter(r=>m.su.seeds.includes(r.id)).sort((a,b)=>m.su.seeds.indexOf(a.id)-m.su.seeds.indexOf(b.id)):P.rows;
+  const changed=started&&!done&&host&&JSON.stringify(P.seeds)!==JSON.stringify(m.su.seeds)&&m.lkKeep!==JSON.stringify(P.seeds);
+  const tbl=`<table class="ad-tab" id="lk7seeds" style="width:100%"><thead><tr><th>Seed</th><th>Archer</th><th>Best 4</th><th>11s</th></tr></thead><tbody>${seedRows.map((r,k)=>`<tr><td>${k+1}</td><td>${h(r.nm)}</td><td>${r.tot}</td><td>${r.x}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">No one is registered and paid for night 7 yet.</td></tr>'}</tbody></table>`;
+  const outL=P.out.length?`<details id="lk7out" style="margin-top:8px"><summary>Not in the shoot-up (${P.out.length})</summary><ul style="padding-left:1.2em;margin:6px 0 0">${P.out.map(o=>`<li>${h(o.nm)} <span class="small muted">· ${h(o.why)}</span></li>`).join('')}</ul></details>`:'';
+  let act='';
+  if(!started){
+    act=host?(open?(P.seeds.length>=2?'<button class="btn" id="lk7start">Start match play</button><p class="small muted">Seeds follow the registered and paid ticks until you start.</p>':'<p class="small">At least 2 archers must be registered and paid for night 7.</p>'):`<p class="small">Match play opens on night 7, ${h(lkFmtD(lkNightKey(lg,7)))}. Seeds follow the registered and paid ticks until the host starts it.</p>`):'<p class="small">The host starts match play on night 7.</p>';
+  }else{
+    act=`<button class="btn" id="lk7lad">${done?'Match play result':'Open the ladder'}</button>${!done&&host&&cI>=0?` <button class="btn alt" id="lk7cont">Continue scoring · ${LL[cI].fin?'Final':'Match '+(cI+1)}</button>`:''}`;
+    if(changed)act+=`<div id="lk7ask" style="margin-top:10px"><p class="small"><b>The registered or paid ticks have changed since match play started.</b> Reseed it? Reseeding clears the match play arrows scored so far.</p><div class="row" style="gap:6px;justify-content:flex-start"><button class="btn" id="lk7reseed">Reseed</button><button class="btn ghost" id="lk7keep">Keep the current seeds</button></div></div>`;
+  }
+  app.innerHTML=`<div class="lkf" id="lk7view"><div class="card dark"><span class="kicker">Night 7 · ${h(lkFmtD(lkNightKey(lg,7)))}</span><h1>Match play</h1>
+    ${T?`<p class="small" id="lk7test"><b>Test copy.</b> Nothing here is saved to the league or sent to other phones.${T.sn?' Night 7 has no registered or paid ticks yet, so this copy uses Night '+T.sn+"'s to let you practise.":''}</p>`:''}
+    <p style="margin:6px 0 0">${h(LK7_WARM)}</p>
+    <p class="small" style="margin:6px 0 0">Then match play: lowest seed v next lowest, the winner moves up, final against #1. Each match is 3 ends of 3, X = 11. The 12 dot counts 12 only when called before the arrow: 1 call in end 1, 1 in end 2, any or all 3 arrows in end 3. Max 104. A tie is one arrow each, closest to the X (the host picks).</p></div>
+    <div class="card">${act}</div>
+    <div class="card"><h3>Seeds</h3><p class="small muted" style="margin:0 0 6px">Everyone registered and paid for night 7, in League Ladder order (best 4 of 6).${LK7_CUT?' Top '+LK7_CUT+' only.':''}</p>${tbl}${outL}</div>
+    <p class="row" style="gap:6px;flex-wrap:wrap">${host&&!T?'<button class="btn ghost" id="lk7try">Try a test copy</button>':''}<button class="btn ghost" id="lk7back">${T?'End test copy':'Back'}</button></p></div>`;
+  const on=(id,f)=>{const b=document.getElementById(id);if(b)b.onclick=f};
+  on('lk7start',()=>{if(lk7Start())lk7View()});
+  on('lk7lad',()=>suLadderView(m.code));
+  on('lk7cont',()=>suMatchView(m.code,cI));
+  on('lk7reseed',()=>{if(!confirm('Reseed match play? The arrows scored so far in match play are cleared.'))return;lk7Begin(lg,lk7Pool(lg));lk7View()});
+  on('lk7keep',()=>{m.lkKeep=JSON.stringify(P.seeds);save();lk7View()});
+  on('lk7try',()=>lk7TestCopy(true));
+  on('lk7back',()=>lk7Back());
+  if(!T){lk7Timer();lk7Poll()}
+}
+
+Object.assign(window,{lkNightRegd,lkNightDates,lk7View,lk7By,lk7CanHost,lk7Prizes,lk7Pool,lk7Code,lk7Start,lk7TestCopy,
   LK_CODE,LK_NAME,LK_VENUE,LK_HOURS,LK_R,LK_DATES,LK_NIGHTS,LK_CAP,LK_HOST,
   LK_PUBLIC_BASE,LK_REGISTER_HASH,LK_HOME_HASH,LK_POSTER_CODE,LK_LANES,LK_REG_CAP,LK_COHOST_NAME,LK_COHOST_ID,LK_HOST_REG_ID,LK_HOST_REG_NAME,LK_REG_KEY,LK_FEE,LK_FRESH,LK_CLEAR,lkFresh,lkClearLive,lkSeedHost,lkRegKept,
   lkIs,lkNights,lkRound,lkNight7,lkDate,lkLabel,lkRecord,lkSeed,lkEnsure,lkGet,lkView,lkFmtD,lkDecorateCard,lkJoinGuard,lkInvite,lkAccept,lkAddGuest,lkIsMember,lkIsCoHostName,lkCoHostOn,lkMarkCoHost,lkCanHost,LK_RULES,lkRulesHTML,
