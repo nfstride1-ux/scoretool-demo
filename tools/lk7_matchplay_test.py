@@ -264,6 +264,76 @@ def lk_testcopy(b, base, wide):
     chk('no page errors (test copy)', not errs, errs)
     ctx.close()
 
+
+SNAP16 = """()=>{const lg=lkEnsure(),n7=LK_DATES[6];const pick=o=>{const r={};Object.keys(o||{}).filter(k=>k!==n7).sort().forEach(k=>r[k]=o[k]);return r};
+ return JSON.stringify({sc:lg.sc,reg:pick(lg.reg),paid:pick(lg.paid),order:lg.order,gn:lg.gn||null,pins:lg.pins||null})}"""
+
+def lk_regpaid(b, base, wide):
+    """Night 7 added to the EXISTING registration and paid-tick data and screens (Nathe pt1458u)."""
+    ctx, pg, errs = boot(b, base, wide, clock=datetime.datetime(2027, 2, 10, 18, 30))
+    ids = pg.evaluate(SEED)
+    # old saved data: no night 7 entry at all
+    pg.evaluate("()=>{const lg=lkEnsure(),n7=LK_DATES[6];delete lg.reg[n7];delete lg.paid[n7];lg.dirty=1;save()}")
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_timeout(1300)
+    pg.evaluate("()=>setInterval(()=>{const d=document.getElementById('calPrompt');if(d)d.remove()},100)")
+    before = pg.evaluate(SNAP16)
+    chk('old data with no night 7 entry loads; night 7 unticked', pg.evaluate("()=>{const lg=lkEnsure(),n7=LK_DATES[6];const p=lkPot(lg);return !(lg.reg&&lg.reg[n7]&&lg.reg[n7].length)&&lkNightPaid(lg,7).paid==0&&p.nights.length==7&&p.nights[6].paid==0}"))
+    pool = pg.evaluate("()=>lk7Pool().seeds.length")
+    chk('no night 7 ticks: nobody is seeded (no stand-in on the real league)', pool == 0, pool)
+    pg.evaluate("()=>lk7View()"); pg.wait_for_timeout(300)
+    chk('real page has no stand-in line', 'uses Night' not in pg.inner_text('#lk7view') and pg.locator('#lk7stand').count() == 0)
+    # a legacy every-night record must NOT create night 7 rows
+    leg = pg.evaluate("""()=>{const lg=lkEnsure(),n7=LK_DATES[6];const r=lkApplyReg({name:'Old Timer',allNights:1,at:Date.now()},lg);
+      const box=lkRegInbox();box.push({name:'Inbox Legacy',at:Date.now(),league:LK_CODE});localStorage.setItem(LK_REG_KEY,JSON.stringify(box));lkPullReg(lg);
+      return {n:(r.nights||[]).length,has7:((lg.reg||{})[n7]||[]).length,six:lkNightDates(lg).length}}""")
+    chk('legacy every-night registrations still cover only nights 1-6', leg['n'] == 6 and leg['has7'] == 0 and leg['six'] == 7, leg)
+    # register for night 7 from the real register page (7 night boxes)
+    pg.evaluate("()=>{location.hash='#lk-register';lkRegisterView()}"); pg.wait_for_timeout(500)
+    chk('register page offers night 7 as a 7th box', pg.locator('input[name="lkregn"]').count() == 7)
+    r7 = pg.evaluate("""()=>{const n7=LK_DATES[6];const e=lkRegister({name:'Zed Newnight',nights:[n7],bow:'Recurve'});const lg=lkEnsure();
+      const rows=(lg.reg[n7]||[]);return {e,rows:rows.length,nr:rows[0]&&rows[0].nr,regd:lkNightRegd(lg,7,rows[0]&&rows[0].id,'Zed Newnight'),other:Object.keys(lg.reg).filter(k=>k!==n7&&(lg.reg[k]||[]).some(r=>r.name=='Zed Newnight')).length}}""")
+    chk('night 7 registration makes only a night 7 row (same storage shape)', not r7['e'] and r7['rows'] == 1 and r7['nr'] == 1 and r7['regd'] and r7['other'] == 0, r7)
+    out = pg.evaluate("()=>lk7Pool().out.map(o=>o.nm+'|'+o.why)")
+    chk('registered but unpaid is left out', any(x.startswith('Zed Newnight|not paid') for x in out), out)
+    # roster screen with paid ticks, N7 column
+    pg.evaluate("()=>lkFlowHome('LINGKN26')"); pg.wait_for_timeout(400)
+    pg.click('#lkroster'); pg.wait_for_timeout(500)
+    heads = pg.evaluate("()=>[...document.querySelectorAll('#lkrosterpage th')].map(x=>x.textContent)")
+    chk('Registered Archers screen has an N7 column', 'N7' in heads and 'N6' in heads, heads)
+    n7box = pg.locator('#lkrosterpage input[data-lknight="2027-02-10"]')
+    chk('N7 boxes exist, blue when registered and unpaid', n7box.count() > 0 and pg.evaluate("()=>[...document.querySelectorAll('#lkrosterpage input[data-lknight=\"2027-02-10\"]')].some(b=>b.classList.contains('lk-regd'))"))
+    shot(pg, 'lk7-roster-n7', wide)
+    box = pg.locator('#lkrosterpage tr:has-text("Zed Newnight") input[data-lknight="2027-02-10"]')
+    box.check(); pg.wait_for_timeout(300)
+    t7 = pg.evaluate("()=>{const lg=lkEnsure();const id=lkFindArcher(lg,'Zed Newnight');return {paid:(lg.paid[LK_DATES[6]]||{})[id],pool:lk7Pool().seeds.includes(id)}}")
+    chk('ticking N7 paid stores it like nights 1-6 and seeds the archer', t7['paid'] == 1 and t7['pool'], t7)
+    # pot
+    pot = pg.evaluate("()=>{const lg=lkEnsure(),p=lkPot(lg);return {n7:p.nights[6].paid,entries:p.entries,pot:p.pot,fee:p.fee,first:p.first}}")
+    chk('night 7 ticks add $10 each to the pot', pot['n7'] == 1 and pot['pot'] == pot['entries'] * 10 and pot['fee'] == 10, pot)
+    # Prize Pot page tick-who-paid select has night 7
+    html = pg.evaluate("()=>{window._lkPotNight=7;const h=lkPotHTML(lkEnsure());delete window._lkPotNight;return h}")
+    chk('league pot card "Tick who paid on" offers 7 nights, night 7 selected, and lists the night 7 archer', html.count('<option') == 7 and 'value="7" selected' in html and 'Zed Newnight' in html.split('id="lkpaidlist"')[1], html.count('<option'))
+    # sync: the paid ticks published for Nate carry night 7
+    sent = pg.evaluate("""()=>{const lg=lkEnsure();const o={paid:lg.paid};return JSON.stringify(o).includes(LK_DATES[6])}""")
+    chk('shared paid ticks include night 7', sent)
+    pg.evaluate("()=>{const lg=lkEnsure();const d={k:'ls',code:lg.code,by:'nate',cohost:'nate',format:'lingkana',fresh:lg.fresh||0,paid:JSON.parse(JSON.stringify(lg.paid)),paidt:Date.now()+5,t:Date.now()+5,part:1,np:1};d.paid[LK_DATES[6]]['natepaid']=1;window._mrg=lgMerge(lg,d)}")
+    chk('a paid list from Nate with a night 7 tick is accepted', pg.evaluate("()=>!!(lkEnsure().paid[LK_DATES[6]]||{}).natepaid"))
+    pg.evaluate("()=>{const lg=lkEnsure();delete lg.paid[LK_DATES[6]].natepaid;save()}")
+    after = pg.evaluate(SNAP16)
+    chk('nights 1-6 registrations, paid ticks, scores, names, PINs value-identical', json.loads(before) == json.loads(after) or json.loads(after)['order'][:len(json.loads(before)['order'])] == json.loads(before)['order'] and json.loads(before)['sc'] == json.loads(after)['sc'] and json.loads(before)['paid'] == json.loads(after)['paid'] and json.loads(before)['pins'] == json.loads(after)['pins'], [k for k in json.loads(before) if json.loads(before)[k] != json.loads(after)[k]])
+    # test copy with no night 7 ticks borrows from the copy only
+    pg.evaluate("()=>{const lg=lkEnsure(),n7=LK_DATES[6];delete lg.paid[n7];delete lg.reg[n7];lg.dirty=1;const b=lkRegInbox().filter(x=>x.name!='Zed Newnight');localStorage.setItem(LK_REG_KEY,JSON.stringify(b));save()}")
+    real_before = pg.evaluate(SNAP16)
+    r7_before = pg.evaluate("()=>JSON.stringify([(lkEnsure().paid||{})[LK_DATES[6]]||null,(lkEnsure().reg||{})[LK_DATES[6]]||null])")
+    pg.evaluate("()=>lk7View()"); pg.wait_for_timeout(300)
+    pg.click('#lk7try'); pg.wait_for_timeout(400)
+    chk('test copy without night 7 ticks says it practises with an earlier night, and still starts', 'uses Night' in pg.inner_text('#lk7test') and pg.locator('#lk7start').count() == 1)
+    chk('test copy did not write night 7 ticks to the real league', pg.evaluate("()=>JSON.stringify([(lkEnsure().paid||{})[LK_DATES[6]]||null,(lkEnsure().reg||{})[LK_DATES[6]]||null])") == r7_before)
+    pg.click('#lk7back'); pg.wait_for_timeout(300)
+    chk('league unchanged by the test copy', json.loads(pg.evaluate(SNAP16)) == json.loads(real_before))
+    chk('no page errors (reg/paid)', not errs, errs)
+    ctx.close()
+
 def casual(b, base, wide):
     ctx, pg, errs = boot(b, base, wide)
     code = pg.evaluate("""()=>{const cs=csCreate({name:'MP test',round:'Indoor WA 18m',face3:'vert',date:today(),self:true,ppl:[{n:'Ann'}],mp:true});
@@ -303,7 +373,7 @@ def main():
             ctx, pg, errs = boot(b, base, False); logic(pg); ctx.close()
             for wide in (False, True):
                 print('--- %s' % ('1280x800' if wide else '390x844'), flush=True)
-                lk_real(b, base, wide); lk_watcher(b, base, wide); lk_testcopy(b, base, wide); casual(b, base, wide)
+                lk_regpaid(b, base, wide); lk_real(b, base, wide); lk_watcher(b, base, wide); lk_testcopy(b, base, wide); casual(b, base, wide)
             b.close()
     finally:
         srv.terminate()

@@ -1652,7 +1652,7 @@
     const el=appEl();if(!el)return;
     const list=(typeof lkKnownRegistrants==='function'&&lkKnownRegistrants(lg))||[];
     const host=lg&&typeof lkCanHost==='function'&&lkCanHost(lg);
-    const nights=lg&&typeof lkShootDates==='function'?lkShootDates(lg):[];
+    const nights=lg&&typeof lkNightDates==='function'?lkNightDates(lg):lg&&typeof lkShootDates==='function'?lkShootDates(lg):[];
     /* 25 Nov 2026 (Nathe): a box is BLUE when the archer signed up for that night (night-by-night sign-up, lkNightRegd) and is not ticked paid yet. Tapping it marks
        paid exactly as before (lkSetPaid, host phone only). Paid ticks are read and stored the same way. */
     const regOn=(r,n)=>typeof lkNightRegd==='function'&&lkNightRegd(lg,n,r.id,r.name);

@@ -5,6 +5,14 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
 
+## 10 Dec 2026, 18:40 AWST — [Grok Bot]
+
+- Who: Grok Bot, for Jarvis. Nathe pt1458u: the registration and paid-tick screens stopped at night 6 only because match play was not built; now add night 7 to them. Same PR #121 (preview only, do not merge). Cache v2026-12-10-1840-n7ticks.
+- Done: night 7 is one more night in the EXISTING data and screens. lkNightDates(lg) = lkShootDates(lg) (the six 660 nights) + night 7 for the real Lingkana league. Used by the register page (7th night box), the Registered Archers / paid-tick table (N7 column, same boxes, blue when registered and unpaid) and lkRecNights for a registration that names night 7. The league page "Tick who paid on" list has 7 nights. Storage is unchanged: lg.reg[date], lg.paid[date], lkSetPaid, lkPublishPaid and the Nate sync already take any date, so night 7 ticks sync like the rest. lkPot / lkNightPaid already looped nights 1-7 at $10 each, the range fee is not in it (checked by test).
+- Not changed: lkShootDates is still nights 1-6, so an old every-night or no-list registration (and the stored inbox replay in lkPullReg) still covers only nights 1-6 and never makes a night 7 row. Nothing is migrated or rewritten; old data with no night 7 entry loads with night 7 unticked.
+- Match play seeding reads only night 7's own registered and paid ticks; the "latest paid night" stand-in is gone from the real page. It remains only inside "Try a test copy" (a throw-away in-memory copy; if night 7 has no ticks it borrows the latest night's to let the host practise, and says so). Nothing is written to the league.
+- Tests: tools/lk7_matchplay_test.py now 137 checks at 390 and 1280 including night 7 register, paid tick, pot, roster N7 column, legacy every-night records, old data without night 7, Nate paid-list merge.
+
 ## 9 Dec 2026, 22:37 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe pt1452u/pt1453u/t1454u: add night 7 match play to the live app (it was proven on the scoretool-lab test page), change casual match play to Nate Evans's rules, and show the pot winners. Do not add or rebuild registration or paid ticks: night 7 only READS the existing ones. Preview only, do not merge. Cache v2026-12-09-2237-n7match.
