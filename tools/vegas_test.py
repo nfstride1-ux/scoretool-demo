@@ -42,7 +42,7 @@ try:
   # ---------- Stage 1: Vegas 300 solo ----------
   c0,P0=phone(b,'nathe')
   R=P0.evaluate("ROUNDS['Vegas 300']")
-  chk('Vegas 300: 10 ends of 3 at 20 yd on 40 cm, max 300',R['ends']==10 and R['ape']==3 and R['max']==300 and R['blocks'][0]['dist']==20 and R['blocks'][0]['unit']=='yd' and R['blocks'][0]['size']==40)
+  chk('Vegas 300: 10 ends of 3 at 18 m on 40 cm, max 300',R['ends']==10 and R['ape']==3 and R['max']==300 and R['blocks'][0]['dist']==18 and R['blocks'][0]['unit']=='m' and R['blocks'][0]['size']==40)
   chk('Vegas 300: X scores 10, 30 Xs = 300',P0.evaluate("endSum(['X','X','X'])")==30 and P0.evaluate("Array(10).fill(['X','X','X']).reduce((t,e)=>t+endSum(e),0)")==300 and P0.evaluate("endSum(['10','9','M'])")==19)
   P0.evaluate("S.lastRound='Vegas 300';cur={id:'svtest',date:today(),round:'Vegas 300',ends:[[]],pos:[[]],note:''};sv='entry';fix=null;nav('score')");P0.wait_for_timeout(500)
   pk=P0.evaluate("[...document.querySelectorAll('.ad-pad [data-k]')].map(b=>b.dataset.k)")
@@ -50,7 +50,7 @@ try:
   P0.evaluate("cur.ends=[['X','10','9'],['10','10','9'],['X','X','8'],[]];cur.pos=cur.ends.map(()=>[]);score()");P0.wait_for_timeout(300)
   P0.evaluate("document.querySelector(`.ad-pad [data-k='9']`).click()");P0.wait_for_timeout(200)
   t=P0.inner_text('#app')
-  chk('Vegas 300 solo: header with the round info and "End 4 of 10"',all(x in P0.inner_text('.ad-head') for x in ('Vegas 300','20yd','40cm 3-spot')) and 'End 4 of 10' in P0.inner_text('#endno'))
+  chk('Vegas 300 solo: header with the round info and "End 4 of 10"',all(x in P0.inner_text('.ad-head') for x in ('Vegas 300','18m','40cm 3-spot')) and 'End 4 of 10' in P0.inner_text('#endno'))
   chk('Vegas 300 solo: the Ends so far card is gone (removed 26 Oct 2026), scoring pad and header still there',P0.locator('#vgtab').count()==0 and 'Ends so far' not in P0.text_content('#app') and P0.locator('.ad-pad').count()>=1 and 'End 4 of 10' in P0.text_content('#app').replace('\n',' '))
   chk('Vegas 300 solo: one triangle face, no Bonus 12 dot toggle','12 dot' not in t and P0.locator('#face3').count()==0)
   if SHOT:P0.screenshot(path=OUT+'/v1-vegas300-end.png')
