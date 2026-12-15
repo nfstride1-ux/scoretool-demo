@@ -536,7 +536,7 @@ function score(){regCustom();if(!cur){if(crEdit)return roundForm();const mine=(S
  const endDone=endComplete(R,e,ei),prog=cur.ends.slice(0,ei+1).reduce((t,y)=>t+endSum(y,cur),0),locked=endDone&&!fix;
  /* score keys in one or two compact rows, highest first. Indoor WA 18 m is 10 9 8 7 6 M, with no X. Australian Indoor is X 10 9 8 7 6 M. */const wk=(R.wa18||R.ausi)?null:(typeof worldKeys==='function'?worldKeys(R,FR,cur):null),keys=wk||faceKeys(R,FR),kcols=keys.length>8?Math.ceil(keys.length/2):keys.length;
  const sm=typeof sightFor=='function'&&d?sightFor(d):'';
- const y0=scrollY;app.innerHTML=`<div class="ad"><div class="ad-title">Score End${R.custom?' · practice':''}</div>
+ const y0=scrollY,pvFresh=!app.querySelector('#fwrap');app.innerHTML=`<div class="ad"><div class="ad-title">Score End${R.custom?' · practice':''}</div>
  <div class="ad-head"><div class="ad-left"><div class="ad-box ad-line" title="${esc(S.profile)}"><b id="endno">${(isIfaa(R)||(typeof worldUsesTargets==='function'&&worldUsesTargets(R)))?`Target ${ei+1}`:`End ${ei+1}`}${roundEnds(R,cur)?` of ${roundEnds(R,cur)}`:''}</b> · <span id="roundname">${esc(cur.round.replace(/\s*\([^)]*\)\s*$/,''))}</span>${d?` · <b id="enddist">${esc(d)}</b>`:''} · <span id="facesize">${esc(faceSize(FR))}</span>${d?` · <span id="sighttag">Sight ${sm?esc(sm):'not set'}</span>`:''}</div></div>
  <div class="ad-right"><div class="ad-num"><span>End</span><b>${endSum(e)}</b></div><div class="ad-num"><span>Prog</span><b>${prog}</b></div></div></div>${isIfaa(R)&&window.ifaaRun?(u=>{const r=ifaaRun(cur.ends,R);return `<div class="small muted" id="ifaaunits" style="margin:2px 12px 0">This target ${endSum(e)}/20${(e||[]).filter(a=>a=='X').length?` · ${(e||[]).filter(a=>a=='X').length}X`:''} · Unit ${ei<(R.unit||14)?1:2}: ${ei<(R.unit||14)?r.u1:r.u2}/${r.uMax}${r.two?` · Day ${r.day}/${r.dayMax}${r.xday?` · ${r.xday}X`:''}`:''}</div>`})():''}
  <div class="ad-chips" aria-label="Arrows this end">${Array.from({length:endLen(R,ei)},(_,j)=>e[j]!=null?`<span class="adb ${bcol(e[j])}" role="button" tabindex="0" data-fix="${ei},${j}" aria-label="fix arrow ${e[j]}"${fix&&fix[0]==ei&&fix[1]==j?' style="outline:3px solid #3b82f6;outline-offset:2px"':''}>${e[j]}</span>`:'<span class="adb adb-empty"></span>').join('')}
@@ -583,7 +583,7 @@ function score(){regCustom();if(!cur){if(crEdit)return roundForm();const mine=(S
    if(!pan||P.size!=1)return;pan.last=ev;
    if(!pan.mode&&Math.hypot(ev.clientX-pan.x0,ev.clientY-pan.y0)>TAP_PX){clrHold();pan.mode=PZ.k>1?'pan':'scroll'}
    if(pan.mode=='pan'){const dx=ev.clientX-pan.x,dy=ev.clientY-pan.y,s2=1/f.getScreenCTM().a;PZ.cx-=dx*s2;PZ.cy-=dy*s2;applyZ()}
-   else if(pan.mode=='scroll'){scrollBy(0,pan.y-ev.clientY)}
+   else if(pan.mode=='scroll'){window._pvUser=1;scrollBy(0,pan.y-ev.clientY);setTimeout(()=>window._pvUser=0,120)}
    else if(pan.mode=='aim')show(ev);
    pan.x=ev.clientX;pan.y=ev.clientY};
   const end=ev=>{P.delete(ev.pointerId);if(pin){if(P.size<2)pin=null;L.hidden=true;return true}return false};
@@ -597,7 +597,7 @@ function score(){regCustom();if(!cur){if(crEdit)return roundForm();const mine=(S
  if($('#fixcancel'))$('#fixcancel').onclick=()=>{if(fldRound){const back=fixRet,stay=fix?fix[0]:fldHold;fix=null;fixRet=false;if(back){fldHold=null;fldHoldId=null;justDone=false;sv='sheet';score();return}if(stay!=null){fldHold=stay;fldHoldId=cur.id}score();return}fix=null;score()};
  if($('#delarrow'))$('#delarrow').onclick=()=>{const[i,j]=fix;cur.ends[i].splice(j,1);if(cur.pos&&cur.pos[i])cur.pos[i].splice(j,1);fix=null;if(i==cur.ends.length-1)justDone=false;if(fldRound){fldHold=i;fldHoldId=cur.id}save();score()};
  $('#eback').onclick=()=>{fix=null;fixRet=false;justDone=false;fldHold=null;fldHoldId=null;sv='sheet';score()};
- $('#enext').onclick=()=>{justDone=false;fldHold=null;fldHoldId=null;sv='sheet';score()};if(window.plotAfterApply)plotAfterApply()}
+ $('#enext').onclick=()=>{justDone=false;fldHold=null;fldHoldId=null;sv='sheet';score()};if(window.plotAfterApply)plotAfterApply();if(window.plotViewApply)plotViewApply(pvFresh,'jm|'+cur.id)}
 const faceName=F=>F.bugs?'Bugs Eyes field 3-spot (6-1)':isIfaa(F)||/ifaa/i.test(F.face||'')?'IFAA face 20-65cm (5-3)':/field/.test(F.face||'')?'WA field face 20-80cm (6-1)':F.face=='any'?'Full 10-ring face':`${/^\d/.test(F.face)?'WA ':''}${F.face.replace(/ full$/,'').replace(/ (6-ring|3-spot)/,' ($1)')}`;
 const ZLV=[1,2,3,4,5],ZLABELS=['Z1','Z2','Z3','Z4','Reset'],ZARIA=['Zoom in to 2x','Zoom in to 3x','Zoom in to 4x','Zoom in to 5x','Reset zoom'];
 /* nearest ZLV stop to the current (possibly pinch-set) k; its label is what the next tap does (Z1..Z4 step up, Reset back to 1x) */
@@ -613,6 +613,26 @@ var PZ=window.PZ||(window.PZ={k:1,cx:0,cy:0});
 window.zkLoad=()=>{if(!window._zkL){window._zkL=1;try{const v=+localStorage.getItem('scoretool.zoomk');if(v>=1&&v<=5)window._zk=v}catch(e){}}return window._zk||1};
 window.zkSet=k=>{if(!(k>=1&&k<=5))return;try{if(k==zkLoad()&&localStorage.getItem('scoretool.zoomk')==null)return}catch(e){}/* nothing chosen yet and still Z1: do not create the key */window._zk=k;window._zkL=1;try{localStorage.setItem('scoretool.zoomk',String(Math.round(k*100)/100))}catch(e){}};
 window.zkOpen=keep=>{PZ.k=keep?zkLoad():1;PZ.cx=PZ.cy=0};
+/* Plotter view kept for the scoring session (15 Dec 2026, Nathe: the target plotter resets to the first image every time scoring starts; it should stay where it was put on the first end, for all plotting).
+   The page position the archer scrolls/slides the plotter to is remembered per scoring session (Just me card, one-archer league card) in its own
+   localStorage key (never inside saved scores). Each later end, and coming back to the scorecard, opens at that position. A brand-new session starts at the top.
+   Only the archer's own scrolls count: scrolls the app makes itself (scrollTo/scrollBy) are ignored. */
+(function(){const KEY='scoretool.plotview',SC=window.__scroller;let prog=0,pend=null,lastInput=0,T=0;
+ const mark=()=>{prog=performance.now()+150};
+ const oT=window.scrollTo,oB=window.scrollBy;window.scrollTo=function(){mark();return oT.apply(this,arguments)};window.scroll=window.scrollTo;window.scrollBy=function(){mark();return oB.apply(this,arguments)};
+ const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return{}}};
+ const sid=()=>{if(document.querySelector('#fwrap')&&typeof cur!=='undefined'&&cur&&sv=='entry')return 'jm|'+cur.id;const L=window._lgPl;if(document.querySelector('#csfwrap')&&L)return 'lg|'+L.code+'|'+L.w+'|'+L.id;return null};
+ ['touchstart','touchmove','pointerdown','pointermove','wheel','keydown'].forEach(t=>addEventListener(t,()=>{lastInput=performance.now()},{passive:true,capture:true}));
+ const flush=()=>{clearTimeout(T);T=0;if(!pend)return;const{id,y}=pend;pend=null;if(sid()!==id)return;const m=load();if(m[id]&&m[id].y==y)return;m[id]={y,t:Date.now()};
+  const ks=Object.keys(m);if(ks.length>40)ks.sort((a,b)=>(m[a].t||0)-(m[b].t||0)).slice(0,ks.length-40).forEach(k=>delete m[k]);try{localStorage.setItem(KEY,JSON.stringify(m))}catch(e){}};
+ const onScroll=()=>{const now=performance.now();if(!window._pvUser&&now<prog)return;const id=sid();if(!id)return;pend={id,y:Math.round(scrollY)};flush()};
+ (SC||window).addEventListener('scroll',onScroll,{passive:true});
+ addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+ /* called by each plotter screen after it draws: fresh=true when the plotter was not already on screen (new end, back from the sheet, reopened) */
+ window.plotViewApply=(fresh,id)=>{flush();if(!fresh||!id)return;const m=load(),v=m[id];if(!v||!(v.y>=0))return;
+  const put=()=>{if(sid()!==id)return;const mx=SC?SC.scrollHeight-SC.clientHeight:document.documentElement.scrollHeight-innerHeight,y=Math.min(v.y,Math.max(0,mx));if(Math.abs(scrollY-y)>1)scrollTo(0,y)};
+  put();requestAnimationFrame(()=>{put();requestAnimationFrame(put)});[80,220,420].forEach(d=>setTimeout(put,d))};
+ window.plotViewSid=sid})();
 /* Compact face box sizes (Just me, Casual, match nights and League share these). The vertical 3-spot and field columns are tall, so they get the taller box. */
 window.plotBaseH=(SP,FR)=>SP?'min(340px,40vh,40dvh)':(FR&&(isBug(FR)||FR.col||FR.vert))?'min(320px,calc(100vh - 530px),calc(100dvh - 530px))':'min(290px,36vh,36dvh)';
 /* When zoomed, grow the plotting box toward most of the viewport so the zoomed face has more room around it and the magnifier can sit near the top and bottom. At 1x the box stays the compact size it settled at (including the shrink that keeps the score keys on screen). Score keys and Back/Next stay in the page and can be reached by scrolling. */
@@ -969,7 +989,7 @@ addEventListener('hashchange',()=>{if(location.hash.startsWith('#share=')||locat
    sets the page scroll and the thumb position from the same number. The scroll listener leaves the thumb alone while dragging. */
 const SB={drag:null,raf:0,praf:0,TH:30};
 function sbFrame(){SB.raf=0;const d=SB.drag;if(!d)return;const f=Math.max(0,Math.min(1,(d.y-d.off-d.top)/d.span)),y=Math.round(f*d.max);
- if(y!==d.last){d.last=y;scrollTo(0,y)}d.th.style.transform=`translateY(${(f*d.span).toFixed(1)}px)`}
+ if(y!==d.last){d.last=y;window._pvUser=1;scrollTo(0,y);setTimeout(()=>window._pvUser=0,120)}d.th.style.transform=`translateY(${(f*d.span).toFixed(1)}px)`}
 function sbarSync(){let b=document.getElementById('sbar');const on=!!app.querySelector('.ad-pad');
  if(!b){b=document.createElement('div');b.id='sbar';b.setAttribute('role','scrollbar');b.setAttribute('aria-label','Scroll the scoring screen');b.setAttribute('aria-orientation','vertical');b.innerHTML='<div class="sb-track"></div><div class="sb-thumb"></div>';document.body.appendChild(b);
   const th=b.querySelector('.sb-thumb');
