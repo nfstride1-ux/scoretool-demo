@@ -5,6 +5,16 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
 
+## 15 Dec 2026, 14:48 AWST — [Grok Bot]
+
+- Who: Grok Bot. Nathe t3354u: the Score End header for Vegas 300 read "20yd"; yards are only for IFAA. Nathe t3355u: add a Units section in Settings for defaults. Branch `grok/distance-units`, PR only, not merged. Cache v2026-12-15-1428-units.
+- Root cause: not a recent change. The 'Vegas 300' round in app.js was defined as 20 yd (the NFAA distance) when it was added on 20 Oct 2026 (37c3276) and never changed; the header, score sheet and stats read the distance from that definition. Only the separate league round 'Vegas 300 (18 m)' was in metres.
+- Done: 'Vegas 300' is now 18 m. The Start a league Vegas format text (league.js) says 18 m instead of 20 yards. Checked every round: no non-IFAA official round shows yards; IFAA rounds are unchanged (their distances and rules stay in yards). Saved sessions store only the round name, so old saved Vegas rounds show 18m with nothing rewritten.
+- Settings: a quiet one-line "Units" choice (Metres default, or Yards) under Colour-blind safe colours. Stored per archer in S.distUnit in that archer's own saved data, so it persists in the installed app. It sets the starting unit for new custom rounds (and the defaults when the round type changes). Editing a saved custom round keeps that round's own unit. Official rounds ignore it.
+- Release note and help: What's new entry "Distances in metres, yards only for IFAA" plus Units; the Settings help guide mentions Units.
+- Tests: new tools/units_test.py 18/18 at 390x844 (Vegas 18m header and score sheet, old saved Vegas session, WA 70m, IFAA yards kept, Settings default and persistence, offline reload, custom round defaults). safety-smoke 17/17. privacy scan pass. leaguetpl 253/253. vegas_test and league_test updated to expect 18 m; both stop later on the same old-tester timeout as untouched main. whatsnew_test: same 3 failures as untouched main.
+- Next: Nathe checks the preview and says go live.
+
 ## 10 Dec 2026, 18:40 AWST — [Grok Bot]
 
 - Who: Grok Bot, for Jarvis. Nathe pt1458u: the registration and paid-tick screens stopped at night 6 only because match play was not built; now add night 7 to them. Same PR #121 (preview only, do not merge). Cache v2026-12-10-1840-n7ticks.

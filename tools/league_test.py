@@ -49,7 +49,7 @@ try:
   chk('league: equal totals split on X count',[r[0] for r in t][:2]==['b','a'] and t[0][1]==t[1][1]==590 and t[0][2]>t[1][2])
   chk('league: missing weeks shown as -, still counted from the weeks shot',t[2][0]=='c' and t[2][4]=='290 - 300 - - -' and t[2][1]==590-0 or t[2][4]=='290 - 300 - - -')
   chk('league: archer with no scores ranks last with 0',t[3][0]=='d' and t[3][1]==0)
-  chk('league: Vegas 300 (18 m) round, vertical 3-spot, X=10, max 300',H.evaluate("(()=>{const R=ROUNDS['Vegas 300 (18 m)'];return R.blocks[0].dist==18&&R.blocks[0].unit=='m'&&R.max==300&&R.vegas&&R.league})()") and H.evaluate("ROUNDS['Vegas 300'].blocks[0].dist")==20)
+  chk('league: Vegas 300 (18 m) round, vertical 3-spot, X=10, max 300',H.evaluate("(()=>{const R=ROUNDS['Vegas 300 (18 m)'];return R.blocks[0].dist==18&&R.blocks[0].unit=='m'&&R.max==300&&R.vegas&&R.league})()") and H.evaluate("ROUNDS['Vegas 300'].blocks[0].dist")==18)
   chk('league round not offered for match nights; Vegas 300 still is',H.evaluate("H2H_ROUNDS().includes('Vegas 300')&&!H2H_ROUNDS().includes('Vegas 300 (18 m)')"))
   mg=H.evaluate("""()=>{const lg={code:'ABCDEFGH',host:'h',order:['h'],sc:{x:{1:{e:[['X','X','X']],u:5,by:'x'}}}};const r=[];
    r.push(lgMerge(lg,{k:'ls',code:'ABCDEFGH',by:'y',sc:{x:{1:{e:'999',u:3,by:'y'}}},t:Date.now()}));r.push(lg.sc.x[1].e.flat().join());

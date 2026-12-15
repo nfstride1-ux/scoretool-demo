@@ -29,8 +29,9 @@ const ROUNDS={ // AA/WA round templates (arrows per end, distances)
  'WA Field 24 Marked':{ends:24,ape:3,face:'field 20-80cm',max:432,blocks:[{dist:'Marked',unit:'',size:'20-80',type:'field',ends:24}]},
  'WA Field 24 Unmarked':{ends:24,ape:3,face:'field 20-80cm',max:432,blocks:[{dist:'Unmarked',unit:'',size:'20-80',type:'field',ends:24}]},
  'WA Field 12 Unmarked + 12 Marked':{ends:24,ape:3,face:'field 20-80cm',max:432,blocks:[{dist:'Unmarked',unit:'',size:'20-80',type:'field',ends:12},{dist:'Marked',unit:'',size:'20-80',type:'field',ends:12}]},
- /* Vegas 300 (20 Oct 2026): 30 arrows, 10 ends of 3 at 20 yd on the 40 cm Vegas 3-spot, X 10-6 + M with X = 10, no 12 dot. Shoot-up: shootup.js */
- 'Vegas 300':{ends:10,ape:3,face:'40cm',max:300,vegas:true,blocks:[{dist:20,unit:'yd',size:40,type:'full',ends:10}]},
+ /* Vegas 300 (20 Oct 2026): 30 arrows, 10 ends of 3 at 18 m on the 40 cm Vegas 3-spot, X 10-6 + M with X = 10, no 12 dot. Shoot-up: shootup.js */
+ /* 15 Dec 2026 (Nathe t3354u): Vegas 300 is shot at 18 m in Australia; yards are only for IFAA rounds. Was 20 yd (the NFAA distance). */
+ 'Vegas 300':{ends:10,ape:3,face:'40cm',max:300,vegas:true,blocks:[{dist:18,unit:'m',size:40,type:'full',ends:10}]},
  /* Onion Shed Challenge league round: the same Vegas 300 shot at 18 m (league.js). Not offered for match nights. */
  'Vegas 300 (18 m)':{ends:10,ape:3,face:'40cm',max:300,vegas:true,league:true,blocks:[{dist:18,unit:'m',size:40,type:'full',ends:10}]},
  /* C16 L1: official Lancaster Archery Classic 660 (2025 Format & Rules 4.1-4.2). 60 arrows, 20 ends of 3, 18 m, triangular 40 cm 3-spot locked. Inner X scores 11. Maximum 660. No 12-dot. League scoring is values only. */
@@ -695,6 +696,8 @@ addEventListener('popstate',()=>{if(cur&&view=='score'&&!document.getElementById
 
 
 /* a blank custom-round name is filled from the round type and distance: 'Target 70m'. No distance: the face and the ends. */
+/* Settings > Units: default distance unit for new custom rounds (and the sight-mark Add distance unit). Metres unless the archer picks yards. Stored per archer in S.distUnit. Official rounds keep their rule units. */
+const distUnitPref=()=>S.distUnit=='yd'?'yd':'m';
 function roundAutoName(c){const disc=c.kind=='3d'?'3d':(c.disc||'target'),label={target:'Target',indoor:'Indoor',field:'Field',clout:'Clout','3d':'3D'}[disc]||'Target';
  if(disc=='3d')return '3D '+Math.max(2,Math.round(+c.targets||20))+' targets';
  const blocks=c.blocks||[],dists=[...new Set(blocks.map(b=>{const n=+b.dist;return n>0?String(n)+(b.unit||'m'):''}).filter(Boolean))];
@@ -703,7 +706,8 @@ function roundAutoName(c){const disc=c.kind=='3d'?'3d':(c.disc||'target'),label=
  return [label,b.size?b.size+'cm':'',b.type&&b.type!='full'?b.type:'',ends?ends+(ends==1?' end':' ends'):''].filter(Boolean).join(' ')}
 function freeRoundName(n,old){let name=n||'Target',i=2;while(ROUNDS[name]&&name!==old){name=(n||'Target')+' '+i;i++}return name}
 const DISC_OPT=[['target','Target'],['indoor','Indoor'],['field','Field'],['clout','Clout'],['3d','3D']];
-function discDefaults(disc){if(disc=='indoor')return [{dist:18,unit:'m',size:40,type:'3-spot',ends:10}];if(disc=='field')return [{dist:50,unit:'m',size:80,type:'field',ends:12}];if(disc=='clout')return [{dist:180,unit:'m',type:'clout',ends:6}];return [{dist:70,unit:'m',size:122,type:'full',ends:6}]}
+function discDefaults(disc){const u=distUnitPref();if(u=='yd')return discDefaultsM(disc).map(b=>({...b,unit:'yd'}));return discDefaultsM(disc)}
+function discDefaultsM(disc){if(disc=='indoor')return [{dist:18,unit:'m',size:40,type:'3-spot',ends:10}];if(disc=='field')return [{dist:50,unit:'m',size:80,type:'field',ends:12}];if(disc=='clout')return [{dist:180,unit:'m',type:'clout',ends:6}];return [{dist:70,unit:'m',size:122,type:'full',ends:6}]}
 /* Ends and a custom arrows-per-end must be whole numbers in range. A bad figure stays on screen,
    is named in the same way as the Arrow chooser, and is left out of the max and the save until it is fixed.
    Save stays off while any of those boxes is invalid. Nothing already stored is deleted or rewritten. */
@@ -719,7 +723,7 @@ function crProblems(){const raw=crSyncRaw(),out=[];raw.ends.forEach((v,i)=>{cons
  if(raw.apeCustom){const m=crRangeMsg('Arrows per end',raw.ape,CR_APE[0],CR_APE[1]);if(m)out.push({id:'crapem',m,sel:'#capec'})}return out}
 function crApplyValid(){const c=crEdit.d,raw=crSyncRaw();raw.ends.forEach((v,i)=>{if(!crRangeMsg('Ends',v,CR_ENDS[0],CR_ENDS[1])&&c.blocks[i])c.blocks[i].ends=+v});
  if(!raw.apeCustom){if([3,6].includes(+raw.ape))c.ape=+raw.ape}else if(!crRangeMsg('Arrows per end',raw.ape,CR_APE[0],CR_APE[1]))c.ape=+raw.ape}
-function roundForm(){const c=crEdit.d||(crEdit.i>=0?JSON.parse(JSON.stringify(S.customRounds[crEdit.i])):{name:'',ape:6,xs:true,disc:'target',blocks:[{dist:70,unit:'m',size:122,type:'full',ends:6}]});crEdit.d=c;if(!c.disc)c.disc=c.kind=='3d'?'3d':'target';
+function roundForm(){const c=crEdit.d||(crEdit.i>=0?JSON.parse(JSON.stringify(S.customRounds[crEdit.i])):{name:'',ape:6,xs:true,disc:'target',blocks:[{dist:70,unit:distUnitPref(),size:122,type:'full',ends:6}]});crEdit.d=c;if(!c.disc)c.disc=c.kind=='3d'?'3d':'target';
  if(c.kind=='3d')return roundForm3D(c);
  const raw=crSyncRaw();
  const tot=()=>{crApplyValid();return crProblems().length?'—':c.blocks.reduce((t,b)=>t+(+b.ends||0),0)*(+c.ape||0)*10};
@@ -927,11 +931,12 @@ function me(){const url=location.href.split('#')[0]+'#share='+encodeURIComponent
  ${S.best.length?S.best.map(e=>`<div class="list-item"><b>${e.total}</b> · ${e.round} · ${e.date} ${e.sample?'<span class="sample">sample</span>':''}<div class="small">${e.text}</div></div>`).join(''):'<p>Nothing saved yet. Tap "Save to my best moments" on a good day.</p>'}
  <label for="bm">Add a moment in your own words</label><textarea id="bm" rows="2" placeholder="e.g. Stayed calm in the shoot-off at Kalamunda"></textarea><button class="btn ghost" id="bmadd" style="margin-top:6px">Add</button></div>
  ${coachCards(url)}
- ${window.helpCards?helpCards():''}${window.otherAppsCard?otherAppsCard():''}<div class="card" id="settingscard"><span class="kicker">Settings</span><h2>Settings</h2><label for="sbside">Scroll bar side</label><select id="sbside"><option value="right" ${S.sbarSide!='left'?'selected':''}>Right (default)</option><option value="left" ${S.sbarSide=='left'?'selected':''}>Left</option></select><p class="small muted">Where the slim scroll bar sits on the scoring screen, so you can scroll without touching the target.</p><label class="small" style="display:flex;gap:6px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="cbsafe" style="width:auto;margin:0" ${CB()?'checked':''}> Colour-blind safe colours</label><p class="small muted" id="privnote" style="margin-top:10px">We use Microsoft Clarity to see how the app is used (taps and scrolling) so we can improve it; typed details are hidden.</p></div>${testerCard()}<div class="card"><button class="btn ghost" id="rs">Reset my scores on this phone</button></div>`;bindTesterPicker(app);
+ ${window.helpCards?helpCards():''}${window.otherAppsCard?otherAppsCard():''}<div class="card" id="settingscard"><span class="kicker">Settings</span><h2>Settings</h2><label for="sbside">Scroll bar side</label><select id="sbside"><option value="right" ${S.sbarSide!='left'?'selected':''}>Right (default)</option><option value="left" ${S.sbarSide=='left'?'selected':''}>Left</option></select><p class="small muted">Where the slim scroll bar sits on the scoring screen, so you can scroll without touching the target.</p><label class="small" style="display:flex;gap:6px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="cbsafe" style="width:auto;margin:0" ${CB()?'checked':''}> Colour-blind safe colours</label><label class="small" for="distunit" style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:600">Units<select id="distunit" style="width:auto;min-height:36px;padding:4px 8px"><option value="m" ${distUnitPref()=='m'?'selected':''}>Metres</option><option value="yd" ${distUnitPref()=='yd'?'selected':''}>Yards</option></select></label><p class="small muted" id="privnote" style="margin-top:10px">We use Microsoft Clarity to see how the app is used (taps and scrolling) so we can improve it; typed details are hidden.</p></div>${testerCard()}<div class="card"><button class="btn ghost" id="rs">Reset my scores on this phone</button></div>`;bindTesterPicker(app);
  $('#bmadd').onclick=()=>{const t=$('#bm').value.trim();if(t){S.best.push({date:new Date().toISOString().slice(0,10),text:t,total:'⭐',round:'My note'});save();me()}};
  $('#cp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(url);$('#cp').textContent='Copied ✓'};
  bindCoachCards();
  {const cb=$('#cbsafe');if(cb)cb.onchange=()=>{S.cb=cb.checked;save();cbSync()}}
+ {const du=$('#distunit');if(du)du.onchange=()=>{S.distUnit=du.value=='yd'?'yd':'m';save()}}
  $('#sbside').onchange=e=>{S.sbarSide=e.target.value=='left'?'left':'right';save();sbarSync()};
  if(window.bindOtherApps)bindOtherApps();$('#rs').onclick=()=>{if(confirm('Clear all of '+(TESTER?TESTER.short:'this')+'\'s scores on this phone?')){localStorage.removeItem(KEY);location.reload()}}}
 /* last 10 sessions = the same complete shoots Stats uses (official results + app sessions), newest last */
