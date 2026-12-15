@@ -422,7 +422,7 @@ function csFaceBind(C,plot,again){if(!C)return;const q=x=>app.querySelector(x);
  const clr=()=>{if(hold){clearTimeout(hold);hold=null}},plotAt=ev=>{L.hidden=true;const z=window.arrowNow?arrowNow(C.sess,C.sid):null,lc=z&&window.arrowLC?arrowLC(FR,z):undefined;const t=tapScore(pt(ev),FR,R,lc);plot(t.k,t.xy)};
  f.onpointerdown=ev=>{try{f.setPointerCapture(ev.pointerId)}catch(e){}pan={x0:ev.clientX,y0:ev.clientY,x:ev.clientX,y:ev.clientY,t:performance.now(),mode:null,last:ev};clr();hold=setTimeout(()=>{hold=null;if(pan&&!pan.mode){pan.mode='aim';show(pan.last)}},300)};
  f.onpointermove=ev=>{if(!pan)return;pan.last=ev;if(!pan.mode&&Math.hypot(ev.clientX-pan.x0,ev.clientY-pan.y0)>10){clr();pan.mode=PZ.k>1?'pan':'scroll'}
-  if(pan.mode=='pan'){const s2=1/f.getScreenCTM().a;PZ.cx-=(ev.clientX-pan.x)*s2;PZ.cy-=(ev.clientY-pan.y)*s2;applyZ()}else if(pan.mode=='scroll')scrollBy(0,pan.y-ev.clientY);else if(pan.mode=='aim')show(ev);pan.x=ev.clientX;pan.y=ev.clientY};
+  if(pan.mode=='pan'){const s2=1/f.getScreenCTM().a;PZ.cx-=(ev.clientX-pan.x)*s2;PZ.cy-=(ev.clientY-pan.y)*s2;applyZ()}else if(pan.mode=='scroll'){window._pvUser=1;scrollBy(0,pan.y-ev.clientY);setTimeout(()=>window._pvUser=0,120)}else if(pan.mode=='aim')show(ev);pan.x=ev.clientX;pan.y=ev.clientY};
  f.onpointercancel=()=>{clr();pan=null;L.hidden=true};
  f.onpointerup=ev=>{clr();const g=pan;pan=null;L.hidden=true;if(!g)return;if(g.mode=='aim')return plotAt(ev);if(!g.mode&&performance.now()-g.t<300&&Math.hypot(ev.clientX-g.x0,ev.clientY-g.y0)<10)plotAt(ev)}}
 window.csFaceHtml=csFaceHtml;window.csFaceBind=csFaceBind;window.csAdCard=csAdCard;window.csAdBind=csAdBind;window.csAdFit=csAdFit;window.csFxFor=csFxFor;window.csFxPut=csFxPut;window.csFxDel=csFxDel;window.csSorted=csSorted;
