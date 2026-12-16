@@ -5,6 +5,14 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
 
+## 16 Dec 2026, 08:45 AWST — [Grok Bot]
+
+- Who: Grok Bot. Nathe t1482u/t1483u: update PBs (and rankings where possible) from Archer's Diary using Archer's Diary's own My Events export (My Events.xlsx). Archer's Diary is never contacted by the app.
+- Done: branch `grok/ad-update-import`, PR only. Rankings & classification gets an "Update from Archer's Diary" card under the rankings card: 3 steps, "Open Archer's Diary My Events" (same target=_blank link style as the existing rankings link) and "Choose the downloaded file". The .xlsx is read on the phone (zip + XML, no library). New results are appended to this profile's imported official results (`scoretool.mydata.<profile>.sheets`), which already feed Personal bests, Official personal bests, Stats and classification. Nothing existing is changed or removed. Duplicates: same date + round + score (+ event), the same row twice in the file, and the same event + round + score dated one day apart. Tools > Import my data also accepts the .xlsx. Summary: "Added N new results (M already there), K new PBs". Cache `v2026-12-16-0836-adupdate`.
+- Sample: /workspace/ad-myevents.xlsx, 206 rows (not 347), 204 distinct. Empty profile: 204 added, 40 new PBs (each equals the best in the file). Profile with Nathe's 341 imported sheets: 0 added.
+- Checks: next_rule_test 28/28, safety-smoke 17/17, privacy scan pass, lk_resume_compat 18/18.
+- Half-done: preview only; waits for Nathe's go.
+
 ## 15 Dec 2026, 14:48 AWST — [Grok Bot]
 
 - Who: Grok Bot. Nathe t3354u: the Score End header for Vegas 300 read "20yd"; yards are only for IFAA. Nathe t3355u: add a Units section in Settings for defaults. Branch `grok/distance-units`, PR only, not merged. Cache v2026-12-15-1428-units.
