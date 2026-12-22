@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Arrow Tune Test: calculations and phone UI flow (22 Dec 2026).
+"""Arrow Tune Test: calculations and phone UI flow (22 Dec 2026; moved to Tools, with the tuning, 23 Dec 2026).
 
 Checks average impact, group spread, offset direction/distance, consistent bias,
 ranking, outlier flagging, setup defaults, tap/undo/edit, persistence, back
@@ -56,7 +56,24 @@ def score_tab(page):
     page.evaluate("() => document.querySelector('#tabs button[data-v=\"score\"]').click()")
     page.wait_for_timeout(400)
     dismiss(page)
-    page.wait_for_selector('[data-cstp="tune"]', timeout=8000)
+    page.wait_for_selector('#cstype0 [data-cstp]', timeout=8000)
+
+def tools_tab(page):
+    page.evaluate("() => document.querySelector('#tabs button[data-v=\"tools\"]').click()")
+    page.wait_for_timeout(400)
+    dismiss(page)
+    page.wait_for_selector('[data-go="lab_tune"]', timeout=8000)
+
+def open_tune_test(page):
+    """Tools > Arrow Tune Test (the row under Tune helper)."""
+    tools_tab(page)
+    page.locator('#toolarrowtune').click()
+    page.wait_for_timeout(400)
+    dismiss(page)
+    page.wait_for_selector('#attgo, #attface, #attgrid', timeout=8000)
+
+def no_overflow(page):
+    return page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1")
 
 def tap_face(page, nx, ny):
     box = page.locator('#attface').bounding_box()
@@ -85,10 +102,29 @@ def main():
             ready(page)
             score_tab(page)
             labels = page.evaluate("[...document.querySelectorAll('[data-cstp]')].map(b=>b.textContent.replace('✓','').trim())")
-            chk('Score tab lists Arrow Tune Test with the other shoot types', labels == ['Just me', 'Casual shoot', 'Arrow Tune Test'], labels)
+            chk('Score tab lists only the scoring modes (no Arrow Tune Test)', labels == ['Just me', 'Casual shoot'], labels)
+            chk('Score tab has no Arrow Tune Test text or setup', 'Arrow Tune Test' not in page.locator('#app').inner_text() and page.locator('#attgo').count() == 0)
+            rows = page.evaluate("() => new Set([...document.querySelectorAll('#cstype0 [data-cstp]')].map(b=>Math.round(b.getBoundingClientRect().top))).size")
+            chk('Score type picker fits on one row', rows == 1, rows)
+            chk('Score tab has no sideways overflow', no_overflow(page))
 
-            page.locator('[data-cstp="tune"]').click()
+            tools_tab(page)
+            order = page.evaluate("[...document.querySelectorAll('.labmenu .labrow')].map(b=>(b.querySelector('b')||{}).textContent)")
+            chk('Tools lists Arrow Tune Test right under Tune helper', 'Tune helper' in order and order.index('Arrow Tune Test') == order.index('Tune helper') + 1, order)
+            # Tune helper is a Pro tool; this fresh test profile is kept on full early access like every existing phone
+            page.evaluate("() => { try { const k='scoretool.paid.early'; const e=JSON.parse(localStorage.getItem(k)||'null')||{ids:[]}; const id=(typeof TESTER!=='undefined'&&TESTER&&TESTER.id)||''; if(!e.ids.includes(id)) e.ids.push(id); localStorage.setItem(k, JSON.stringify(e)); } catch (x) {} }")
+            page.locator('[data-go="lab_tune"]').click()
+            page.wait_for_timeout(400)
+            chk('Tune helper has an Arrow Tune Test button', page.locator('#tnatt').count() == 1, page.locator('#app').inner_text()[:200])
+            page.locator('#tnatt').click()
             page.wait_for_selector('#attgo')
+            chk('Arrow Tune Test opens from Tune helper under the Tools tab', page.evaluate("() => view") == 'lab_arrowtune' and page.locator('#tabs button[data-v="tools"][aria-current="true"]').count() == 1)
+            chk('setup back button says Tune helper', 'Tune helper' in page.locator('#attback').inner_text(), page.locator('#attback').inner_text())
+            page.click('#attback')
+            page.wait_for_selector('#tunehelper')
+            chk('back from setup returns to Tune helper', page.evaluate("() => view") == 'lab_tune')
+            open_tune_test(page)
+            chk('setup back button says Tools when opened from Tools', 'Tools' in page.locator('#attback').inner_text(), page.locator('#attback').inner_text())
             chk('default face is WA 40 cm', page.locator('[data-attface="wa40"][aria-pressed="true"]').count() == 1)
             chk('default distance is 18', page.input_value('#attdist') == '18')
             chk('default units are metres', 'metres' in page.locator('#attfacedef').inner_text().lower())
@@ -99,6 +135,7 @@ def main():
             page.click('#attgo')
             page.wait_for_selector('#attface')
             chk('shoot screen has a back button', page.locator('#attback').count() == 1)
+            chk('shoot screen back does not say Score', 'Score' not in page.locator('#attback').inner_text(), page.locator('#attback').inner_text())
             chk('arrow selector lists 1 to N', page.locator('[data-attnum]').count() == 3)
 
             # arrow 1: three tight shots low-left of centre
@@ -152,6 +189,13 @@ def main():
             page.click('#attback')
             page.wait_for_selector('#attgrid')
 
+            # results back goes to the Arrow Tune Test setup (still in Tools), not Score
+            page.click('#attback')
+            page.wait_for_selector('#attgo')
+            chk('results back returns to Arrow Tune Test setup in Tools', page.evaluate("() => view") == 'lab_arrowtune')
+            page.click('[data-attopen="%s"]' % page.evaluate("() => S.arrowTune.slice(-1)[0].id"))
+            page.wait_for_selector('#attgrid')
+
             page.click('#attshare')
             page.wait_for_timeout(400)
             share = page.evaluate("() => window._lastShare || null")
@@ -185,8 +229,7 @@ def main():
             page.reload()
             page.wait_for_timeout(1200)
             dismiss(page)
-            score_tab(page)
-            page.locator('[data-cstp="tune"]').click()
+            open_tune_test(page)
             page.wait_for_selector('#attpast')
             chk('saved test can be reopened', page.locator(f'[data-attopen="{tid}"]').count() == 1)
             page.click(f'[data-attopen="{tid}"]')
@@ -194,10 +237,8 @@ def main():
             chk('reopened test still has the same shots', page.evaluate("id => (S.arrowTune.find(t=>t.id==id).shots||[]).length", tid) == 9)
 
             # yards preference
-            page.evaluate("() => { S.distUnit='yd'; save(); window._attD=null; window._csMode='tune'; window._attScr='home'; S._attId=null; nav('score'); }")
+            page.evaluate("() => { S.distUnit='yd'; save(); window._attD=null; window._attScr='home'; S._attId=null; nav('lab_arrowtune'); }")
             page.wait_for_timeout(400)
-            if page.locator('[data-cstp="tune"]').count():
-                page.locator('[data-cstp="tune"]').click(); page.wait_for_timeout(300)
             txt = page.locator('#attfacedef').inner_text() if page.locator('#attfacedef').count() else ''
             chk('custom yards preference shows yards', 'yard' in txt.lower(), txt)
 

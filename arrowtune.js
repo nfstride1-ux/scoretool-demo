@@ -1,5 +1,7 @@
 /* Arrow Tune Test (22 Dec 2026). Per-arrow tracking on a target face.
-   Score tab mode beside Just me and Casual shoot. Tests live in S.arrowTune on this phone.
+   Moved to Tools, with the tuning (23 Dec 2026, Nathe: "Arrow tune test does not go in scoring. It goes in with the tuning").
+   Own screen lab_arrowtune, opened from Tools > Arrow Tune Test or Tools > Tune helper > Arrow Tune Test.
+   Tests live in S.arrowTune on this phone (same saved data as before).
    Coordinates are the same normalised face units as Just me plotting (centre 0,0; full-face edge 1). */
 (function(){
 const E=window.EXTRA_VIEWS=window.EXTRA_VIEWS||{};
@@ -163,7 +165,7 @@ function shootHtml(T){
  const last=T.shots[T.shots.length-1];
  const shown=T.shots.map(s=>({...s}));
  const hint=window._attEdit?'Tap the face to move the last shot.':'Pick the arrow number, then tap where it landed.';
- return`${backBar('Arrow Tune Test',null,'Score')}
+ return`${backBar('Arrow Tune Test',null,'Arrow Tune Test')}
  <div class="card" id="attshoot"><span class="kicker">${h(faceOf(T.face)[1])} · ${h(distLabel(T.dist,T.unit))}</span>
  <h2 style="margin:2px 0 8px">Shot ${(T.shots.length||0)+ (window._attEdit?0:1)}</h2>
  <p class="small" id="attpicklab" style="margin:0 0 6px;font-weight:700">Arrow number</p>
@@ -202,7 +204,7 @@ function overviewHtml(T){
  const cmp=past.length?`<details class="tipcard" id="attcmp"><summary>Compare arrow numbers with past tests</summary>
   ${past.slice(0,6).map(t=>{const A=analyse(t);return`<p class="small" style="margin:8px 0 4px"><b>${h(t.date)}</b> · ${h(distLabel(t.dist,t.unit))}</p><ul class="att-cmp">${A.arrows.map(a=>`<li>Arrow ${a.n}: ${a.st?h(offsetText(a.st,t))+' · spread '+fmtCm(toCm(a.st.spread,t)):'no shots'}</li>`).join('')}</ul>`}).join('')}
  </details>`:'';
- return`${backBar('Tune results',null,'Score')}
+ return`${backBar('Tune results',null,'Arrow Tune Test')}
  <div class="card" id="attoverview"><span class="kicker">${h(T.date)} · ${h(faceOf(T.face)[1])} · ${h(distLabel(T.dist,T.unit))}</span>
  <h2 style="margin:2px 0 8px">${T.n} arrow${T.n==1?'':'s'} · ${T.shots.length} shot${T.shots.length==1?'':'s'}</h2>
  <div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 10px">
@@ -306,35 +308,51 @@ function bindArrow(){
  const back=$('#attback');if(back)back.onclick=()=>{setScr('overview');paint()};
 }
 
+const VIEW='lab_arrowtune';
+/* back target of the setup screen: Tune helper when opened from there, else the Tools list */
+function homeBack(){return window._attFrom=='lab_tune'?'lab_tune':'tools'}
+function homeBackLbl(){return window._attFrom=='lab_tune'?'Tune helper':'Tools'}
+
 function paint(){
- if(typeof view!='undefined'&&view!='score')return;
- if(window._csMode!='tune')return;
+ if(typeof view!='undefined'&&view!=VIEW)return;
  const T=curT();
  if(scr()=='shoot'&&T){app.innerHTML=shootHtml(T);bindShoot(T);scrollTo(0,0);return}
  if(scr()=='overview'&&T){app.innerHTML=overviewHtml(T);bindOverview(T);scrollTo(0,0);return}
  if(scr()=='arrow'&&T){app.innerHTML=arrowHtml(T,window._attArrow||1);bindArrow();scrollTo(0,0);return}
- /* home sits inside the Score card after the type picker */
- const first=$('#cstype0')&&$('#cstype0').closest('.card');
- if(!first)return;
- [...first.children].forEach(x=>{if(x.id!='cstype0')x.remove()});
- first.insertAdjacentHTML('beforeend',homeHtml());
- bindHome(first);
- const past=$('#attpast');if(past)first.insertAdjacentElement('afterend',past);
- [...app.children].forEach(c=>{if(c!==first&&c.id!='attpast')c.remove()});
+ /* setup sits on its own card, with past tests under it */
+ app.innerHTML=`${backBar('Arrow Tune Test',null,homeBackLbl())}<div class="card" id="attcard">${homeHtml()}</div>`;
+ const past=$('#attpast');if(past)app.insertAdjacentElement('beforeend',past);
+ const card=$('#attcard');bindHome(card);if(past)bindHome(past);
+ const back=$('#attback');if(back)back.onclick=()=>nav(homeBack());
+ scrollTo(0,0);
 }
 
-function decorate(){
- if(typeof cur!='undefined'&&cur)return;
- if(window._csMode!='tune')return;
- if(typeof view!='undefined'&&view!='score')return;
- paint();
-}
-
-const _score=score;
-score=function(){const o=_score.apply(this,arguments);try{decorate()}catch(e){console.error(e)}return o};
 const _nav=nav;
-nav=function(v){if(v!='score'){window._attScr=window._attScr=='shoot'||window._attScr=='overview'||window._attScr=='arrow'?window._attScr:'home'}return _nav.apply(this,arguments)};
+nav=function(v){
+ if(v!=VIEW){window._attScr=window._attScr=='shoot'||window._attScr=='overview'||window._attScr=='arrow'?window._attScr:'home'}
+ if(v=='lab_tune')window._attFrom='lab_tune';
+ else if(v=='tools')window._attFrom='tools';
+ /* old Score-tab mode: Arrow Tune Test is no longer a Score choice */
+ return _nav.apply(this,arguments)};
 
-E.lab_arrowtune=function(){window._csMode='tune';nav('score')};
-if(window.LABSEC)LABSEC.lab_arrowtune='score';
+E.lab_arrowtune=function(){paint()};
+try{LABSEC.lab_arrowtune='tools'}catch(e){}
+
+/* Tools list: Arrow Tune Test sits right under Tune helper */
+if(E.tools){const _tools=E.tools;E.tools=function(){const o=_tools.apply(this,arguments);
+ try{const menu=app.querySelector('.labmenu'),tune=menu&&menu.querySelector('[data-go="lab_tune"]');
+  if(menu&&tune&&!menu.querySelector('[data-go="lab_arrowtune"]')){
+   tune.insertAdjacentHTML('afterend',`<button class="labrow" data-go="lab_arrowtune" id="toolarrowtune"><span class="i" aria-hidden="true">🔢</span><span><b>Arrow Tune Test</b><small>Track each numbered arrow on the target and compare groups</small></span><span class="go" aria-hidden="true">›</span></button>`);
+   const b=menu.querySelector('[data-go="lab_arrowtune"]');b.onclick=()=>{window._attFrom='tools';nav('lab_arrowtune')};
+  }}catch(e){console.error(e)}
+ return o};}
+
+/* Tune helper: Arrow Tune Test button beside Arrow optimizer and Calculators.
+   tune.js loads after this file, so hook it once every script has loaded. */
+function hookTune(){if(E.lab_tune&&!E.lab_tune._attHook){const _tune=E.lab_tune;E.lab_tune=function(){const o=_tune.apply(this,arguments);
+ try{const opt=$('#tnopt');if(opt&&!$('#tnatt')){opt.insertAdjacentHTML('beforebegin','<button type="button" class="btn ghost" id="tnatt">Arrow Tune Test</button>');
+  $('#tnatt').onclick=()=>{window._attFrom='lab_tune';nav('lab_arrowtune')}}}
+ catch(e){console.error(e)}
+ return o};E.lab_tune._attHook=1}}
+if(document.readyState=='loading')document.addEventListener('DOMContentLoaded',hookTune);else hookTune();
 })();
