@@ -229,3 +229,26 @@ details#tarwcard>summary::before{content:'▸';color:#1d4ed8}details#tarwcard[op
 [data-theme=dark] #goan,[data-theme=dark] #goan2{background:var(--royal)!important;color:#fff!important}
 /* segmented picks: royal fill with a neon edge, like the test page tabs */
 [data-theme=dark] .lg-seg.on{background:var(--royal);box-shadow:inset 0 0 0 1px var(--neon)}
+
+/* Arrow Tune Test (22 Dec 2026): numbered arrows, per-arrow faces, light and dark. */
+.att-nums{display:flex;flex-wrap:wrap;gap:6px}
+.att-num{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surf);color:var(--ink);font:800 18px var(--body);cursor:pointer}
+.att-num.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.att-face{width:100%;max-width:420px;margin:8px auto;aspect-ratio:1;background:#fff;border-radius:8px;overflow:hidden}
+.att-face svg{width:100%;height:100%;display:block;touch-action:manipulation;cursor:crosshair}
+.att-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.att-cell{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:8px;cursor:pointer;color:var(--ink);font:inherit}
+.att-cellh{display:flex;flex-direction:column;gap:4px}
+.att-mini{width:100%;aspect-ratio:1;background:#fff;border-radius:8px;overflow:hidden}
+.att-mini svg{width:100%;height:100%;display:block;pointer-events:none}
+.att-meta{color:var(--muted);line-height:1.3}
+.att-flag{display:inline-block;background:var(--amber-bg);color:var(--amber);border-radius:99px;padding:2px 8px;font:700 12px var(--body)}
+.att-far{background:#fee2e2;color:#991b1b}
+.att-rank{margin:0;padding-left:18px}.att-rank li{margin:0 0 4px}
+.att-legs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.att-leg{display:inline-flex;align-items:center;gap:4px;font-size:13px}
+.att-leg i{width:12px;height:12px;border-radius:99px;display:inline-block}
+.att-cmp{margin:0 0 8px;padding-left:18px}
+@media (min-width:700px){.att-grid{grid-template-columns:1fr 1fr 1fr}}
+[data-theme=dark] .att-num.on{background:var(--royal);box-shadow:inset 0 0 0 1px var(--neon)}
+[data-theme=dark] .att-far{background:#3f1d1d;color:#fecaca}

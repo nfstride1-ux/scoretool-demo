@@ -324,7 +324,7 @@ function csBindList(){const c=$('#cscard');if(!c)return;c.querySelectorAll('[dat
  c.querySelectorAll('[data-csno]').forEach(b=>b.onclick=()=>{const cs=csGet(b.dataset.csno);if(!cs)return;cs.status='declined';cs.nosend=1;save();(async()=>{await h2hPost(csTopic(cs.code),{k:'csno',code:cs.code,by:csMe(),t:Date.now()});S.casual=csAll().filter(x=>x.code!=cs.code);save()})();S.casual=csAll().filter(x=>x.code!=cs.code||x.nosend);save();score()})}
 /* the Score tab: choose the kind of shoot first */
 /* League scoring lives in Clubs > Leagues, not on this tab. */
-const CS_TYPES=[['solo','Just me'],['casual','Casual shoot']];
+const CS_TYPES=[['solo','Just me'],['casual','Casual shoot'],['tune','Arrow Tune Test']];
 const _csScore=score;score=function(){const o=_csScore.apply(this,arguments);try{csDecorate()}catch(e){console.error(e)}return o};
 /* Casual shoots you can still score (not finished, not declined/invite-only). Used to resume straight
    into the one obviously-right shoot, rather than the type picker, when you tap Score. */
@@ -343,7 +343,7 @@ function csDecorate(){if(cur||!TESTER||!$('#rd')||$('#csview'))return;const firs
  first.insertAdjacentHTML('afterbegin',`<div id="cstype0"><label>What are you shooting?</label>${csSeg('cstp',CS_TYPES,mode)}</div>`);
  if(mode!='solo'){const mr=$('#myrcard');if(mr)mr.remove()}
  if(mode=='casual'){[...first.children].forEach(x=>{if(x.id!='cstype0')x.remove()});first.insertAdjacentHTML('beforeend',csSetupHtml());csBindSetup(first)}
- first.insertAdjacentHTML('afterend',csListCard());csBindList();
+ if(mode!='tune'){first.insertAdjacentHTML('afterend',csListCard());csBindList()}
  first.querySelectorAll('[data-cstp]').forEach(b=>b.onclick=()=>{window._csMode=b.dataset.cstp=='solo'?null:b.dataset.cstp;score()});
  const rb=$('#csresume [data-csresume]');if(rb)rb.onclick=()=>csView(rb.dataset.csresume)}
 /* The Just me ABA sheet for a casual shoot: the same grid (abaGrid) the Just me scorer draws, one row a target with its score and the running total

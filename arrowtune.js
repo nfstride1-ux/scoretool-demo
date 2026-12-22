@@ -1,0 +1,340 @@
+/* Arrow Tune Test (22 Dec 2026). Per-arrow tracking on a target face.
+   Score tab mode beside Just me and Casual shoot. Tests live in S.arrowTune on this phone.
+   Coordinates are the same normalised face units as Just me plotting (centre 0,0; full-face edge 1). */
+(function(){
+const E=window.EXTRA_VIEWS=window.EXTRA_VIEWS||{};
+const h=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MAX_N=12,MIN_BIAS=3;
+const FACES=[
+ ['wa40','WA 40 cm',40,'40cm'],
+ ['wa60','WA 60 cm',60,'60cm'],
+ ['wa80','WA 80 cm',80,'80cm'],
+ ['wa122','WA 122 cm',122,'122cm']
+];
+const COLS=['#2563eb','#dc2626','#059669','#d97706','#0891b2','#be185d','#4f46e5','#65a30d','#ea580c','#0f766e','#1e3a8a','#9f1239'];
+const DIRS=['right','high-right','high','high-left','left','low-left','low','low-right'];
+const faceOf=id=>FACES.find(f=>f[0]==id)||FACES[0];
+const colOf=n=>COLS[(Math.max(1,n)-1)%COLS.length];
+const unitPref=()=>{
+ if(typeof distUnitPref=='function')return distUnitPref();
+ return(typeof S!='undefined'&&S&&S.distUnit=='yd')?'yd':'m';
+};
+const unitNow=()=>unitPref()=='yd'?'yd':'m';
+const distLabel=(d,u)=>`${d} ${u=='yd'?'yd':'m'}`;
+const todayStr=()=>typeof today=='function'?today():new Date().toISOString().slice(0,10);
+const mine=()=>((typeof S!='undefined'&&S&&S.arrowTune)||[]).filter(t=>t&&(!t.archer||t.archer==S.profile));
+const byId=id=>mine().find(t=>t.id==id);
+function persist(){if(typeof save=='function')save()}
+function faceRcm(T){return faceOf(T&&T.face)[2]/2}
+function toCm(v,T){return v*faceRcm(T)}
+function fmtCm(v){const n=Math.round(v*10)/10;return(n%1?n.toFixed(1):String(n))+' cm'}
+
+/* ---------- calculations (also used by tests) ---------- */
+function groupStats(pts){
+ const P=(pts||[]).filter(p=>p&&isFinite(p.x)&&isFinite(p.y));
+ if(!P.length)return null;
+ const cx=P.reduce((a,p)=>a+p.x,0)/P.length,cy=P.reduce((a,p)=>a+p.y,0)/P.length;
+ const mr=P.reduce((a,p)=>a+Math.hypot(p.x-cx,p.y-cy),0)/P.length;
+ let es=0;P.forEach(a=>P.forEach(b=>{es=Math.max(es,Math.hypot(a.x-b.x,a.y-b.y))}));
+ return{n:P.length,cx,cy,mr,spread:mr*2,es,off:Math.hypot(cx,cy)};
+}
+function dirOf(cx,cy){
+ const off=Math.hypot(cx,cy);
+ if(off<0.02)return'centre';
+ const a=Math.atan2(-cy,cx)*180/Math.PI,s=Math.round(((a+360)%360)/45)%8;
+ return DIRS[s];
+}
+function offsetText(st,T){
+ if(!st)return'No shots yet';
+ const d=dirOf(st.cx,st.cy);
+ if(d=='centre')return'On centre';
+ return`${fmtCm(toCm(st.off,T))} ${d}`;
+}
+function consistentBias(st){
+ if(!st||st.n<MIN_BIAS)return null;
+ const gate=Math.max(0.04,st.mr);
+ if(st.off<=gate)return null;
+ const d=dirOf(st.cx,st.cy);
+ return d=='centre'?null:d;
+}
+function analyse(T){
+ const shots=(T&&T.shots)||[],n=Math.max(1,+(T&&T.n)||1);
+ const arrows=[];
+ for(let i=1;i<=n;i++){
+  const pts=shots.filter(s=>s.arrow==i);
+  const st=groupStats(pts);
+  arrows.push({n:i,pts,st,bias:consistentBias(st),colour:colOf(i)});
+ }
+ const all=groupStats(shots);
+ const ranked=arrows.filter(a=>a.st&&a.st.n>=2).slice().sort((a,b)=>a.st.spread-b.st.spread||a.n-b.n);
+ const withAvg=arrows.filter(a=>a.st);
+ let overall=null;
+ if(withAvg.length){
+  const ox=withAvg.reduce((s,a)=>s+a.st.cx,0)/withAvg.length,oy=withAvg.reduce((s,a)=>s+a.st.cy,0)/withAvg.length;
+  overall={cx:ox,cy:oy};
+  const dists=withAvg.map(a=>Math.hypot(a.st.cx-ox,a.st.cy-oy));
+  const med=dists.slice().sort((a,b)=>a-b)[Math.floor(dists.length/2)]||0;
+  withAvg.forEach((a,i)=>{a.fromAll=dists[i];a.far=withAvg.length>=2&&dists[i]>Math.max(0.22,med*1.35)});
+ }
+ arrows.forEach(a=>{if(a.far==null)a.far=false});
+ return{arrows,all,ranked,overall,shots:shots.length};
+}
+function reindex(T){
+ const c={};
+ (T.shots||[]).forEach(s=>{c[s.arrow]=(c[s.arrow]||0)+1;s.order=c[s.arrow]});
+}
+window.ArrowTune={groupStats,dirOf,consistentBias,analyse,offsetText,FACES,MIN_BIAS,MAX_N};
+
+/* ---------- drawing ---------- */
+function faceFR(T){const f=faceOf(T&&T.face);return{face:f[3]}}
+function hitMarks(pts,opt){
+ opt=opt||{};
+ const last=pts.length-1;
+ return pts.map((p,i)=>{
+  const fade=opt.fade!==false&&i<last,op=fade?0.28+0.5*(i/Math.max(1,last)):1;
+  const fill=opt.colour||'#111',ink='#fff';
+  const r=opt.small?0.038:0.048;
+  return`<g opacity="${op.toFixed(2)}"><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="#111" stroke-width="0.008"/>`+
+   `<text x="${p.x}" y="${p.y}" text-anchor="middle" dominant-baseline="central" font-size="${opt.small?0.042:0.052}" font-weight="800" fill="${ink}">${p.order||i+1}</text></g>`;
+ }).join('');
+}
+function avgMark(st,colour){
+ if(!st)return'';
+ return`<circle cx="${st.cx}" cy="${st.cy}" r="0.028" fill="none" stroke="${colour||'#16a34a'}" stroke-width="0.014"/>`+
+  `<path d="M${st.cx-0.04} ${st.cy}H${st.cx+0.04}M${st.cx} ${st.cy-0.04}V${st.cy+0.04}" stroke="${colour||'#16a34a'}" stroke-width="0.012"/>`;
+}
+function faceHtml(T,pts,id,opt){
+ opt=opt||{};
+ const extra=hitMarks(pts,opt)+avgMark(opt.avg,opt.avgColour||'#16a34a')+(opt.extra||'');
+ const svg=typeof faceSVG=='function'?faceSVG([],id,typeof faceVB=='function'?faceVB(faceFR(T)):'-1.04 -1.04 2.08 2.08',faceFR(T),extra):'';
+ return svg.replace('width="100%"','width="100%" height="100%"');
+}
+function tapXY(svg,ev){
+ const q=svg.createSVGPoint();q.x=ev.clientX;q.y=ev.clientY;
+ const p=q.matrixTransform(svg.getScreenCTM().inverse());
+ return{x:+p.x.toFixed(3),y:+p.y.toFixed(3)};
+}
+
+/* ---------- state ---------- */
+function curT(){return byId(S._attId)}
+function setScr(s){window._attScr=s}
+function scr(){return window._attScr||'home'}
+function draft(){
+ window._attD=window._attD||{n:6,face:'wa40',dist:18,unit:unitNow()};
+ if(!window._attD.unit)window._attD.unit=unitNow();
+ return window._attD;
+}
+function startTest(){
+ const D=draft(),n=Math.max(1,Math.min(MAX_N,Math.round(+D.n)||6)),dist=Math.max(1,Math.round(+D.dist)||18);
+ const T={id:'att'+Date.now(),date:todayStr(),n,face:D.face||'wa40',dist,unit:D.unit||unitNow(),shots:[],archer:S.profile,finished:false};
+ S.arrowTune=S.arrowTune||[];S.arrowTune.push(T);S._attId=T.id;persist();
+ window._attPick=1;window._attEdit=false;setScr('shoot');
+}
+function openTest(id,screen){
+ const T=byId(id);if(!T)return;
+ S._attId=T.id;persist();window._attPick=window._attPick||1;window._attEdit=false;
+ setScr(screen||((T.shots||[]).length?'overview':'shoot'));
+}
+
+/* ---------- screens ---------- */
+function backBar(title,backFn,backLbl){
+ return`<div class="labbar"><button type="button" class="btn ghost labback" id="attback">‹ ${h(backLbl||'Back')}</button><h1>${h(title)}</h1></div>`;
+}
+function homeHtml(){
+ const L=mine().slice().reverse();
+ const D=draft();
+ const u=unitNow();
+ if(D.unit!=u&&!D._touchedUnit){D.unit=u;if(u=='yd'&&D.dist==18)D.dist=20;if(u=='m'&&D.dist==20)D.dist=18}
+ return`<div id="attsetup"><span class="kicker">Arrow Tune Test</span><h2 style="margin:2px 0 8px">Track each numbered arrow</h2>
+ <p class="small muted" style="margin:0 0 10px">Shoot the same numbered arrows, tap where each one landed, then compare groups. Saved on this phone.</p>
+ <label for="attn">How many arrows</label>
+ <input id="attn" type="number" inputmode="numeric" min="1" max="${MAX_N}" value="${h(D.n)}" style="max-width:120px">
+ <p class="small muted" style="margin:4px 0 8px">Numbered 1 to N. Up to ${MAX_N}.</p>
+ <label>Target face</label>
+ <div class="labseg" role="group" aria-label="Target face" id="attfaces">${FACES.map(f=>`<button type="button" data-attface="${f[0]}" aria-pressed="${D.face==f[0]}">${h(f[1])}</button>`).join('')}</div>
+ <label for="attdist">Distance (${u=='yd'?'yards':'metres'})</label>
+ <input id="attdist" type="number" inputmode="numeric" min="1" max="200" value="${h(D.dist)}" style="max-width:120px">
+ <p class="small muted" id="attfacedef" style="margin:6px 0 10px">Default is the WA 18 m 40 cm face. Distances are in ${u=='yd'?'yards':'metres'}.</p>
+ <button type="button" class="btn alt full" id="attgo">Start test</button></div>
+ ${L.length?`<div class="card" id="attpast"><span class="kicker">Past tests</span>${L.map(t=>`<div class="list-item row"><span><b>${h(t.date)}</b><div class="small muted">${t.n} arrow${t.n==1?'':'s'} · ${h(faceOf(t.face)[1])} · ${h(distLabel(t.dist,t.unit))} · ${(t.shots||[]).length} shot${(t.shots||[]).length==1?'':'s'}</div></span><span class="row" style="gap:6px"><button type="button" class="btn ghost" data-attopen="${h(t.id)}">Open</button><button type="button" class="btn ghost" data-attdel="${h(t.id)}">Delete</button></span></div>`).join('')}</div>`:''}`;
+}
+function shootHtml(T){
+ const pick=Math.max(1,Math.min(T.n,window._attPick||1));
+ const last=T.shots[T.shots.length-1];
+ const shown=T.shots.map(s=>({...s}));
+ const hint=window._attEdit?'Tap the face to move the last shot.':'Pick the arrow number, then tap where it landed.';
+ return`${backBar('Arrow Tune Test',null,'Score')}
+ <div class="card" id="attshoot"><span class="kicker">${h(faceOf(T.face)[1])} · ${h(distLabel(T.dist,T.unit))}</span>
+ <h2 style="margin:2px 0 8px">Shot ${(T.shots.length||0)+ (window._attEdit?0:1)}</h2>
+ <p class="small" id="attpicklab" style="margin:0 0 6px;font-weight:700">Arrow number</p>
+ <div class="att-nums" role="group" aria-label="Arrow number">${Array.from({length:T.n},(_,i)=>`<button type="button" class="att-num${pick==i+1?' on':''}" data-attnum="${i+1}" aria-pressed="${pick==i+1}">${i+1}</button>`).join('')}</div>
+ <p class="small muted" id="atthint" style="margin:8px 0">${hint}</p>
+ <div id="attwrap" class="att-face">${faceHtml(T,shown,'attface',{fade:true,colour:colOf(pick)})}</div>
+ <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
+  <button type="button" class="btn ghost" id="attundo" ${T.shots.length?'':'disabled'}>↶ Undo</button>
+  <button type="button" class="btn ghost" id="attedit" ${T.shots.length?'':'disabled'}>${window._attEdit?'Cancel edit':'Edit last tap'}</button>
+  <button type="button" class="btn alt" id="attover">See results</button>
+ </div>
+ ${last?`<p class="small muted" id="attlast" style="margin:8px 0 0">Last: arrow ${last.arrow}, shot ${last.order}</p>`:''}
+ </div>`;
+}
+function arrowCard(T,A,opt){
+ opt=opt||{};
+ const st=A.st;
+ const bias=A.bias?`<span class="att-flag" id="attbias${A.n}">Consistent bias · ${h(A.bias)}</span>`:'';
+ const far=A.far?`<span class="att-flag att-far" id="attfar${A.n}">Far from the others</span>`:'';
+ return`<button type="button" class="att-cell" data-attarrow="${A.n}" id="attcell${A.n}">
+  <div class="att-cellh"><b style="color:${A.colour}">Arrow ${A.n}</b>${bias}${far}</div>
+  <div class="att-mini">${faceHtml(T,A.pts,'attf'+A.n,{fade:true,colour:A.colour,avg:st,avgColour:A.colour,small:true})}</div>
+  <div class="small att-meta">${st?`${st.n} shot${st.n==1?'':'s'} · spread ${fmtCm(toCm(st.spread,T))} · ${h(offsetText(st,T))}`:'No shots yet'}</div>
+ </button>`;
+}
+function overviewHtml(T){
+ const R=analyse(T);
+ const rank=R.ranked.length?`<ol class="att-rank" id="attrank">${R.ranked.map(a=>`<li>Arrow ${a.n} · spread ${fmtCm(toCm(a.st.spread,T))}</li>`).join('')}</ol>`:`<p class="small muted">Shoot each arrow at least twice to rank groups.</p>`;
+ const allMarks=T.shots.map(s=>{
+  const fade=false;
+  return`<g><circle cx="${s.x}" cy="${s.y}" r="0.04" fill="${colOf(s.arrow)}" stroke="#111" stroke-width="0.007"/>
+   <text x="${s.x}" y="${s.y}" text-anchor="middle" dominant-baseline="central" font-size="0.042" font-weight="800" fill="#fff">${s.arrow}</text></g>`;
+ }).join('');
+ const legend=R.arrows.map(a=>`<span class="att-leg"><i style="background:${a.colour}"></i>${a.n}</span>`).join('');
+ const past=mine().filter(t=>t.id!=T.id&&t.n==T.n);
+ const cmp=past.length?`<details class="tipcard" id="attcmp"><summary>Compare arrow numbers with past tests</summary>
+  ${past.slice(0,6).map(t=>{const A=analyse(t);return`<p class="small" style="margin:8px 0 4px"><b>${h(t.date)}</b> · ${h(distLabel(t.dist,t.unit))}</p><ul class="att-cmp">${A.arrows.map(a=>`<li>Arrow ${a.n}: ${a.st?h(offsetText(a.st,t))+' · spread '+fmtCm(toCm(a.st.spread,t)):'no shots'}</li>`).join('')}</ul>`}).join('')}
+ </details>`:'';
+ return`${backBar('Tune results',null,'Score')}
+ <div class="card" id="attoverview"><span class="kicker">${h(T.date)} · ${h(faceOf(T.face)[1])} · ${h(distLabel(T.dist,T.unit))}</span>
+ <h2 style="margin:2px 0 8px">${T.n} arrow${T.n==1?'':'s'} · ${T.shots.length} shot${T.shots.length==1?'':'s'}</h2>
+ <div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 10px">
+  <button type="button" class="btn alt" id="attshootmore">Keep shooting</button>
+  <button type="button" class="btn ghost" id="attshare">Share grid</button>
+ </div>
+ <h3 style="margin:8px 0">Each arrow</h3>
+ <div class="att-grid" id="attgrid">${R.arrows.map(a=>arrowCard(T,a)).join('')}</div>
+ <h3 style="margin:14px 0 8px">All arrows together</h3>
+ <div class="att-face att-combo" id="attcombo">${faceHtml(T,[],'attall',{extra:allMarks})}</div>
+ <div class="att-legs" id="attlegend">${legend}</div>
+ <h3 style="margin:14px 0 8px">Tightest to loosest</h3>
+ ${rank}
+ ${cmp}
+ </div>`;
+}
+function arrowHtml(T,n){
+ const R=analyse(T),A=R.arrows.find(a=>a.n==n)||R.arrows[0];
+ const st=A.st;
+ return`${backBar('Arrow '+A.n,null,'Results')}
+ <div class="card" id="attone"><span class="kicker">Arrow ${A.n}</span>
+ <h2 style="margin:2px 0 8px">${st?st.n+' shot'+(st.n==1?'':'s'):'No shots yet'}</h2>
+ ${A.bias?`<p class="att-flag" id="attbiasone">Consistent bias · ${h(A.bias)}</p>`:''}
+ ${A.far?`<p class="att-flag att-far" id="attfarone">Far from the others</p>`:''}
+ <div class="att-face">${faceHtml(T,A.pts,'attoneface',{fade:true,colour:A.colour,avg:st,avgColour:A.colour})}</div>
+ <div class="list-item row"><span>Average impact</span><b>${st?`${st.cx.toFixed(3)}, ${st.cy.toFixed(3)}`:'—'}</b></div>
+ <div class="list-item row"><span>Group spread</span><b>${st?fmtCm(toCm(st.spread,T)):'—'}</b></div>
+ <div class="list-item row"><span>Offset from centre</span><b>${st?h(offsetText(st,T)):'—'}</b></div>
+ <p class="small muted" style="margin:8px 0 0">Numbers are shot order for this arrow. Older shots are faded. The cross is the average impact point.</p>
+ </div>`;
+}
+
+function drawFaceCanvas(g,T,pts,x,y,size,opt){
+ opt=opt||{};
+ const rings=[['#fff','#333'],['#fff','#333'],['#111','#fff'],['#111','#fff'],['#2563eb','#111'],['#2563eb','#111'],['#d62828','#111'],['#d62828','#111'],['#ffd84d','#111'],['#ffd84d','#111']];
+ const cx=x+size/2,cy=y+size/2,R=size/2*0.96;
+ rings.forEach((c,i)=>{g.beginPath();g.arc(cx,cy,R*(1-i*0.1),0,Math.PI*2);g.fillStyle=c[0];g.fill();g.strokeStyle=c[1];g.lineWidth=1;g.stroke()});
+ const map=(px,py)=>[cx+px*R,cy+py*R];
+ (pts||[]).forEach((p,i)=>{
+  const[px,py]=map(p.x,p.y),fade=opt.fade&&i<pts.length-1;
+  g.globalAlpha=fade?0.35:1;
+  g.beginPath();g.arc(px,py,Math.max(7,size*0.035),0,Math.PI*2);g.fillStyle=opt.colour||colOf(p.arrow||1);g.fill();
+  g.fillStyle='#fff';g.font=`700 ${Math.max(10,size*0.045)}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';
+  g.fillText(String(opt.num=='arrow'?p.arrow:(p.order||i+1)),px,py+0.5);g.globalAlpha=1;
+ });
+ if(opt.avg){const[ax,ay]=map(opt.avg.cx,opt.avg.cy);g.strokeStyle=opt.colour||'#16a34a';g.lineWidth=2;g.beginPath();g.arc(ax,ay,8,0,Math.PI*2);g.stroke();
+  g.beginPath();g.moveTo(ax-10,ay);g.lineTo(ax+10,ay);g.moveTo(ax,ay-10);g.lineTo(ax,ay+10);g.stroke()}
+}
+function gridCanvas(T){
+ const R=analyse(T),n=T.n,cols=Math.min(3,n),rows=Math.ceil(n/cols);
+ const cell=280,pad=36,W=pad*2+cols*cell,H=120+rows*(cell+36)+40;
+ const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ g.fillStyle='#0b111b';g.fillRect(0,0,W,H);
+ g.fillStyle='#ffc629';g.font='800 28px system-ui,sans-serif';g.fillText('ScoreTool',pad,42);
+ g.fillStyle='#f1f5f9';g.font='700 22px system-ui,sans-serif';g.fillText('Arrow Tune Test',pad,74);
+ g.fillStyle='#9aa7ba';g.font='16px system-ui,sans-serif';g.fillText(`${T.date} · ${faceOf(T.face)[1]} · ${distLabel(T.dist,T.unit)} · ${n} arrows`,pad,98);
+ R.arrows.forEach((A,i)=>{
+  const col=i%cols,row=Math.floor(i/cols),x=pad+col*cell,y=120+row*(cell+36);
+  g.fillStyle='#f1f5f9';g.font='700 16px system-ui,sans-serif';g.fillText('Arrow '+A.n,x,y+16);
+  drawFaceCanvas(g,T,A.pts,x,y+22,cell-16,{fade:true,colour:A.colour,avg:A.st});
+ });
+ return c;
+}
+async function shareGrid(T){
+ const c=gridCanvas(T),name='scoretool-arrow-tune-'+T.date+'.png';
+ if(window.shareCanvas)return shareCanvas(c,name,'Arrow Tune Test',`${T.n} arrows · ${distLabel(T.dist,T.unit)}`);
+ const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)return;
+ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);
+}
+
+/* ---------- bind ---------- */
+function bindHome(root){
+ const D=draft();
+ const n=$('#attn');if(n)n.onchange=()=>{D.n=Math.max(1,Math.min(MAX_N,Math.round(+n.value)||1));n.value=D.n};
+ const d=$('#attdist');if(d)d.onchange=()=>{D.dist=Math.max(1,Math.round(+d.value)||18);d.value=D.dist};
+ root.querySelectorAll('[data-attface]').forEach(b=>b.onclick=()=>{D.face=b.dataset.attface;paint()});
+ const go=$('#attgo');if(go)go.onclick=()=>{if(n)D.n=Math.max(1,Math.min(MAX_N,Math.round(+n.value)||1));if(d)D.dist=Math.max(1,Math.round(+d.value)||18);D.unit=unitNow();startTest();paint()};
+ root.querySelectorAll('[data-attopen]').forEach(b=>b.onclick=()=>{openTest(b.dataset.attopen);paint()});
+ root.querySelectorAll('[data-attdel]').forEach(b=>b.onclick=()=>{const t=byId(b.dataset.attdel);if(!t)return;if(!confirm('Delete this Arrow Tune Test?'))return;S.arrowTune=(S.arrowTune||[]).filter(x=>x.id!=t.id);if(S._attId==t.id)S._attId=null;persist();paint()});
+}
+function bindShoot(T){
+ const back=$('#attback');if(back)back.onclick=()=>{S._attId=null;persist();setScr('home');paint()};
+ app.querySelectorAll('[data-attnum]').forEach(b=>b.onclick=()=>{window._attPick=+b.dataset.attnum;paint()});
+ const undo=$('#attundo');if(undo)undo.onclick=()=>{if(!T.shots.length)return;T.shots.pop();reindex(T);window._attEdit=false;persist();paint()};
+ const ed=$('#attedit');if(ed)ed.onclick=()=>{window._attEdit=!window._attEdit;if(window._attEdit&&T.shots.length)window._attPick=T.shots[T.shots.length-1].arrow;paint()};
+ const ov=$('#attover');if(ov)ov.onclick=()=>{setScr('overview');paint()};
+ const svg=$('#attface');if(svg)svg.onclick=ev=>{
+  const q=tapXY(svg,ev);if(Math.hypot(q.x,q.y)>1.08)return;
+  if(window._attEdit&&T.shots.length){const last=T.shots[T.shots.length-1];last.x=q.x;last.y=q.y;last.t=Date.now();last.arrow=window._attPick||last.arrow;reindex(T);window._attEdit=false}
+  else{const arrow=Math.max(1,Math.min(T.n,window._attPick||1));T.shots.push({arrow,order:0,x:q.x,y:q.y,t:Date.now()});reindex(T)}
+  persist();paint();
+ };
+}
+function bindOverview(T){
+ const back=$('#attback');if(back)back.onclick=()=>{S._attId=null;persist();setScr('home');paint()};
+ const more=$('#attshootmore');if(more)more.onclick=()=>{setScr('shoot');paint()};
+ const sh=$('#attshare');if(sh)sh.onclick=()=>shareGrid(T);
+ app.querySelectorAll('[data-attarrow]').forEach(b=>b.onclick=()=>{window._attArrow=+b.dataset.attarrow;setScr('arrow');paint()});
+}
+function bindArrow(){
+ const back=$('#attback');if(back)back.onclick=()=>{setScr('overview');paint()};
+}
+
+function paint(){
+ if(typeof view!='undefined'&&view!='score')return;
+ if(window._csMode!='tune')return;
+ const T=curT();
+ if(scr()=='shoot'&&T){app.innerHTML=shootHtml(T);bindShoot(T);scrollTo(0,0);return}
+ if(scr()=='overview'&&T){app.innerHTML=overviewHtml(T);bindOverview(T);scrollTo(0,0);return}
+ if(scr()=='arrow'&&T){app.innerHTML=arrowHtml(T,window._attArrow||1);bindArrow();scrollTo(0,0);return}
+ /* home sits inside the Score card after the type picker */
+ const first=$('#cstype0')&&$('#cstype0').closest('.card');
+ if(!first)return;
+ [...first.children].forEach(x=>{if(x.id!='cstype0')x.remove()});
+ first.insertAdjacentHTML('beforeend',homeHtml());
+ bindHome(first);
+ const past=$('#attpast');if(past)first.insertAdjacentElement('afterend',past);
+ [...app.children].forEach(c=>{if(c!==first&&c.id!='attpast')c.remove()});
+}
+
+function decorate(){
+ if(typeof cur!='undefined'&&cur)return;
+ if(window._csMode!='tune')return;
+ if(typeof view!='undefined'&&view!='score')return;
+ paint();
+}
+
+const _score=score;
+score=function(){const o=_score.apply(this,arguments);try{decorate()}catch(e){console.error(e)}return o};
+const _nav=nav;
+nav=function(v){if(v!='score'){window._attScr=window._attScr=='shoot'||window._attScr=='overview'||window._attScr=='arrow'?window._attScr:'home'}return _nav.apply(this,arguments)};
+
+E.lab_arrowtune=function(){window._csMode='tune';nav('score')};
+if(window.LABSEC)LABSEC.lab_arrowtune='score';
+})();

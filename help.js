@@ -17,7 +17,7 @@ const HELP_GUIDES=[
   'Every inner screen has a <b>Back</b> button at the top left.',
   'Your scores are saved on this phone. The app works offline.']},
  {id:'score',i:'target',t:'Score a round',shot:'score',steps:[
-  'Tap <b>Score</b>, then <b>Just me</b>.',
+  'Tap <b>Score</b>, then <b>Just me</b>. <b>Arrow Tune Test</b> is on the same Score screen: pick how many numbered arrows, the face and the distance, then tap where each numbered arrow landed.',
   'Pick your round. The list shows how many arrows each round has.',
   'For Indoor WA 18m, 25m and the combined indoor round, a <b>Face</b> choice appears: <b>Three spot</b> (the default) or <b>Single face</b> for archers who shoot one full target per end. Single face scores X, 10 to 1 and M. The choice is remembered, and you can swap it with the Face button until you plot your first arrow. Australian Indoor 18m has its own choice of traffic light, triangular or single. In a Casual shoot and on match nights you can pick Single face too (see Casual shoot). Leagues keep their own faces.',
   'Tick <b>Ghost match</b> to shoot against a past score, end by end. It unlocks as soon as you have any past score of that round, on any face (3-spot or single), including part-shot rounds and your competition results.',
