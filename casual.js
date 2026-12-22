@@ -324,7 +324,8 @@ function csBindList(){const c=$('#cscard');if(!c)return;c.querySelectorAll('[dat
  c.querySelectorAll('[data-csno]').forEach(b=>b.onclick=()=>{const cs=csGet(b.dataset.csno);if(!cs)return;cs.status='declined';cs.nosend=1;save();(async()=>{await h2hPost(csTopic(cs.code),{k:'csno',code:cs.code,by:csMe(),t:Date.now()});S.casual=csAll().filter(x=>x.code!=cs.code);save()})();S.casual=csAll().filter(x=>x.code!=cs.code||x.nosend);save();score()})}
 /* the Score tab: choose the kind of shoot first */
 /* League scoring lives in Clubs > Leagues, not on this tab. */
-const CS_TYPES=[['solo','Just me'],['casual','Casual shoot'],['tune','Arrow Tune Test']];
+/* Arrow Tune Test moved to Tools, with the tuning (23 Dec 2026). */
+const CS_TYPES=[['solo','Just me'],['casual','Casual shoot']];
 const _csScore=score;score=function(){const o=_csScore.apply(this,arguments);try{csDecorate()}catch(e){console.error(e)}return o};
 /* Casual shoots you can still score (not finished, not declined/invite-only). Used to resume straight
    into the one obviously-right shoot, rather than the type picker, when you tap Score. */
@@ -332,6 +333,7 @@ const csActiveMine=()=>csAll().filter(cs=>cs&&cs.status!='declined'&&cs.status!=
 function csDecorate(){if(cur||!TESTER||!$('#rd')||$('#csview'))return;const first=$('#rd').closest('.card');if(!first)return;
  /* leftover League shoot (in-memory _csMode; it was never written to localStorage) falls back to Just me */
  if(window._csMode=='league')window._csMode=null;
+ if(window._csMode=='tune')window._csMode=null;
  const mode=window._csMode||'solo';
  /* Score button resume (22 Nov 2026): the first time you land on Score this visit (not after you've
     already picked a type here), and there is exactly one casual shoot still being scored, offer to
