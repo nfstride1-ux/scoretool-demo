@@ -5,6 +5,13 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
 
+## 22 Dec 2026, 14:17 AWST — [Grok Bot]
+
+- Who: Grok Bot. Arrow Tune Test (per-arrow tracking). Branch `cursor/arrow-tune-test-1f9f`, PR only, not merged. Cache `v2026-12-22-0614-arrowtune`.
+- Done: Score tab now lists **Arrow Tune Test** beside Just me and Casual shoot. Setup picks numbered arrows 1 to N (up to 12), target face (WA 40/60/80/122 cm, default WA 18 m 40 cm) and distance (metres by default; yards when Settings Units is yards). Each shot: pick the arrow number, tap the face. Saved with arrow number, shot order for that arrow, normalised coords and timestamp. Undo and edit last tap. One face per arrow with numbered, faded older shots, average impact, group spread and offset from centre. Overview grid, combined face with a colour per arrow, consistent-bias labels, tightest-to-loosest ranking, and a flag when an arrow sits far from the others. Tests persist in `S.arrowTune` and can be reopened; past tests with the same arrow count can be compared. Share grid uses the existing `shareCanvas()` PNG path. Inner screens have Back. Existing scoring modes were not changed.
+- Tests: `tools/arrowtune_test.py` 35/35. safety-smoke 17/17. privacy-scan pass. next_rule 28/28. dropdowns closed.
+- Next: Nathe checks the preview and says go live. Do not merge.
+
 ## 15 Dec 2026, 14:48 AWST — [Grok Bot]
 
 - Who: Grok Bot. Nathe t3354u: the Score End header for Vegas 300 read "20yd"; yards are only for IFAA. Nathe t3355u: add a Units section in Settings for defaults. Branch `grok/distance-units`, PR only, not merged. Cache v2026-12-15-1428-units.
