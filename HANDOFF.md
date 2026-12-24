@@ -5,6 +5,15 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
 
+## 24 Dec 2026, 19:30 AWST — [Grok Bot]
+
+- Who: Grok Bot. Nathe t1520u: install a way to track ScoreTool visits/downloads since the ad. Branch `grok/visit-install-tracking`, draft PR only, not merged. Cache v2026-12-24-1917-tracking.
+- Done: new `track.js` (loaded from index.html, precached by sw.js) sends anonymous, cookieless counts to Nathe's existing GoatCounter (`archerycalendars.goatcounter.com/count`, same as archerycalendars.com). Fixed paths only: `/scoretool` (visit), `/scoretool/event/install` (Android/desktop appinstalled), `/scoretool/event/home-screen-open` (opened from home screen, iPhone and Android), `/scoretool/event/home-screen-install` (first home-screen open on this device, flag `scoretool.gc.installed_v1`), `/scoretool/event/new-profile` (Create my profile; no name or id). The query string count.js would add (q=) and the referrer are stripped. Nothing is sent from scoretool-lab previews, localhost or automated test browsers.
+- Privacy page: one line added about anonymous visit counts.
+- Read only for saved data: no score, registration, paid tick or PIN is read for tracking or written.
+- Tests: tools/tracking_test.py, safety-smoke, next_rule, dropdowns closed, privacy scan (see PR).
+- Next: Nathe checks the preview and says go live. Do not merge.
+
 ## 24 Dec 2026, 14:10 AWST — [Grok Bot]
 
 - Who: Grok Bot. Nathe t1515u–t1517u: make Lingkana League and other leagues people make invisible in ScoreTool to people not registered. Branch `grok/hide-leagues-unregistered`, draft PR only, not merged. Cache v2026-12-24-1407-hideleagues.
