@@ -109,7 +109,7 @@ with sync_playwright() as pw:
     check('GoatCounter blocked: app still starts', app_ok)
     # Chrome itself logs "Failed to load resource" for any blocked third-party script (Clarity included, checked on main); our code logs nothing
     rest=[e for e in errs if 'Failed to load resource' not in e]
-    check('GoatCounter blocked: no errors from the app (only the browser's own blocked-resource notice)', not rest, str(errs[:3]))
+    check('GoatCounter blocked: no errors from the app (only the browser own blocked-resource notice)', not rest, str(errs[:3]))
     check('GoatCounter blocked: no hits', not hits)
     b.close()
     b, ctx, page, hits, loaded, errs = run(LOCAL, None, (390, 844))
