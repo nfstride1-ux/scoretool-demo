@@ -5,6 +5,14 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
 
+## 24 Dec 2026, 14:10 AWST — [Grok Bot]
+
+- Who: Grok Bot. Nathe t1515u–t1517u: make Lingkana League and other leagues people make invisible in ScoreTool to people not registered. Branch `grok/hide-leagues-unregistered`, draft PR only, not merged. Cache v2026-12-24-1407-hideleagues.
+- Done: the Leagues page under Clubs (and the lkflow event list, which uses the same cards) lists Lingkana League only on a phone that registered for it (`scoretool.lk.reg`), logged in as one of its archers (`scoretool.lk.mine`, ignoring ids that belong to user-made leagues), or is the host / co-host phone. A user-made league is listed for its creator (host), for anyone registered in it (registration id = profile id or an id this phone remembered), for anyone who scored in it, and for a pending invite. Someone who joined with the code but has not registered can type the code again to open it and register. Start a league and Join a league are unchanged. The register link (`#lk-register`, `lk-register.html`) and `#lk-home` still open for anyone.
+- Read only: visibility checks only read saved data. No registration, PIN, paid tick or score is written, moved or migrated. Lingkana passcode untouched.
+- Tests: safety-smoke 17/17, next_rule 28/28, dropdowns closed, privacy scan pass. Playwright at 390x844 and 1280x800: fresh visitor sees no Lingkana and no user league; Lingkana archer who registers by link sees Lingkana; creator sees own league; joiner by code can register and then sees it.
+- Next: Nathe checks the preview and says go live. Do not merge.
+
 ## 22 Dec 2026, 14:17 AWST — [Grok Bot]
 
 - Who: Grok Bot. Arrow Tune Test (per-arrow tracking). Branch `cursor/arrow-tune-test-1f9f`, PR only, not merged. Cache `v2026-12-22-0614-arrowtune`.
