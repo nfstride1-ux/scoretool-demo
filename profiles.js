@@ -99,6 +99,7 @@ function bindTesterPicker(root){(root||document).querySelectorAll('[data-tester]
   let A=[];try{A=JSON.parse(localStorage.getItem('scoretool.archers')||'[]')||[]}catch(e){A=[]}
   A.push({id,name:n,short:n.split(/\s+/)[0],bow:'Compound',junior});
   localStorage.setItem('scoretool.archers',JSON.stringify(A));
+  try{if(window.stCount)window.stCount('new-profile')}catch(e){} /* anonymous count only, no name */
   setTester(id)}
  stBindLoadScores()}
 function testerCard(){return`<div class="card" id="archercard"><span class="kicker">Profile</span><h2>${TESTER?String(TESTER.name).replace(/[&<>"]/g,''):'No profile yet'}</h2><p class="small muted">Scores stay on this phone, separate for each archer.</p>
