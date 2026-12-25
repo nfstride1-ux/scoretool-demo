@@ -6,7 +6,7 @@
 (function(){
 const E=window.EXTRA_VIEWS=window.EXTRA_VIEWS||{};
 const h=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const MAX_N=12,MIN_BIAS=3;
+const MIN_BIAS=3; /* no limit on how many arrows (25 Dec 2026, Nathe: "Some people have more. Just make unlimited") */
 const FACES=[
  ['wa40','WA 40 cm',40,'40cm'],
  ['wa60','WA 60 cm',60,'60cm'],
@@ -16,7 +16,14 @@ const FACES=[
 const COLS=['#2563eb','#dc2626','#059669','#d97706','#0891b2','#be185d','#4f46e5','#65a30d','#ea580c','#0f766e','#1e3a8a','#9f1239'];
 const DIRS=['right','high-right','high','high-left','left','low-left','low','low-right'];
 const faceOf=id=>FACES.find(f=>f[0]==id)||FACES[0];
-const colOf=n=>COLS[(Math.max(1,n)-1)%COLS.length];
+/* Arrow colours: the first 12 keep their colours; past 12 each block of 12 gets its own
+   lightness/saturation so arrow 13 is not the same colour as arrow 1, and so on. */
+function shade(hex,f,mix){const v=parseInt(hex.slice(1),16);let r=v>>16,g=(v>>8)&255,b=v&255;
+ if(mix!=null){r=r+(mix-r)*0.35;g=g+(mix-g)*0.35;b=b+(mix-b)*0.35}else{r*=f;g*=f;b*=f}
+ return'#'+[r,g,b].map(x=>Math.round(Math.max(0,Math.min(255,x))).toString(16).padStart(2,'0')).join('')}
+const colOf=n=>{n=Math.max(1,n);const base=COLS[(n-1)%COLS.length],k=Math.floor((n-1)/COLS.length)%4;
+ return k==0?base:k==1?shade(base,0.55):k==2?shade(base,1,255):shade(base,0.3)};
+const inkOf=c=>{const v=parseInt(c.slice(1),16),L=(0.299*(v>>16)+0.587*((v>>8)&255)+0.114*(v&255))/255;return L>0.62?'#111':'#fff'};
 const unitPref=()=>{
  if(typeof distUnitPref=='function')return distUnitPref();
  return(typeof S!='undefined'&&S&&S.distUnit=='yd')?'yd':'m';
@@ -85,7 +92,7 @@ function reindex(T){
  const c={};
  (T.shots||[]).forEach(s=>{c[s.arrow]=(c[s.arrow]||0)+1;s.order=c[s.arrow]});
 }
-window.ArrowTune={groupStats,dirOf,consistentBias,analyse,offsetText,FACES,MIN_BIAS,MAX_N};
+window.ArrowTune={groupStats,dirOf,consistentBias,analyse,offsetText,FACES,MIN_BIAS,colOf};
 
 /* ---------- drawing ---------- */
 function faceFR(T){const f=faceOf(T&&T.face);return{face:f[3]}}
@@ -94,10 +101,10 @@ function hitMarks(pts,opt){
  const last=pts.length-1;
  return pts.map((p,i)=>{
   const fade=opt.fade!==false&&i<last,op=fade?0.28+0.5*(i/Math.max(1,last)):1;
-  const fill=opt.colour||'#111',ink='#fff';
+  const fill=opt.colour||'#111',ink=inkOf(fill),two=String(p.order||i+1).length>1;
   const r=opt.small?0.038:0.048;
   return`<g opacity="${op.toFixed(2)}"><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="#111" stroke-width="0.008"/>`+
-   `<text x="${p.x}" y="${p.y}" text-anchor="middle" dominant-baseline="central" font-size="${opt.small?0.042:0.052}" font-weight="800" fill="${ink}">${p.order||i+1}</text></g>`;
+   `<text x="${p.x}" y="${p.y}" text-anchor="middle" dominant-baseline="central" font-size="${(opt.small?0.042:0.052)*(two?0.8:1)}" font-weight="800" fill="${ink}">${p.order||i+1}</text></g>`;
  }).join('');
 }
 function avgMark(st,colour){
@@ -126,16 +133,18 @@ function draft(){
  if(!window._attD.unit)window._attD.unit=unitNow();
  return window._attD;
 }
+/* Any whole number of arrows from 1 up, with no upper limit. */
+function arrowCount(v,dflt){const x=Math.round(+v);return isFinite(x)&&x>=1?x:(dflt||1)}
 function startTest(){
- const D=draft(),n=Math.max(1,Math.min(MAX_N,Math.round(+D.n)||6)),dist=Math.max(1,Math.round(+D.dist)||18);
+ const D=draft(),n=arrowCount(D.n,6),dist=Math.max(1,Math.round(+D.dist)||18);
  const T={id:'att'+Date.now(),date:todayStr(),n,face:D.face||'wa40',dist,unit:D.unit||unitNow(),shots:[],archer:S.profile,finished:false};
  S.arrowTune=S.arrowTune||[];S.arrowTune.push(T);S._attId=T.id;persist();
- window._attPick=1;window._attEdit=false;setScr('shoot');
+ window._attPick=1;window._attEdit=false;window._attPZ={k:1,cx:0,cy:0};setScr('shoot');
 }
 function openTest(id,screen){
  const T=byId(id);if(!T)return;
  S._attId=T.id;persist();window._attPick=window._attPick||1;window._attEdit=false;
- setScr(screen||((T.shots||[]).length?'overview':'shoot'));
+ window._attPZ={k:1,cx:0,cy:0};setScr(screen||((T.shots||[]).length?'overview':'shoot'));
 }
 
 /* ---------- screens ---------- */
@@ -150,8 +159,8 @@ function homeHtml(){
  return`<div id="attsetup"><span class="kicker">Arrow Tune Test</span><h2 style="margin:2px 0 8px">Track each numbered arrow</h2>
  <p class="small muted" style="margin:0 0 10px">Shoot the same numbered arrows, tap where each one landed, then compare groups. Saved on this phone.</p>
  <label for="attn">How many arrows</label>
- <input id="attn" type="number" inputmode="numeric" min="1" max="${MAX_N}" value="${h(D.n)}" style="max-width:120px">
- <p class="small muted" style="margin:4px 0 8px">Numbered 1 to N. Up to ${MAX_N}.</p>
+ <input id="attn" type="number" inputmode="numeric" min="1" value="${h(D.n)}" style="max-width:120px">
+ <p class="small muted" style="margin:4px 0 8px">Numbered 1 to N.</p>
  <label>Target face</label>
  <div class="labseg" role="group" aria-label="Target face" id="attfaces">${FACES.map(f=>`<button type="button" data-attface="${f[0]}" aria-pressed="${D.face==f[0]}">${h(f[1])}</button>`).join('')}</div>
  <label for="attdist">Distance (${u=='yd'?'yards':'metres'})</label>
@@ -171,7 +180,7 @@ function shootHtml(T){
  <p class="small" id="attpicklab" style="margin:0 0 6px;font-weight:700">Arrow number</p>
  <div class="att-nums" role="group" aria-label="Arrow number">${Array.from({length:T.n},(_,i)=>`<button type="button" class="att-num${pick==i+1?' on':''}" data-attnum="${i+1}" aria-pressed="${pick==i+1}">${i+1}</button>`).join('')}</div>
  <p class="small muted" id="atthint" style="margin:8px 0">${hint}</p>
- <div id="attwrap" class="att-face">${faceHtml(T,shown,'attface',{fade:true,colour:colOf(pick)})}</div>
+ <div id="attwrap" class="att-face" style="position:relative;overflow:visible;touch-action:none">${faceHtml(T,shown,'attface',{fade:true,colour:colOf(pick)})}<button type="button" class="zcyc" id="attzcycle"></button><div id="attloupe" hidden style="position:absolute;z-index:3;width:110px;height:110px;border-radius:50%;overflow:hidden;border:3px solid #111;box-shadow:0 2px 8px #0006;pointer-events:none;background:#fff"></div></div>
  <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
   <button type="button" class="btn ghost" id="attundo" ${T.shots.length?'':'disabled'}>↶ Undo</button>
   <button type="button" class="btn ghost" id="attedit" ${T.shots.length?'':'disabled'}>${window._attEdit?'Cancel edit':'Edit last tap'}</button>
@@ -197,7 +206,7 @@ function overviewHtml(T){
  const allMarks=T.shots.map(s=>{
   const fade=false;
   return`<g><circle cx="${s.x}" cy="${s.y}" r="0.04" fill="${colOf(s.arrow)}" stroke="#111" stroke-width="0.007"/>
-   <text x="${s.x}" y="${s.y}" text-anchor="middle" dominant-baseline="central" font-size="0.042" font-weight="800" fill="#fff">${s.arrow}</text></g>`;
+   <text x="${s.x}" y="${s.y}" text-anchor="middle" dominant-baseline="central" font-size="${String(s.arrow).length>1?'0.034':'0.042'}" font-weight="800" fill="${inkOf(colOf(s.arrow))}">${s.arrow}</text></g>`;
  }).join('');
  const legend=R.arrows.map(a=>`<span class="att-leg"><i style="background:${a.colour}"></i>${a.n}</span>`).join('');
  const past=mine().filter(t=>t.id!=T.id&&t.n==T.n);
@@ -247,7 +256,8 @@ function drawFaceCanvas(g,T,pts,x,y,size,opt){
   const[px,py]=map(p.x,p.y),fade=opt.fade&&i<pts.length-1;
   g.globalAlpha=fade?0.35:1;
   g.beginPath();g.arc(px,py,Math.max(7,size*0.035),0,Math.PI*2);g.fillStyle=opt.colour||colOf(p.arrow||1);g.fill();
-  g.fillStyle='#fff';g.font=`700 ${Math.max(10,size*0.045)}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';
+  const cfill=opt.colour||colOf(p.arrow||1),lbl=String(opt.num=='arrow'?p.arrow:(p.order||i+1));
+  g.fillStyle=inkOf(cfill);g.font=`700 ${Math.max(10,size*0.045)*(lbl.length>1?0.8:1)}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';
   g.fillText(String(opt.num=='arrow'?p.arrow:(p.order||i+1)),px,py+0.5);g.globalAlpha=1;
  });
  if(opt.avg){const[ax,ay]=map(opt.avg.cx,opt.avg.cy);g.strokeStyle=opt.colour||'#16a34a';g.lineWidth=2;g.beginPath();g.arc(ax,ay,8,0,Math.PI*2);g.stroke();
@@ -278,10 +288,10 @@ async function shareGrid(T){
 /* ---------- bind ---------- */
 function bindHome(root){
  const D=draft();
- const n=$('#attn');if(n)n.onchange=()=>{D.n=Math.max(1,Math.min(MAX_N,Math.round(+n.value)||1));n.value=D.n};
+ const n=$('#attn');if(n)n.onchange=()=>{D.n=arrowCount(n.value,1);n.value=D.n};
  const d=$('#attdist');if(d)d.onchange=()=>{D.dist=Math.max(1,Math.round(+d.value)||18);d.value=D.dist};
  root.querySelectorAll('[data-attface]').forEach(b=>b.onclick=()=>{D.face=b.dataset.attface;paint()});
- const go=$('#attgo');if(go)go.onclick=()=>{if(n)D.n=Math.max(1,Math.min(MAX_N,Math.round(+n.value)||1));if(d)D.dist=Math.max(1,Math.round(+d.value)||18);D.unit=unitNow();startTest();paint()};
+ const go=$('#attgo');if(go)go.onclick=()=>{if(n)D.n=arrowCount(n.value,1);if(d)D.dist=Math.max(1,Math.round(+d.value)||18);D.unit=unitNow();startTest();paint()};
  root.querySelectorAll('[data-attopen]').forEach(b=>b.onclick=()=>{openTest(b.dataset.attopen);paint()});
  root.querySelectorAll('[data-attdel]').forEach(b=>b.onclick=()=>{const t=byId(b.dataset.attdel);if(!t)return;if(!confirm('Delete this Arrow Tune Test?'))return;S.arrowTune=(S.arrowTune||[]).filter(x=>x.id!=t.id);if(S._attId==t.id)S._attId=null;persist();paint()});
 }
@@ -291,12 +301,53 @@ function bindShoot(T){
  const undo=$('#attundo');if(undo)undo.onclick=()=>{if(!T.shots.length)return;T.shots.pop();reindex(T);window._attEdit=false;persist();paint()};
  const ed=$('#attedit');if(ed)ed.onclick=()=>{window._attEdit=!window._attEdit;if(window._attEdit&&T.shots.length)window._attPick=T.shots[T.shots.length-1].arrow;paint()};
  const ov=$('#attover');if(ov)ov.onclick=()=>{setScr('overview');paint()};
- const svg=$('#attface');if(svg)svg.onclick=ev=>{
-  const q=tapXY(svg,ev);if(Math.hypot(q.x,q.y)>1.08)return;
-  if(window._attEdit&&T.shots.length){const last=T.shots[T.shots.length-1];last.x=q.x;last.y=q.y;last.t=Date.now();last.arrow=window._attPick||last.arrow;reindex(T);window._attEdit=false}
-  else{const arrow=Math.max(1,Math.min(T.n,window._attPick||1));T.shots.push({arrow,order:0,x:q.x,y:q.y,t:Date.now()});reindex(T)}
-  persist();paint();
- };
+ const svg=$('#attface');if(svg)bindFaceLoupe(T,svg);
+}
+/* Target face: the same press-and-hold magnifier loupe, crosshair, release-to-place, Z1-Z4 zoom button and
+   pinch/pan as the main score-plotting face (app.js #pface). 25 Dec 2026, Nathe: "Zoom. Where is the zoom". */
+function attZoom(){return window._attPZ||(window._attPZ={k:1,cx:0,cy:0})}
+function bindFaceLoupe(T,f){
+ const L=$('#attloupe'),W=$('#attwrap'),Z=attZoom();
+ const vb=typeof faceVB=='function'?faceVB(faceFR(T)):'-1.04 -1.04 2.08 2.08';
+ const B=vb.split(/[ ,]+/).map(Number),bc=[B[0]+B[2]/2,B[1]+B[3]/2];
+ const LV=typeof ZLV!='undefined'?ZLV:[1,2,3,4,5],LB=typeof ZLABELS!='undefined'?ZLABELS:['Z1','Z2','Z3','Z4','Reset'],AR=typeof ZARIA!='undefined'?ZARIA:['Zoom in to 2x','Zoom in to 3x','Zoom in to 4x','Zoom in to 5x','Reset zoom'];
+ const step=k=>{if(typeof zStep=='function')return zStep(k);let b=0,bd=Infinity;LV.forEach((v,i)=>{const d=Math.abs(k-v);if(d<bd){bd=d;b=i}});return b};
+ const clampZ=()=>{Z.k=Math.min(LV[LV.length-1],Math.max(1,Z.k));const fr=f.getBoundingClientRect(),ar=(fr.width||1)/(fr.height||1),Ew=Math.max(B[2],B[3]*ar),Eh=Math.max(B[3],B[2]/ar);const m=Ew/2*(1-1/Z.k);Z.cx=Math.min(m,Math.max(-m,Z.cx));const my=Eh/2*(1-1/Z.k);Z.cy=Math.min(my,Math.max(-my,Z.cy));if(Z.k==1)Z.cx=Z.cy=0};
+ /* the tune face is a square box, so it keeps its size when zoomed (growing its height would leave gaps above and below) */
+ const applyZ=()=>{clampZ();const w=B[2]/Z.k,h=B[3]/Z.k;f.setAttribute('viewBox',`${bc[0]+Z.cx-w/2} ${bc[1]+Z.cy-h/2} ${w} ${h}`);const zc=$('#attzcycle');if(zc){const st=step(Z.k);zc.textContent=LB[st];zc.setAttribute('aria-label',AR[st]);zc.classList.toggle('on',st>0)}};
+ f.style.touchAction='none';W.style.touchAction='none';W.style.overscrollBehavior='contain';let pan=null;applyZ();
+ const zc=$('#attzcycle');if(zc)zc.onclick=ev=>{ev.stopPropagation();const st=step(Z.k);Z.k=LV[(st+1)%LV.length];if(Z.k==1)Z.cx=Z.cy=0;applyZ()};
+ const pt=ev=>{const q=f.createSVGPoint();q.x=ev.clientX;q.y=ev.clientY;return q.matrixTransform(f.getScreenCTM().inverse())};
+ const pick=Math.max(1,Math.min(T.n,window._attPick||1)),FR=faceFR(T);
+ const marks=hitMarks(T.shots.map(s=>({...s})),{fade:true,colour:colOf(pick)});
+ const show=ev=>{if(!L)return;const q=pt(ev);if(typeof placeLoupe=='function')placeLoupe(L,ev);else L.hidden=false;const lw=0.24/Z.k;
+  const cross=`<path d="M${q.x-lw/6} ${q.y}h${lw/3}M${q.x} ${q.y-lw/6}v${lw/3}" stroke="#39ff14" stroke-width="${0.006/Z.k}"/><circle cx="${q.x}" cy="${q.y}" r="${0.012/Z.k}" fill="none" stroke="#39ff14" stroke-width="${0.004/Z.k}"/>`;
+  const hi=typeof faceHi=='function'?faceHi(cross):cross;
+  let sc='';try{if(typeof tapScore=='function')sc=tapScore(q,FR,FR).k}catch(e){sc=''}
+  L.innerHTML=faceSVG([],'attlf',`${q.x-lw/2} ${q.y-lw/2} ${lw} ${lw}`,FR,marks+hi).replace('width="100%"','width="100%" height="100%"')+(sc!==''?`<b style="position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:13px;background:#fffc">${h(sc)}</b>`:'')};
+ const P=new Map();let pin=null;
+ const pinchStart=()=>{const [a,b]=[...P.values()];const q1=pt(a),q2=pt(b);pin={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,k:Z.k,m:{x:(q1.x+q2.x)/2,y:(q1.y+q2.y)/2}}};
+ const TAP_PX=10,TAP_MS=300;let hold=null;const clrHold=()=>{if(hold){clearTimeout(hold);hold=null}};
+ const plotAt=ev=>{if(L)L.hidden=true;const q=pt(ev),x=+q.x.toFixed(3),y=+q.y.toFixed(3);if(Math.hypot(x,y)>1.08)return;
+  if(window._attEdit&&T.shots.length){const last=T.shots[T.shots.length-1];last.x=x;last.y=y;last.t=Date.now();last.arrow=window._attPick||last.arrow;reindex(T);window._attEdit=false}
+  else{const arrow=Math.max(1,Math.min(T.n,window._attPick||1));T.shots.push({arrow,order:0,x,y,t:Date.now()});reindex(T)}
+  persist();paint()};
+ f.onpointerdown=ev=>{try{f.setPointerCapture(ev.pointerId)}catch(e){}P.set(ev.pointerId,ev);if(P.size>=2){clrHold();if(L)L.hidden=true;if(pan)pan.multi=true;if(P.size==2)pinchStart();return}
+  pan={x0:ev.clientX,y0:ev.clientY,x:ev.clientX,y:ev.clientY,t:performance.now(),mode:null,multi:false,last:ev};
+  clrHold();hold=setTimeout(()=>{hold=null;if(pan&&!pan.mode&&!pan.multi&&P.size==1){pan.mode='aim';show(pan.last)}},TAP_MS)};
+ f.onpointermove=ev=>{if(!P.has(ev.pointerId))return;P.set(ev.pointerId,ev);if(pin&&P.size==2){const [a,b]=[...P.values()];Z.k=pin.k*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/pin.d;applyZ();
+   const mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2,q=f.createSVGPoint();q.x=mx;q.y=my;const n=q.matrixTransform(f.getScreenCTM().inverse());Z.cx+=pin.m.x-n.x;Z.cy+=pin.m.y-n.y;applyZ();return}
+  if(!pan||P.size!=1)return;pan.last=ev;
+  if(!pan.mode&&Math.hypot(ev.clientX-pan.x0,ev.clientY-pan.y0)>TAP_PX){clrHold();pan.mode=Z.k>1?'pan':'scroll'}
+  if(pan.mode=='pan'){const dx=ev.clientX-pan.x,dy=ev.clientY-pan.y,s2=1/f.getScreenCTM().a;Z.cx-=dx*s2;Z.cy-=dy*s2;applyZ()}
+  else if(pan.mode=='scroll'){scrollBy(0,pan.y-ev.clientY)}
+  else if(pan.mode=='aim')show(ev);
+  pan.x=ev.clientX;pan.y=ev.clientY};
+ const end=ev=>{P.delete(ev.pointerId);if(pin){if(P.size<2)pin=null;if(L)L.hidden=true;return true}return false};
+ f.onpointercancel=ev=>{clrHold();end(ev);if(L)L.hidden=true;if(!P.size)pan=null};
+ f.onpointerup=ev=>{clrHold();const pinched=end(ev);if(P.size)return;const g=pan;pan=null;if(L)L.hidden=true;if(pinched||!g||g.multi)return;
+  if(g.mode=='aim')return plotAt(ev);
+  if(!g.mode&&performance.now()-g.t<TAP_MS&&Math.hypot(ev.clientX-g.x0,ev.clientY-g.y0)<TAP_PX)plotAt(ev)};
 }
 function bindOverview(T){
  const back=$('#attback');if(back)back.onclick=()=>{S._attId=null;persist();setScr('home');paint()};
