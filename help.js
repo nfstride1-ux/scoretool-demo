@@ -17,7 +17,7 @@ const HELP_GUIDES=[
   'Every inner screen has a <b>Back</b> button at the top left.',
   'Your scores are saved on this phone. The app works offline.']},
  {id:'score',i:'target',t:'Score a round',shot:'score',steps:[
-  'Tap <b>Score</b>, then <b>Just me</b>. <b>Arrow Tune Test</b> is on the same Score screen: pick how many numbered arrows, the face and the distance, then tap where each numbered arrow landed.',
+  'Tap <b>Score</b>, then <b>Just me</b>. <b>Arrow Tune Test</b> is in Tools, with the tuning.',
   'Pick your round. The list shows how many arrows each round has.',
   'For Indoor WA 18m, 25m and the combined indoor round, a <b>Face</b> choice appears: <b>Three spot</b> (the default) or <b>Single face</b> for archers who shoot one full target per end. Single face scores X, 10 to 1 and M. The choice is remembered, and you can swap it with the Face button until you plot your first arrow. Australian Indoor 18m has its own choice of traffic light, triangular or single. In a Casual shoot and on match nights you can pick Single face too (see Casual shoot). Leagues keep their own faces.',
   'Tick <b>Ghost match</b> to shoot against a past score, end by end. It unlocks as soon as you have any past score of that round, on any face (3-spot or single), including part-shot rounds and your competition results.',
@@ -78,6 +78,7 @@ const HELP_GUIDES=[
   '<b>Following</b>: archers you follow and their feed.']},
  {id:'tools',i:'wrench',t:'Tools',shot:'tools',steps:[
   '<b>Arrow optimizer &amp; tuning</b>: plot groups before and after a change.',
+  '<b>Arrow Tune Test</b> (Tools, under Tune helper, or the Arrow Tune Test button in Tune helper): pick how many numbered arrows, the face and the distance, then tap where each numbered arrow landed and compare groups.',
   '<b>Arrow chooser</b>: fill in from the top down (bow, draw weight, draw length, speed rating, what it\'s for, arrow length, point weight). The result is at the bottom: a starting spine and cut length from the makers\' charts, with the working shown.',
   '<b>Shortest safe cut</b> (Arrow chooser, under Arrow length): at full draw, have someone mark an extra-long arrow where it touches the front of your launcher or rest, then measure from the bottom of the nock groove to the mark and type it in. Easton adds about 1" for safety; the chooser shows that length with the chart spine and FOC worked out at it. Tap <b>Use</b> to make it your arrow length. From the Easton Tuning Guide.',
   '<b>Easton parts</b> (Arrow chooser, under Arrow parts for FOC): pick an Easton shaft and its point, insert, bushing or pin, and nock fill in from the weights printed in Easton\'s 2026 catalogue (for a SuperDrive 27 280: the 100 gr adjustable point, with 10, 20 or 50 gr weight modules). Change any part there, or choose None. A figure you type in Point weight, Insert or Nock still wins. Points sold as a weight range are listed but not filled in: type your own weight.',
