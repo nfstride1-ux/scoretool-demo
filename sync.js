@@ -91,9 +91,9 @@ const here=()=>typeof view!='undefined'&&view==='lab_sync';
 const redraw=()=>{if(here()&&typeof render==='function'&&!scoring())render()};
 let busy=false,status='',lastErr='';
 /* ---- server ---- */
-function auth(){const a=rd(AUTHK);return a&&a.access_token?a:null}
-async function refresh(a){try{const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'Content-Type':'application/json',apikey:PUB,Authorization:'Bearer '+PUB},body:JSON.stringify({refresh_token:a.refresh_token})});
- if(!r.ok)return '';const j=await r.json();if(!j.access_token)return '';localStorage.setItem(AUTHK,JSON.stringify({access_token:j.access_token,refresh_token:j.refresh_token||a.refresh_token,email:a.email||''}));return j.access_token}catch(e){return ''}}
+function auth(){const a=rd(AUTHK);if(!a||!a.access_token)return null;return window.stAuthLatest?window.stAuthLatest(a):a}
+async function refresh(a){try{if(window.stAuthLatest){const n=window.stAuthLatest(a);if(!n)return '';if(n.access_token&&n.access_token!==a.access_token)return n.access_token}const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'Content-Type':'application/json',apikey:PUB,Authorization:'Bearer '+PUB},body:JSON.stringify({refresh_token:a.refresh_token})});
+ if(!r.ok)return '';const j=await r.json();if(!j.access_token)return '';const o={access_token:j.access_token,refresh_token:j.refresh_token||a.refresh_token,email:a.email||''};localStorage.setItem(AUTHK,JSON.stringify(o));if(window.stAuthSaved)window.stAuthSaved(o);return j.access_token}catch(e){return ''}}
 class SyncErr extends Error{constructor(kind,msg){super(msg||kind);this.kind=kind}}
 async function api(path,opt){let a=auth();if(!a)throw new SyncErr('signedout');
  const go=t=>fetch(SB+path,Object.assign({},opt,{headers:Object.assign({apikey:PUB,Authorization:'Bearer '+t,'Content-Type':'application/json',Accept:'application/json'},(opt&&opt.headers)||{})}));
