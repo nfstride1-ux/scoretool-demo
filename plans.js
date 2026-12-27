@@ -61,8 +61,9 @@ function storeEnt(j){
  if(!j||j.server!==true)return;
  try{localStorage.setItem(ENT,JSON.stringify({server:true,valid:j.valid===true,tier:j.tier==='pro'?'pro':j.tier==='plus'?'plus':null,status:j.status||'',current_period_end:j.current_period_end||null,customer_id:j.customer_id||null}))}catch(e){}}
 function clearEnt(){try{localStorage.removeItem(ENT)}catch(e){}}
-function saveAuth(a){try{localStorage.setItem(AUTH,JSON.stringify({access_token:a.access_token||'',refresh_token:a.refresh_token||'',email:a.email||''}))}catch(e){}}
+function saveAuth(a){try{const o={access_token:a.access_token||'',refresh_token:a.refresh_token||'',email:a.email||''};localStorage.setItem(AUTH,JSON.stringify(o));if(window.stAuthSaved)window.stAuthSaved(o)}catch(e){}}
 async function refresh(auth){
+ if(window.stAuthLatest){const n=window.stAuthLatest(auth);if(!n)return '';if(n.access_token&&n.access_token!==auth.access_token)return n.access_token}
  const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY_PUB,Authorization:'Bearer '+KEY_PUB},body:JSON.stringify({refresh_token:auth.refresh_token})});
  if(!r.ok)return '';
  const j=await r.json();
@@ -72,7 +73,8 @@ async function refresh(auth){
 async function scoretoolEntitlementVerify(){
  const root=base();
  if(!root)return {ok:false,reason:'no-server'};
- const auth=read(AUTH);
+ let auth=read(AUTH);
+ if(auth&&auth.access_token&&window.stAuthLatest)auth=window.stAuthLatest(auth);
  if(!auth||!auth.access_token){clearEnt();return {ok:false,reason:'signed-out'}}
  const call=token=>fetch(root+'/entitlement',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json',apikey:KEY_PUB,Authorization:'Bearer '+token},body:'{}'});
  try{
@@ -87,6 +89,7 @@ async function scoretoolEntitlementVerify(){
  catch(e){return paidOpen()?{ok:true,tier:read(ENT).tier,reason:'offline-cache'}:{ok:false,reason:'unreachable'}}}
 window.scoretoolEntitlementVerify=scoretoolEntitlementVerify;
 function planMsg(t){const n=document.getElementById('planmsg');if(n)n.textContent=t||''}
+const planSay=planMsg;
 async function startCheckout(lookup){
  const root=base();
  if(!root){planMsg('Not available.');return}
@@ -101,8 +104,8 @@ async function startCheckout(lookup){
  catch(e){planMsg('Try again.')}}
 /* Paid sign-in is Google or Apple only (Nathe, 25 Nov 2026). Supabase OAuth, implicit flow: the session comes back in the
    address fragment (#access_token=...), so the return address uses ?plans=1, not #plans. */
-async function oauth(provider){
- const name=provider==='apple'?'Apple':'Google';
+async function oauth(provider,tell){
+ const name=provider==='apple'?'Apple':'Google',planMsg=typeof tell==='function'?tell:planSay;
  planMsg('Opening…');
  try{
   const r=await fetch(SB+'/auth/v1/settings',{headers:{apikey:KEY_PUB}});

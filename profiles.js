@@ -40,7 +40,7 @@ const TESTERS=[];
  let up=false;A.forEach(a=>{if(a&&a.founding&&a.id&&a.name===idCap(a.id)){const nm=phoneName(a.id);if(nm!==a.name){a.name=nm;a.short=nm.split(/\s+/)[0];up=true}}});if(up)localStorage.setItem('scoretool.archers',JSON.stringify(A));
  A.forEach(a=>{if(!a||!a.id||TESTERS.some(t=>t.id===a.id))return;
   const name=String(a.name||'Archer').slice(0,40);
-  TESTERS.push({id:String(a.id),name,short:String(a.short||name).split(/\s+/)[0],bow:a.bow||'Compound',data:false,custom:!a.founding,founding:!!a.founding,junior:!!a.junior})});
+  TESTERS.push({id:String(a.id),name,short:String(a.short||name).split(/\s+/)[0],bow:a.bow||'Compound',data:false,custom:!a.founding,founding:!!a.founding,junior:!!a.junior,uid:a.uid?String(a.uid):''})});
  /* the old read-only "viewing as" mode is gone */
  localStorage.removeItem('scoretool.adminReturn');
 }catch(e){}})();
@@ -83,8 +83,9 @@ function stBindLoadScores(){
    rd.onload=()=>{if(typeof stBackupRestore=='function')stBackupRestore(String(rd.result||''));else if(msg2)msg2.textContent='Restore is not available on this page.';fi.value=''};
    rd.readAsText(file)}}
 }
-function testerPicker(){return`<div class="card dark" id="whopick"><span class="kicker">Your profile</span><h1>Who's shooting?</h1><p>Scores stay on this phone. Create your profile to get started.</p>
+function testerPicker(){const wait=window.stAcPickerTop?stAcPickerTop():'';if(wait)return wait;return`<div class="card dark" id="whopick"><span class="kicker">Your profile</span><h1>Who's shooting?</h1><p>Scores stay on this phone. Create your profile to get started.</p>
 ${TESTERS.length?`<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start;margin-bottom:8px">${TESTERS.map(t=>`<button class="btn ghost" data-tester="${t.id}">${pickerLabel(t).replace(/[&<>"]/g,'')}</button>`).join('')}</div>`:''}
+${window.stAcPickerHTML?stAcPickerHTML():''}
 <div class="card" id="newprofile"><span class="kicker">New archer</span><h2>Create my profile</h2>
 <label for="npname">Your name</label><input id="npname" maxlength="40" autocomplete="name">
 <label class="small" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="npjun" type="checkbox" style="width:auto"> Under 16. The list shows a nickname, not a full name.</label>
@@ -92,6 +93,7 @@ ${TESTERS.length?`<div class="row" style="gap:6px;flex-wrap:wrap;justify-content
 ${stLoadScoresCard()}
 <p class="small muted">You can change this later in Me.</p></div>`}
 function bindTesterPicker(root){(root||document).querySelectorAll('[data-tester]').forEach(b=>b.onclick=()=>setTester(b.dataset.tester));
+ if(window.stAcBind&&document.getElementById('whopick'))stAcBind();
  const c=document.getElementById('npc');if(!c)return;
  c.onclick=()=>{const n=(document.getElementById('npname').value||'').trim();const msg=document.getElementById('npmsg');
   if(n.length<2){msg.textContent='Use at least 2 characters.';return}

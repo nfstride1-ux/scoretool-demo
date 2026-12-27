@@ -5,6 +5,13 @@ Read this file first, then [PROJECT_RULES.md](PROJECT_RULES.md).
 Before you stop, add a signed entry in Australia/Perth time. Say who you are, what is done, what is half-done, what is next, and any decision. Sign with one tag: `[Claude]` `[ChatGPT]` `[OpenAI]` `[Jarvis]` `[Grok Bot]` `[Cursor]`.
 
 
+## 27 Dec 2026, 20:05 AWST — [Jarvis]
+
+- Who: Jarvis. Nathe t1676u–t1677u: anyone with an Archery Calendars profile should use that profile in ScoreTool. Branch `jarvis/archery-calendar-profile`, draft PR only, not merged. Cache v2026-12-27-1951-profilelink.
+- Done: `authshare.js` shares the Supabase sign-in between archerycalendars.com and scoretool.archerycalendars.com through a chunked .archerycalendars.com cookie, mirrored in localStorage; every other address keeps plain localStorage. `profilelink.js` reads `public.profiles.display_name` for the signed-in account. With no profile on the device it makes one with that name (account id kept as `uid`) and opens ScoreTool. Existing profiles are only linked when the account id or name matches; nothing is renamed, removed or replaced. The profile screen has "Already on Archery Calendars? Sign in" (email code, Google, Apple). If the account already has synced scores, they are pulled onto the new profile.
+- Tests: profilelink 50/50 at 390x844 and 1280x800, authshare, safety-smoke 17/17, next_rule 28/28, cloudsync 60/60, tier_gate 195/195, plans_manage 18/18, privacy scan pass.
+- Next: Nathe checks and says go. The matching archery-calendar pull request is needed for the automatic hand-over. Do not merge.
+
 ## 24 Dec 2026, 14:10 AWST — [Grok Bot]
 
 - Who: Grok Bot. Nathe t1515u–t1517u: make Lingkana League and other leagues people make invisible in ScoreTool to people not registered. Branch `grok/hide-leagues-unregistered`, draft PR only, not merged. Cache v2026-12-24-1407-hideleagues.
