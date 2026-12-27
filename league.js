@@ -403,11 +403,62 @@ function lgEventCardHTML(ev){
   const escFn=typeof esc==='function'?esc:(typeof h==='function'?h:t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])));
   return`<button type="button" class="st-evcard" data-evopen="${escFn(ev.code)}" data-evkind="${escFn(ev.kind)}" style="background-image:url('${escFn(ev.flyer)}')"><span class="st-evcard-shade"></span><span class="st-evcard-body"><b>${escFn(ev.name)}</b><span class="st-evsub">${escFn(ev.sub)}</span></span></button>`;
 }
+/* 24 Dec 2026 (Nathe t1515u): Lingkana League is invite only. It is listed only on a phone that registered for it,
+   logged in as one of its archers, or is the host / co-host phone. Everyone else can still open the register link
+   (#lk-register, lk-register.html) or #lk-home. Read only: no registration, PIN or score is changed. */
+function lkListedHere(){
+  try{
+    if(typeof lkDeviceRegistered==='function'&&lkDeviceRegistered())return true;
+    /* scoretool.lk.mine also remembers sign-ups for user-made leagues, so only ids that are not in a user-made league count */
+    if(typeof lkMineIds==='function'){
+      const tplIds=new Set();
+      for(const l of ((typeof S!=='undefined'&&S&&S.leagues)||[])){
+        if(!l||!l.tpl||!l.reg)continue;
+        for(const k of Object.keys(l.reg)){const v=l.reg[k];if(Array.isArray(v))v.forEach(x=>{if(x&&x.id)tplIds.add(String(x.id))});else if(v&&typeof v==='object'){tplIds.add(String(k));if(v.id)tplIds.add(String(v.id))}}
+      }
+      if(lkMineIds().some(id=>!tplIds.has(String(id))))return true;
+    }
+    const me=typeof h2hMe==='function'?h2hMe():'';
+    if(me&&typeof LK_HOST==='string'&&me===LK_HOST)return true;
+    if(typeof lkCoHostOn==='function'&&lkCoHostOn())return true;
+    const lg=typeof lkGet==='function'?lkGet():null;
+    if(lg&&typeof lkHostPhone==='function'&&lkHostPhone(lg))return true;
+    if(lg&&me&&typeof lkIsMember==='function'&&lkIsMember(lg,me)&&lg.host===me)return true;
+  }catch(e){}
+  return false;
+}
+window.lkListedHere=lkListedHere;
+/* A league on this phone is listed for the person who made it (host), for anyone registered in it, and for a
+   pending invite. Someone who joined with the code but has not registered yet does not see it in the list;
+   typing the code again opens it so they can register. Read only. */
+function lgListedHere(lg){
+  if(!lg)return false;
+  if(lg.status=='invite')return true;
+  const me=typeof h2hMe==='function'?h2hMe():'';
+  if(!me)return false;
+  if(lg.host===me)return true;
+  const R=lg.reg;
+  /* a sign-up made on this phone is remembered in scoretool.lk.mine (read only) */
+  let mine=[];try{mine=typeof lkMineIds==='function'?lkMineIds().map(String):[]}catch(e){}
+  const isMe=id=>String(id||'')===String(me)||mine.includes(String(id||''));
+  if(R&&typeof R==='object'){
+    if(R[me]&&typeof R[me]==='object'&&!Array.isArray(R[me]))return true;
+    for(const k of Object.keys(R)){const v=R[k];
+      if(Array.isArray(v)){if(v.some(x=>x&&isMe(x.id)))return true}
+      else if(v&&typeof v==='object'&&isMe(v.id))return true}
+  }
+  const sc=lg.sc&&lg.sc[me];
+  if(sc&&typeof sc==='object'&&Object.keys(sc).length)return true;
+  if(!lgT(lg)&&(lg.order||[]).includes(me))return true;
+  return false;
+}
+window.lgListedHere=lgListedHere;
 function lgEventCardsHTML(){
   const seen=new Set();
   const bits=[];
   for(const ev of lgEventKnown()){
     if(!ev.code||seen.has(ev.code))continue;
+    if(ev.kind==='lingkana'&&!lkListedHere())continue;
     seen.add(ev.code);
     bits.push(lgEventCardHTML(ev));
   }
@@ -417,14 +468,14 @@ function lgEventCodes(){return new Set(lgEventKnown().map(e=>e.code).filter(Bool
 window.lgEventKnown=lgEventKnown;window.lgEventCardsHTML=lgEventCardsHTML;window.lgEventCardHTML=lgEventCardHTML;window.lgEventCodes=lgEventCodes;
 function lgCard(){if(!TESTER)return'';lgSeed();const me=h2hMe(),L=lgAll().filter(l=>!lgPresetHidden(l)).reverse();
  const used=lgEventCodes();
- const extras=L.filter(l=>!used.has(l.code)&&!(lgT(l)&&l.status!='invite'));
+ const extras=L.filter(l=>!used.has(l.code)&&!(lgT(l)&&l.status!='invite')&&lgListedHere(l));
  return`<div class="card" id="lgcard"><span class="kicker">Leagues</span><h3 class="st-evh">Leagues</h3>
  ${lgEventCardsHTML()}
  ${extras.map(lg=>lg.status=='invite'?`<div class="list-item"><b>${esc(lgName(lg.host))} invited you to ${esc(lg.name)}</b><div class="row" style="gap:6px;justify-content:flex-start;margin-top:6px"><button class="btn alt" data-lgacc="${lg.code}">Join league</button><button class="btn ghost" data-lgno="${lg.code}">Not now</button></div></div>`
     :`<div class="list-item row"><span><b>${esc(lg.name)}</b><div class="small muted">${lg.fin?'Final shoot-up':lgU(lg)+' '+lgWeek(lg)+' of '+lgWN0(lg)} · ${lgArchers(lg).length} archers</div></span><button class="btn ghost" data-lgopen="${lg.code}">Open</button></div>`).join('')}
  </div>${window.lgMine?lgMine():''}${window.lgTplCardHTML?lgTplCardHTML():''}`}
 /* each own (template) league is its own card, like Lingkana; Start/Join stays in #lgtstartcard (Nathe t1298u / t1311u) */
-function lgMine(){if(!TESTER)return'';return lgAll().filter(l=>lgT(l)&&l.status!='invite'&&!lgPresetHidden(l)).reverse().map(lg=>`<div class="card lgt-own" id="lgtlg-${esc(lg.code)}"><button class="lgt-mini" data-lgopen="${lg.code}" style="display:block;width:100%;text-align:left;border:0;cursor:pointer;${lgBnCss(lgT(lg),110)}border-radius:14px;padding:14px 16px;margin:0"><b style="font-size:18px">${esc(lgT(lg).bn.h||lg.name)}</b><div class="small" style="color:inherit;opacity:.95">${esc(lg.name)} · ${lg.fin?'Final shoot-up':'Night '+lgWeek(lg)+' of '+lgWN0(lg)} · ${lgArchers(lg).length} archer${lgArchers(lg).length==1?'':'s'} · Open</div></button></div>`).join('')}
+function lgMine(){if(!TESTER)return'';return lgAll().filter(l=>lgT(l)&&l.status!='invite'&&!lgPresetHidden(l)&&lgListedHere(l)).reverse().map(lg=>`<div class="card lgt-own" id="lgtlg-${esc(lg.code)}"><button class="lgt-mini" data-lgopen="${lg.code}" style="display:block;width:100%;text-align:left;border:0;cursor:pointer;${lgBnCss(lgT(lg),110)}border-radius:14px;padding:14px 16px;margin:0"><b style="font-size:18px">${esc(lgT(lg).bn.h||lg.name)}</b><div class="small" style="color:inherit;opacity:.95">${esc(lg.name)} · ${lg.fin?'Final shoot-up':'Night '+lgWeek(lg)+' of '+lgWN0(lg)} · ${lgArchers(lg).length} archer${lgArchers(lg).length==1?'':'s'} · Open</div></button></div>`).join('')}
 window.lgMine=lgMine;
 function lgBindCard(){const c=$('#lgcard');if(!c)return;
  c.querySelectorAll('[data-evopen]').forEach(b=>b.onclick=()=>{const code=b.getAttribute('data-evopen');if(typeof lkFlowEnter==='function')lkFlowEnter(code);else if(typeof lkFlowHome==='function')lkFlowHome(code);else lgView(code)});
