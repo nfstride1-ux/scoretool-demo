@@ -129,7 +129,7 @@ const menuMe=()=>menu('Me',[
  row('lab_profile','🪪','Profile','Display name and best moments'),
  row('lab_people','🧑‍🏫','Coaches & parents','Send your coach a link to your analytics and diary; parent link'),
  row('lab_settings','⚙️','Settings & help','Settings, linked apps, help guides')]);
-sub('lab_profile','me','Profile & card','lab_me','Me',()=>me(),(e,t)=>['nmcard'].includes(e.id)||e.classList.contains('pcard')||/^BADGES|MY BEST MOMENTS/.test(t));
+sub('lab_profile','me','Profile & card','lab_me','Me',()=>me(),(e,t)=>['nmcard','affilcard'].includes(e.id)||e.classList.contains('pcard')||/^BADGES|MY BEST MOMENTS/.test(t));
 sub('lab_people','me','Coaches & parents','lab_me','Me',()=>me(),e=>['pxcard','coachcard','coachsharecard','parentcard'].includes(e.id));
 sub('lab_settings','me','Settings & help','lab_me','Me',()=>me(),(e,t)=>['settingscard','oapps'].includes(e.id)||/^HELP|^TESTER|RESET MY TEST DATA/.test(t),()=>{const t=curTheme();app.insertAdjacentHTML('afterbegin',`<div class="card" id="themecard"><span class="kicker">Appearance</span><h2>Light or dark</h2><div class="labseg" role="group" aria-label="Theme"><button data-th="light" aria-pressed="${t=='light'}">${themeIcon('light')} Light</button><button data-th="dark" aria-pressed="${t=='dark'}">${themeIcon('dark')} Dark</button></div><p class="small muted" style="margin:0">Also on the target-face button at the top. Target faces keep their real colours in both.</p></div>`);app.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.th);render()});if(window.calCard){$('#themecard').insertAdjacentHTML('afterend',calCard());calBind()}});
 
@@ -652,7 +652,7 @@ E.lab_analysis=function(){let bc='',an='';window._anSel=null;try{bc=window.labBe
 /* ---------- Back buttons: every screen below a section names its parent and goes there (works on a direct load) ---------- */
 const TOP=new Set(['home','score','myarch','clubs','tools']);
 const PAR={stats:['Stats & PBs','myarch','My archery'],analytics:['Analytics','myarch','My archery'],badges:['Badge collection','lab_season','Season & badges'],recap:['Monthly recap','lab_season','Season & badges'],
- follow:['Following','clubs','Clubs'],profile:['Edit my card','lab_profile','Profile & card'],help:['Help','lab_settings','Settings & help'],whatsnew:['What\'s new','lab_settings','Settings & help'],suggest:['Suggest a change','lab_settings','Settings & help'],lab_me:['Me','home','Home'],scorecards:['Scorecards','home','Home']};
+ follow:['Following','clubs','Clubs'],profile:['Edit my card','lab_profile','Profile & card'],help:['Help','lab_settings','Settings & help'],whatsnew:['What\'s new','lab_settings','Settings & help'],suggest:['Suggest a change','lab_settings','Settings & help'],lab_me:['Me','home','Home'],lab_account:['Account','lab_me','Me'],scorecards:['Scorecards','home','Home']};
 Object.assign(LABSEC,{lab_analysis:'myarch'});
 const ALIAS=v=>v=='squad'?'lab_squad':v=='me'?'lab_settings':v=='diary'?'lab_diary':v=='rewards'?'lab_ranks':v=='lab_season'?'lab_ranks':v;
 const known=v=>['home','score','stats','diary','me','squad'].includes(v)||typeof (window.EXTRA_VIEWS||{})[v]=='function';
