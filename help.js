@@ -100,6 +100,7 @@ const HELP_GUIDES=[
   `<b>Bare-shaft or paper tune.</b> Bare shaft: from 15 to 20 yards (or metres), shoot at least three fletched arrows, then two bare shafts aimed the same. Fix the nocking point first, until both hit at the same height; then, for a right-handed archer, bare shafts left are stiff and right are weak. Paper: shoot through paper from about 4 to 6 feet; Easton says it is the test most used by compound archers with release aids. You are basically tuned when bare and fletched shafts hit at or very near the same place.${hgGo('res','the result')}${hgFrom(hgSrc(HG_ETG,'Easton Tuning Guide pp. 4-7'))}`]},
  {id:'settings',i:'gear',t:'Settings, light or dark, and help',shot:'settings',steps:[
   'Tap your name at the top, then <b>Settings &amp; help</b>.',
+  'Tap your name at the top, then <b>Account</b> (or <b>Profile</b>) for optional Club, Federation / governing body and Country. Suggestions come from known clubs and organisations, or type a name. <b>Skip for now</b> leaves them blank. Sign in to keep the same details on Archery Calendars.',
   'Pick <b>Light</b> or <b>Dark</b>. The target-face button at the top switches too.',
   '<b>Add to my Archery Calendar</b> links your scores to your My events.',
   'The <b>Calendar</b> tile on Home opens your My events on archerycalendars.com.',
